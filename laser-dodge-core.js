@@ -1,23 +1,14 @@
 /* ============================================================================
  *  LASER DODGE & DASH
  *  A neon arena dodger built with Phaser 3 (loaded from a CDN).
- *
- *  Everything you see is drawn with Phaser Graphics, tweens and particles —
- *  there is not a single image or audio file in this project.
+ *  Everything is drawn with Phaser Graphics, tweens and particles, and every
+ *  sound is generated with WebAudio: no image or audio files at all.
  *
  *  THIS FILE (load it first)
  *    1. Tunables & colour palette
- *    2. Small math helpers
+ *    2. Safe storage + small math helpers
  *    3. GameScene: the class shell
- *    4. Run state (start / reset / death)
- *
- *  The rest of the scene lives in the other four files. All of them build on
- *  the GameScene prototype and read the values published at the bottom of this
- *  one:
- *    laser-dodge-arena.js    setup: textures, arena, player, HUD
- *    laser-dodge-menus.js    buttons, menu & game-over overlays, input
- *    laser-dodge-play.js     update loop, movement, dash, orbs, combo
- *    laser-dodge-lasers.js   laser geometry & patterns, effects, boot
+ *    4. Run state (start / reset / menu)
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -36,34 +27,40 @@ window.LDD = window.LDD || {};
    * 1. TUNABLES
    * ========================================================================== */
 
-  // Fixed logical resolution. Phaser's Scale.FIT letterboxes it into whatever
-  // window we get, so every coordinate below is resolution-independent.
   var W = 860;
   var H = 860;
 
-  // The closed arena the player is trapped in.
   var ARENA = { x: 26, y: 26, w: W - 52, h: H - 52 };
   ARENA.right = ARENA.x + ARENA.w;
   ARENA.bottom = ARENA.y + ARENA.h;
   ARENA.cx = ARENA.x + ARENA.w / 2;
   ARENA.cy = ARENA.y + ARENA.h / 2;
 
-  var PLAYER_R = 13;      // visual radius
-  var HIT_R = 9.5;        // forgiving hitbox (smaller than the visuals)
-  var MAX_SPEED = 360;    // px / second
-  var ACCEL = 3400;       // px / second^2 — snappy ramp-up
-  var STOP_DAMP = 13;     // exponential damping when no key is held
+  var PLAYER_R = 13;
+  var HIT_R = 9.5;
+  var MAX_SPEED = 360;
+  var ACCEL = 3400;
+  var STOP_DAMP = 13;
 
-  var DASH_TIME = 0.17;              // seconds of burst movement
+  var DASH_TIME = 0.17;
   var DASH_SPEED_START = 1320;
   var DASH_SPEED_END = 560;
-  var DASH_CD = 1.25;                // seconds before dashing again
-  var DASH_IFRAME_EXTRA = 0.12;      // grace period after the burst ends
+  var DASH_CD = 1.25;
+  var DASH_IFRAME_EXTRA = 0.12;
 
-  var BEAM_HALF = 8.5;               // deadly half-width of a fired beam
-  var COMBO_WINDOW = 2400;           // ms between pickups to keep a combo
-  var FEVER_COMBO = 5;               // combo count that unlocks Fever Mode
+  var BEAM_HALF = 8.5;
+  var COMBO_WINDOW = 2400;
+  var FEVER_COMBO = 5;
   var BEST_KEY = 'laserdash.best.v1';
+
+  var NEAR_MARGIN = 30;      // extra distance that counts as a close call
+  var NEAR_CD = 0.45;        // seconds between close-call rewards
+  var NEAR_POINTS = 25;      // base bonus, times the combo multiplier
+  var WAVE_TIME = 30;        // seconds per wave
+  var GOLD_CHANCE = 0.16;    // chance a spawned orb is golden
+  var GOLD_MULT = 5;
+  var COIN_DIV = 45;         // score needed for one coin at the end of a run
+  var MISSION_MAX = 6;       // never queue more than this in one run
 
   var COL = {
     cyan: 0x2ff3ff,
@@ -72,6 +69,9 @@ window.LDD = window.LDD || {};
     laser: 0xff2d55,
     laserSoft: 0xff8aa6,
     orb: 0x9dff6b,
+    gold: 0xffd257,
+    goldSoft: 0xfff3c4,
+    coin: 0xffc94d,
     ink: 0x04060f,
     panel: 0x071320
   };
@@ -79,27 +79,52 @@ window.LDD = window.LDD || {};
   var FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
 
-  // ---- persistence (never let a locked-down browser break the game) --------
-  function loadBest() {
+  /* ==========================================================================
+   * 2. STORAGE + MATH
+   * ========================================================================== */
+
+  function safeGet(key, dflt) {
     try {
-      var v = parseInt(window.localStorage.getItem(BEST_KEY), 10);
-      return isFinite(v) && v > 0 ? v : 0;
+      var v = window.localStorage.getItem(key);
+      return v === null || typeof v === 'undefined' ? dflt : v;
     } catch (e) {
-      return 0;
+      return dflt;
     }
+  }
+
+  function safeSet(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function readNum(key, dflt) {
+    var v = parseInt(safeGet(key, ''), 10);
+    return isFinite(v) ? v : dflt;
+  }
+
+  function readJSON(key, dflt) {
+    var raw = safeGet(key, null);
+    if (!raw) return dflt;
+    try {
+      var v = JSON.parse(raw);
+      return v === null || typeof v === 'undefined' ? dflt : v;
+    } catch (e) {
+      return dflt;
+    }
+  }
+
+  function loadBest() {
+    var v = readNum(BEST_KEY, 0);
+    return v > 0 ? v : 0;
   }
 
   function saveBest(v) {
-    try {
-      window.localStorage.setItem(BEST_KEY, String(v));
-    } catch (e) {
-      /* storage blocked (private mode / file:// in some browsers) — ignore */
-    }
+    safeSet(BEST_KEY, v);
   }
-
-  /* ==========================================================================
-   * 2. MATH HELPERS
-   * ========================================================================== */
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -115,10 +140,7 @@ window.LDD = window.LDD || {};
     return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
   }
 
-  /**
-   * Clip an infinite line (origin + direction, parametrised by t) to a rect.
-   * Liang–Barsky. Returns {x1,y1,x2,y2} in world space, or null if it misses.
-   */
+  /** Liang-Barsky: clip an infinite line to a rect. */
   function clipLineToRect(ox, oy, dx, dy, rx, ry, rw, rh) {
     var t0 = -1e9;
     var t1 = 1e9;
@@ -127,7 +149,7 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < 4; i++) {
       if (Math.abs(p[i]) < 1e-9) {
-        if (q[i] < 0) return null; // parallel and outside
+        if (q[i] < 0) return null;
       } else {
         var t = q[i] / p[i];
         if (p[i] < 0) {
@@ -186,27 +208,29 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     this.mode = 'menu';
     this.menuLayer.setVisible(true).setAlpha(1);
-    this.playButton.container.setVisible(true);
-    this.playButton.zone.setVisible(true);
-    this.playButton.paint(false, false);
-    this.playButton.zone.input.enabled = true;
+    this.setMenuButtons(true);
+    this.skinsLayer.setVisible(false);
 
     this.againButton.container.setVisible(false);
     this.againButton.zone.input.enabled = false;
+    this.menuButton.container.setVisible(false);
+    this.menuButton.zone.input.enabled = false;
     this.overLayer.setVisible(false).setAlpha(0);
 
-    this.menuBestText.setText('BEST  ' + this.best);
+    this.refreshMenu();
     this.hintDesktop.setVisible(!this.isTouch);
     this.hintTouch.setVisible(this.isTouch);
     this.dashBtnLabel.setVisible(false);
     this.setHudVisible(false);
+    this.gTop.clear();
+    this.drawMuteButton();
   };
 
-  GameScene.prototype.startGame = function () {
-    this.resetRun();
+  GameScene.prototype.startGame = function (daily) {
+    LDD.audio.unlock();
+    this.resetRun(!!daily);
     this.mode = 'play';
 
-    // Fade overlays out fast — the game is already running underneath.
     this.tweens.add({
       targets: this.menuLayer,
       alpha: 0,
@@ -215,18 +239,18 @@ window.LDD = window.LDD || {};
         this.menuLayer.setVisible(false);
       }.bind(this)
     });
-    this.playButton.container.setVisible(false);
-    this.playButton.zone.setVisible(false);
-    this.playButton.zone.input.enabled = false;
+    this.setMenuButtons(false);
+    this.skinsLayer.setVisible(false);
 
     this.overLayer.setVisible(false).setAlpha(0);
     this.againButton.container.setVisible(false);
     this.againButton.zone.input.enabled = false;
+    this.menuButton.container.setVisible(false);
+    this.menuButton.zone.input.enabled = false;
 
     this.setHudVisible(true);
     this.dashBtnLabel.setVisible(this.isTouch);
 
-    // A little entrance pop.
     this.player.setScale(0.4);
     this.tweens.add({
       targets: this.player,
@@ -238,8 +262,14 @@ window.LDD = window.LDD || {};
     this.cameras.main.flash(140, 20, 70, 90);
   };
 
-  /** Wipe every per-run value. Best score is deliberately preserved. */
-  GameScene.prototype.resetRun = function () {
+  /** Wipe every per-run value. Best scores and coins are preserved. */
+  GameScene.prototype.resetRun = function (daily) {
+    this.daily = !!daily;
+    this.rng = this.daily ? LDD.seedRng(LDD.dayNumber()) : null;
+    // A separate stream for laser decisions keeps the daily pattern stable
+    // even though orb placement also draws random numbers.
+    this.lrng = this.daily ? LDD.seedRng(LDD.dayNumber() * 31 + 7) : null;
+
     this.score = 0;
     this.newBest = false;
     this.combo = 0;
@@ -254,7 +284,7 @@ window.LDD = window.LDD || {};
 
     this.dashCd = 0;
     this.dashT = 0;
-    this.invulnMs = 420; // small spawn grace so nothing is instantly unfair
+    this.invulnMs = 420;
     this.borderFlash = 0;
 
     this.vx = 0;
@@ -264,10 +294,22 @@ window.LDD = window.LDD || {};
     this.movePointerId = -1;
     this.dashPointerId = -1;
 
+    this.runTime = 0;
+    this.wave = 1;
+    this.waveTimer = WAVE_TIME;
+    this.waveBannerT = 0;
+    this.nearCd = 0;
+    this.coinsRun = 0;
+    this.missionDone = 0;
+    this.goldCount = 0;
+
+    this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, this.lastMission);
+    this.lastMission = this.mission.type;
+
     this.player.setPosition(ARENA.cx, ARENA.cy);
     this.player.setVisible(true).setAlpha(1).setScale(1);
     this.playerGlow.setAlpha(1).setScale(1.15);
-    this.playerCore.setStrokeStyle(3, 0x6ff9ff, 1);
+    this.applySkin();
 
     this.trailCool.killAll();
     this.trailHot.killAll();
@@ -284,7 +326,11 @@ window.LDD = window.LDD || {};
     this.cameras.main.resetFX();
     this.scoreText.setText('0');
     this.bestText.setText('BEST ' + this.best);
+    this.coinsText.setText('0');
     this.comboText.setVisible(false);
+    this.waveBanner.setVisible(false).setAlpha(0);
+    this.modeTag.setVisible(this.daily);
+    this.updateMissionText();
     this.borderFlash = 0;
   };
 
@@ -292,62 +338,17 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < this.hudItems.length; i++) {
       this.hudItems[i].setVisible(visible);
     }
-    if (!visible) this.dashBtnLabel.setVisible(false);
-    if (!visible) this.gHud.clear();
-  };
-
-  GameScene.prototype.die = function () {
-    if (this.mode !== 'play') return;
-    this.mode = 'over';
-    this.pointer.active = false;
-
-    var px = this.player.x;
-    var py = this.player.y;
-
-    this.deathBurst.explode(64, px, py);
-    this.ringPulse(px, py, COL.ice, 10, 8, 520);
-    this.ringPulse(px, py, COL.magenta, 6, 13, 700);
-    this.player.setVisible(false);
-
-    this.cameras.main.shake(340, 0.016);
-    this.cameras.main.flash(220, 90, 12, 40);
-
-    // Best score.
-    if (this.score > this.best) {
-      this.best = this.score;
-      this.newBest = true;
-      saveBest(this.best);
+    if (!visible) {
+      this.dashBtnLabel.setVisible(false);
+      this.modeTag.setVisible(false);
+      this.gHud.clear();
+    } else {
+      this.modeTag.setVisible(this.daily);
     }
-
-    // Overlay appears immediately (a 180 ms fade reads as instant).
-    this.overScore.setText(String(this.score));
-    this.overBest.setText('BEST ' + this.best);
-    this.overNewBest.setVisible(this.newBest);
-
-    this.overLayer.setVisible(true).setAlpha(0);
-    this.againButton.container.setVisible(true);
-    this.againButton.zone.input.enabled = true;
-    this.againButton.container.setAlpha(0);
-
-    this.tweens.add({
-      targets: this.overLayer,
-      alpha: 1,
-      duration: 180
-    });
-    this.tweens.add({
-      targets: this.againButton.container,
-      alpha: 1,
-      duration: 220,
-      delay: 60
-    });
-
-    this.dashBtnLabel.setVisible(false);
   };
-
 
   /* ----------------------------------------------------------------------
-   * Publish this file's names on the shared namespace so the files loaded
-   * after it can use them.
+   * Publish this file's names on the shared namespace.
    * -------------------------------------------------------------------- */
   LDD.W = W;
   LDD.H = H;
@@ -366,11 +367,23 @@ window.LDD = window.LDD || {};
   LDD.COMBO_WINDOW = COMBO_WINDOW;
   LDD.FEVER_COMBO = FEVER_COMBO;
   LDD.BEST_KEY = BEST_KEY;
+  LDD.NEAR_MARGIN = NEAR_MARGIN;
+  LDD.NEAR_CD = NEAR_CD;
+  LDD.NEAR_POINTS = NEAR_POINTS;
+  LDD.WAVE_TIME = WAVE_TIME;
+  LDD.GOLD_CHANCE = GOLD_CHANCE;
+  LDD.GOLD_MULT = GOLD_MULT;
+  LDD.COIN_DIV = COIN_DIV;
+  LDD.MISSION_MAX = MISSION_MAX;
   LDD.COL = COL;
   LDD.FONT = FONT;
   LDD.MONO = MONO;
   LDD.loadBest = loadBest;
   LDD.saveBest = saveBest;
+  LDD.safeGet = safeGet;
+  LDD.safeSet = safeSet;
+  LDD.readNum = readNum;
+  LDD.readJSON = readJSON;
   LDD.clamp = clamp;
   LDD.distToSegment = distToSegment;
   LDD.clipLineToRect = clipLineToRect;
