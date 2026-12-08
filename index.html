@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#04060f" />
+  <meta name="description" content="Laser Dodge & Dash — a neon arcade dodger. Dodge lasers, collect energy, chain the fever." />
+  <title>Laser Dodge &amp; Dash</title>
+  <!-- Inline empty icon: keeps the console clean without any external asset. -->
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Phaser mounts its canvas inside this element. -->
+  <main id="app">
+    <div id="game" role="application" aria-label="Laser Dodge and Dash"></div>
+  </main>
+
+  <!-- Shown only if the CDN script can't be fetched (e.g. offline). -->
+  <div id="fallback" hidden>
+    <h1>Could not load the game engine</h1>
+    <p>This game loads Phaser 3 from a CDN, so it needs an internet connection the first time.</p>
+    <p>Reconnect and reload the page.</p>
+  </div>
+
+  <noscript>
+    <div id="noscript">This game needs JavaScript enabled.</div>
+  </noscript>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"
+    onerror="document.getElementById('fallback').hidden = false;"
+  ></script>
+  <!-- Load order matters: tuning + GameScene first, boot (in the last file)
+       last. Each file is a plain classic script sharing the `LDD` namespace. -->
+  <script src="laser-dodge-core.js"></script>
+  <script src="laser-dodge-arena.js"></script>
+  <script src="laser-dodge-menus.js"></script>
+  <script src="laser-dodge-play.js"></script>
+  <script src="laser-dodge-lasers.js"></script>
+</body>
+</html>
