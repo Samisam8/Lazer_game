@@ -1,13 +1,8 @@
 /* ============================================================================
- *  LASER DODGE & DASH — movement, dash & orbs
- *  The per-frame update loop: keyboard and pointer steering, the dash burst
- *  with its invincibility window, orb pickup, the combo and Fever Mode,
- *  spawn timing, hit detection, and the border/orb/beam drawing near the
- *  arena edge.
- *
- *  Plain classic script (no modules, no build step): it runs from file:// and
- *  from any static host. Load order is fixed in index.html and every file
- *  shares the one global `LDD` namespace.
+ *  LASER DODGE & DASH — movement, dash & rendering
+ *  The per-frame update loop, keyboard and pointer steering, the dash burst
+ *  with its invincibility window, the border and the draw pass.
+ *  Orbs, lasers, missions, waves and collisions live in the other files.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -15,12 +10,8 @@ window.LDD = window.LDD || {};
 (function (LDD) {
   'use strict';
 
-  // Everything shared with the other files arrives through the LDD
-  // namespace. These are the same bindings (ARENA and COL by reference), so
-  // nothing is duplicated and behaviour matches the single-file build.
   var ARENA = LDD.ARENA;
   var PLAYER_R = LDD.PLAYER_R;
-  var HIT_R = LDD.HIT_R;
   var MAX_SPEED = LDD.MAX_SPEED;
   var ACCEL = LDD.ACCEL;
   var STOP_DAMP = LDD.STOP_DAMP;
@@ -29,35 +20,26 @@ window.LDD = window.LDD || {};
   var DASH_SPEED_END = LDD.DASH_SPEED_END;
   var DASH_CD = LDD.DASH_CD;
   var DASH_IFRAME_EXTRA = LDD.DASH_IFRAME_EXTRA;
-  var BEAM_HALF = LDD.BEAM_HALF;
-  var COMBO_WINDOW = LDD.COMBO_WINDOW;
-  var FEVER_COMBO = LDD.FEVER_COMBO;
   var COL = LDD.COL;
   var clamp = LDD.clamp;
-  var distToSegment = LDD.distToSegment;
   var GameScene = LDD.GameScene;
 
-  /* ==========================================================================
-   * 5. UPDATE
-   * ========================================================================== */
-
   GameScene.prototype.update = function (time, delta) {
-    // Clamp dt so an alt-tab or a slow frame can never teleport anything.
     var dt = Math.min(delta, 50) / 1000;
     this.now = time;
 
-    // Keyboard actions (dash / start / restart) are polled before the
-    // simulation so a dash lands on the exact frame the key went down.
     this.handleActions();
 
     if (this.mode === 'play') {
       this.updateTimers(dt);
+      this.updateWaves(dt);
       this.updatePlayer(dt);
       this.updateLasers(dt);
       this.updateOrbs(dt);
       this.updateSpawning(dt);
       this.updateCombo(dt);
       this.checkHits();
+      this.updateMissions();
     } else {
       this.borderFlash = Math.max(0, this.borderFlash - dt * 2);
     }
@@ -70,9 +52,8 @@ window.LDD = window.LDD || {};
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.invulnMs = Math.max(0, this.invulnMs - dt * 1000);
     this.borderFlash = Math.max(0, this.borderFlash - dt * 2.2);
+    this.nearCd = Math.max(0, this.nearCd - dt);
   };
-
-  /* --------------------------------------------------------------- player -- */
 
   GameScene.prototype.updatePlayer = function (dt) {
     var keys = this.keys;
@@ -90,7 +71,7 @@ window.LDD = window.LDD || {};
       var kl = Math.hypot(ix, iy);
       ix /= kl;
       iy /= kl;
-      this.pointer.active = false; // keyboard takes over from touch
+      this.pointer.active = false;
     }
 
     // ---- touch / drag -----------------------------------------------------
@@ -99,7 +80,6 @@ window.LDD = window.LDD || {};
       var dy = this.pointer.y - this.player.y;
       var d = Math.hypot(dx, dy);
       if (d > 6) {
-        // Analogue-ish: slower when the finger is right next to the player.
         var f = clamp(d / 120, 0.45, 1);
         ix = (dx / d) * f;
         iy = (dy / d) * f;
@@ -109,7 +89,7 @@ window.LDD = window.LDD || {};
     // ---- dash burst overrides normal movement -----------------------------
     if (this.dashT > 0) {
       this.dashT -= dt;
-      var k = clamp(this.dashT / DASH_TIME, 0, 1); // 1 -> 0 over the burst
+      var k = clamp(this.dashT / DASH_TIME, 0, 1);
       var sp = DASH_SPEED_END + (DASH_SPEED_START - DASH_SPEED_END) * k * k;
       this.vx = this.dashDir.x * sp;
       this.vy = this.dashDir.y * sp;
@@ -124,7 +104,6 @@ window.LDD = window.LDD || {};
         }
         this.facing = Math.atan2(this.vy, this.vx);
       } else {
-        // Exponential damping: a hard stop that still feels smooth.
         var damp = Math.exp(-STOP_DAMP * dt);
         this.vx *= damp;
         this.vy *= damp;
@@ -156,20 +135,19 @@ window.LDD = window.LDD || {};
     // ---- visuals ----------------------------------------------------------
     var invuln = this.invulnMs > 0;
     var speedNow = Math.hypot(this.vx, this.vy);
+    var skin = this.skin || LDD.equippedSkin();
 
     if (invuln) {
-      // Blink while dashing / i-framed, and flare the core ring white.
       this.player.setAlpha(0.55 + 0.45 * Math.abs(Math.sin(this.now / 45)));
       this.playerCore.setStrokeStyle(3, 0xffffff, 1);
     } else {
       this.player.setAlpha(1);
-      this.playerCore.setStrokeStyle(3, 0x6ff9ff, 1);
+      this.playerCore.setStrokeStyle(3, skin.core, 1);
     }
 
     this.playerGlow.setScale(1.15 + (speedNow / MAX_SPEED) * 0.4);
-    this.playerGlow.setTint(this.fever ? COL.magenta : COL.cyan);
+    this.playerGlow.setTint(this.fever ? COL.magenta : skin.body);
 
-    // ---- trail ------------------------------------------------------------
     var moving = speedNow > 130;
     if (moving || this.dashT > 0) {
       var trail = this.fever ? this.trailHot : this.trailCool;
@@ -184,7 +162,6 @@ window.LDD = window.LDD || {};
     var dy = this.vy;
     var len = Math.hypot(dx, dy);
     if (len < 40) {
-      // Standing still: dash the way we're facing.
       dx = Math.cos(this.facing);
       dy = Math.sin(this.facing);
     } else {
@@ -203,125 +180,11 @@ window.LDD = window.LDD || {};
       .emitParticleAt(this.player.x, this.player.y, 10);
     this.cameras.main.shake(70, 0.0025);
     this.borderFlash = Math.max(this.borderFlash, 0.5);
+    this.audio.dash();
+    this.addMissionProgress('dash', 1);
   };
 
-  /* -------------------------------------------------------------- lasers --- */
-
-
-  /* ---------------------------------------------------------------- orbs --- */
-
-  GameScene.prototype.spawnOrb = function () {
-    for (var i = 0; i < 22; i++) {
-      var x = Phaser.Math.FloatBetween(ARENA.x + 54, ARENA.right - 54);
-      var y = Phaser.Math.FloatBetween(ARENA.y + 54, ARENA.bottom - 54);
-      if (Phaser.Math.Distance.Between(x, y, this.player.x, this.player.y) < 70) continue;
-
-      var tooClose = false;
-      for (var j = 0; j < this.orbs.length; j++) {
-        var o = this.orbs[j];
-        if (Phaser.Math.Distance.Between(x, y, o.x, o.y) < 84) {
-          tooClose = true;
-          break;
-        }
-      }
-      if (tooClose) continue;
-
-      this.orbs.push({ x: x, y: y, r: 9, seed: Math.random() * 10 });
-      return;
-    }
-  };
-
-  GameScene.prototype.updateOrbs = function (dt) {
-    for (var i = this.orbs.length - 1; i >= 0; i--) {
-      var o = this.orbs[i];
-      var d = Phaser.Math.Distance.Between(this.player.x, this.player.y, o.x, o.y);
-      if (d < HIT_R + o.r + 10) {
-        this.orbs.splice(i, 1);
-        this.collectOrb(o);
-      }
-    }
-  };
-
-  GameScene.prototype.collectOrb = function (orb) {
-    // Combo window keeps ticking while pickups are quick.
-    this.combo += 1;
-    this.comboTimer = COMBO_WINDOW;
-    this.multiplier = Math.min(6, 1 + Math.floor(this.combo / 3));
-
-    if (!this.fever && this.combo >= FEVER_COMBO) {
-      this.fever = true;
-      this.cameras.main.flash(180, 60, 10, 60);
-      this.ringPulse(this.player.x, this.player.y, COL.magenta, 20, 6, 520);
-      this.showPopup(ARENA.cx, ARENA.cy - 40, 'FEVER!', COL.magenta);
-    }
-
-    var gain = 10 * this.multiplier * (this.fever ? 2 : 1);
-    this.score += gain;
-
-    this.pickBurst.explode(this.fever ? 16 : 10, orb.x, orb.y);
-    this.ringPulse(orb.x, orb.y, this.fever ? COL.magenta : COL.orb, 10, 3, 340);
-    this.showPopup(orb.x, orb.y - 14, '+' + gain, this.fever ? COL.magenta : COL.orb);
-    this.borderFlash = Math.max(this.borderFlash, 0.35);
-  };
-
-  GameScene.prototype.updateCombo = function (dt) {
-    if (this.combo <= 0) return;
-    this.comboTimer -= dt * 1000;
-    if (this.comboTimer <= 0) {
-      this.combo = 0;
-      this.comboTimer = 0;
-      this.multiplier = 1;
-      if (this.fever) {
-        this.fever = false;
-        this.cameras.main.flash(120, 10, 40, 60);
-      }
-    }
-  };
-
-  /* ------------------------------------------------------------ spawning --- */
-
-  GameScene.prototype.updateSpawning = function (dt) {
-    this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0) {
-      this.spawnTimer = this.spawnInterval * Phaser.Math.FloatBetween(0.85, 1.2);
-      if (this.lasers.length < this.maxLasers) this.spawnPattern();
-    }
-
-    this.orbTimer -= dt;
-    if (this.orbTimer <= 0) {
-      if (this.orbs.length < 4) {
-        this.spawnOrb();
-        this.orbTimer = Phaser.Math.FloatBetween(0.8, 1.5);
-      } else {
-        this.orbTimer = 0.5;
-      }
-    }
-  };
-
-  /* ----------------------------------------------------------- collisions -- */
-
-  GameScene.prototype.checkHits = function () {
-    // Dash i-frames (and the spawn grace) make the player immune.
-    if (this.invulnMs > 0) return;
-
-    var px = this.player.x;
-    var py = this.player.y;
-
-    for (var i = 0; i < this.lasers.length; i++) {
-      var L = this.lasers[i];
-      if (!L.fired || L.fire <= 0) continue;
-      var seg = this.beamSegment(L.angle, L.offset);
-      if (!seg) continue;
-      if (distToSegment(px, py, seg.x1, seg.y1, seg.x2, seg.y2) < HIT_R + BEAM_HALF) {
-        this.die();
-        return;
-      }
-    }
-  };
-
-  /* ==========================================================================
-   * 6. RENDER
-   * ========================================================================== */
+  /* ---------------------------------------------------------------- RENDER -- */
 
   GameScene.prototype.render = function (dt) {
     this.renderBorder();
@@ -346,7 +209,6 @@ window.LDD = window.LDD || {};
     g.lineStyle(2, color, 0.5 + pulse * 0.3);
     g.strokeRoundedRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 14);
 
-    // Corner brackets for a bit of arcade framing.
     var c = 26;
     var inset = 10;
     g.lineStyle(3, color, 0.55 + pulse * 0.35);
