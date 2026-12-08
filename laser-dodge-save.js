@@ -1,0 +1,275 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — profile, coins, skins, missions, daily seed
+ *  Every persistent value lives here and every read/write is wrapped in
+ *  try/catch, so a browser with blocked storage still plays normally.
+ *
+ *  Keys (the original best-score key is untouched):
+ *    laserdash.best.v1    normal best score
+ *    laserdash.daily.v1   { d: 'YYYY-MM-DD', s: score }
+ *    laserdash.coins.v1   coin balance
+ *    laserdash.skins.v1   { owned, equipped }
+ *    laserdash.scores.v1  top five runs
+ *    laserdash.mute.v1    '1' / '0'
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var COL = LDD.COL;
+  var clamp = LDD.clamp;
+  var safeGet = LDD.safeGet;
+  var safeSet = LDD.safeSet;
+  var readNum = LDD.readNum;
+  var readJSON = LDD.readJSON;
+  var GameScene = LDD.GameScene;
+
+  var KEYS = {
+    best: 'laserdash.best.v1',
+    daily: 'laserdash.daily.v1',
+    coins: 'laserdash.coins.v1',
+    skins: 'laserdash.skins.v1',
+    scores: 'laserdash.scores.v1',
+    mute: 'laserdash.mute.v1'
+  };
+
+  var SKINS = [
+    { id: 'cyan', name: 'ION', price: 0, body: COL.cyan, core: 0x6ff9ff, trail: COL.cyan },
+    { id: 'pulse', name: 'PULSE', price: 150, body: COL.magenta, core: 0xffb3d4, trail: COL.magenta },
+    { id: 'toxic', name: 'TOXIC', price: 300, body: COL.orb, core: 0xe6ffd2, trail: COL.orb },
+    { id: 'solar', name: 'SOLAR', price: 600, body: COL.gold, core: 0xfff3c4, trail: COL.gold }
+  ];
+
+  var profile = {
+    coins: 0,
+    owned: { cyan: true },
+    equipped: 'cyan',
+    daily: 0,
+    dailyDate: '',
+    scores: [],
+    mute: false
+  };
+
+  function loadProfile() {
+    profile.coins = Math.max(0, readNum(KEYS.coins, 0));
+
+    var saved = readJSON(KEYS.skins, null);
+    if (saved && typeof saved === 'object') {
+      if (saved.owned && typeof saved.owned === 'object') {
+        for (var k in saved.owned) if (saved.owned[k]) profile.owned[k] = true;
+      }
+      if (typeof saved.equipped === 'string') profile.equipped = saved.equipped;
+    }
+    profile.owned.cyan = true;
+    if (!profile.owned[profile.equipped]) profile.equipped = 'cyan';
+
+    var daily = readJSON(KEYS.daily, null);
+    if (daily && typeof daily === 'object') {
+      profile.daily = Math.max(0, parseInt(daily.s, 10) || 0);
+      profile.dailyDate = typeof daily.d === 'string' ? daily.d : '';
+    } else {
+      profile.daily = Math.max(0, readNum(KEYS.daily, 0));
+    }
+
+    var scores = readJSON(KEYS.scores, []);
+    if (Array.isArray(scores)) {
+      profile.scores = scores.filter(function (r) {
+        return r && isFinite(r.s) && r.s > 0;
+      }).slice(0, 5);
+    }
+
+    profile.mute = safeGet(KEYS.mute, '0') === '1';
+    return profile;
+  }
+
+  function saveProfile() {
+    safeSet(KEYS.coins, Math.max(0, Math.round(profile.coins)));
+    safeSet(KEYS.skins, JSON.stringify({ owned: profile.owned, equipped: profile.equipped }));
+    safeSet(KEYS.daily, JSON.stringify({ d: profile.dailyDate, s: profile.daily }));
+    safeSet(KEYS.scores, JSON.stringify(profile.scores.slice(0, 5)));
+    safeSet(KEYS.mute, profile.mute ? '1' : '0');
+  }
+
+  function getSkin(id) {
+    for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
+    return SKINS[0];
+  }
+
+  function equippedSkin() {
+    return getSkin(profile.equipped);
+  }
+
+  function owned(id) {
+    return !!profile.owned[id];
+  }
+
+  function addCoins(n) {
+    n = Math.round(n);
+    if (!isFinite(n) || n === 0) return 0;
+    profile.coins = Math.max(0, profile.coins + n);
+    saveProfile();
+    return n;
+  }
+
+  function buySkin(id) {
+    var sk = getSkin(id);
+    if (!sk || owned(id) || id === 'cyan') return false;
+    if (profile.coins < sk.price) return false;
+    profile.coins -= sk.price;
+    profile.owned[id] = true;
+    profile.equipped = id;
+    saveProfile();
+    return true;
+  }
+
+  function equipSkin(id) {
+    if (!owned(id)) return false;
+    profile.equipped = id;
+    saveProfile();
+    return true;
+  }
+
+  function recordScore(score, mode) {
+    if (!(score > 0)) return;
+    profile.scores.push({
+      s: Math.round(score),
+      d: dayKey(),
+      m: mode === 'daily' ? 'DAILY' : 'NORMAL'
+    });
+    profile.scores.sort(function (a, b) { return b.s - a.s; });
+    if (profile.scores.length > 5) profile.scores.length = 5;
+    saveProfile();
+  }
+
+  function recordDaily(score) {
+    var today = dayKey();
+    if (profile.dailyDate !== today) {
+      profile.dailyDate = today;
+      profile.daily = 0;
+    }
+    if (score > profile.daily) {
+      profile.daily = Math.round(score);
+      profile.dailyDate = today;
+      saveProfile();
+      return true;
+    }
+    saveProfile();
+    return false;
+  }
+
+  function pad6(n) {
+    var s = String(n);
+    while (s.length < 6) s = ' ' + s;
+    return s;
+  }
+
+  function leaderText() {
+    if (!profile.scores.length) return 'NO SCORES YET';
+    var out = [];
+    for (var i = 0; i < profile.scores.length; i++) {
+      var r = profile.scores[i];
+      out.push(
+        (i + 1) + '.  ' + pad6(r.s) +
+        '   ' + (r.m === 'DAILY' ? 'DLY' : 'NRM') +
+        '  ' + String(r.d || '').slice(5)
+      );
+    }
+    return out.join('\n');
+  }
+
+  function dayKey() {
+    var d = new Date();
+    var m = d.getUTCMonth() + 1;
+    var day = d.getUTCDate();
+    return d.getUTCFullYear() + '-' +
+      (m < 10 ? '0' : '') + m + '-' +
+      (day < 10 ? '0' : '') + day;
+  }
+
+  function dayNumber() {
+    return Math.floor(Date.now() / 86400000);
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function seedRng(seed) {
+    return mulberry32(seed | 0);
+  }
+
+  function fmt(n) {
+    var s = String(Math.round(n));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /**
+   * One active mission. Targets grow with the player's best so they stay
+   * reachable in a single run, and the same type never repeats twice.
+   */
+  function makeMission(best, lastType) {
+    var b = Math.max(0, best || 0);
+    var defs = [
+      { type: 'orbs', n: Math.round(clamp(12 + b / 500, 12, 30)), coins: 40, text: 'COLLECT {n} ORBS' },
+      { type: 'dash', n: Math.round(clamp(8 + b / 800, 8, 18)), coins: 35, text: 'DASH {n} TIMES' },
+      { type: 'score', n: Math.min(4000, Math.max(300, Math.round(b * 0.45 + 250))), coins: 60, text: 'REACH {n}' },
+      { type: 'near', n: Math.round(clamp(2 + b / 1500, 2, 6)), coins: 50, text: '{n} CLOSE CALLS' },
+      { type: 'combo', n: Math.round(clamp(6 + b / 3000, 6, 9)), coins: 45, text: 'CHAIN {n} COMBO' },
+      { type: 'wave', n: Math.round(clamp(2 + b / 3000, 2, 4)), coins: 55, text: 'SURVIVE WAVE {n}' }
+    ];
+
+    var pool = defs.filter(function (d) { return d.type !== lastType; });
+    var d = pool[Math.floor(Math.random() * pool.length)];
+    if (!d) d = defs[0];
+
+    return {
+      type: d.type,
+      target: d.n,
+      prog: 0,
+      coins: d.coins,
+      text: d.text.replace('{n}', d.type === 'score' ? fmt(d.n) : String(d.n))
+    };
+  }
+
+  /* ---------------------------------------------------- scene-level RNG --- */
+
+  GameScene.prototype.rand = function () {
+    return this.rng ? this.rng() : Math.random();
+  };
+
+  GameScene.prototype.randBetween = function (a, b) {
+    return a + (b - a) * this.rand();
+  };
+
+  GameScene.prototype.randPick = function (arr) {
+    var i = Math.floor(this.rand() * arr.length);
+    return arr[Math.min(arr.length - 1, Math.max(0, i))];
+  };
+
+  LDD.KEYS = KEYS;
+  LDD.SKINS = SKINS;
+  LDD.profile = profile;
+  LDD.loadProfile = loadProfile;
+  LDD.saveProfile = saveProfile;
+  LDD.getSkin = getSkin;
+  LDD.equippedSkin = equippedSkin;
+  LDD.skinOwned = owned;
+  LDD.addCoins = addCoins;
+  LDD.buySkin = buySkin;
+  LDD.equipSkin = equipSkin;
+  LDD.recordScore = recordScore;
+  LDD.recordDaily = recordDaily;
+  LDD.leaderText = leaderText;
+  LDD.dayKey = dayKey;
+  LDD.dayNumber = dayNumber;
+  LDD.seedRng = seedRng;
+  LDD.makeMission = makeMission;
+  LDD.fmt = fmt;
+})(window.LDD);
