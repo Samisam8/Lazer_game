@@ -1,11 +1,10 @@
 /* ============================================================================
- *  LASER DODGE & DASH — lasers & boot
- *  Beam geometry, the fair-aim search that keeps every warning dodgeable,
- *  the attack patterns, the drawing of orbs and live beams, and the Phaser
- *  config that starts the game. Loaded last.
- *
- *  Daily runs draw every laser decision from a date-seeded stream (`lrng`),
- *  so the same patterns come up for everyone that day.
+ *  LASER DODGE & DASH — hazards and boot
+ *  Two fair laser hazards live on the highway:
+ *    lane  : a vertical beam fills one lane for half a second
+ *    sweep : a moving horizontal beam slides across part of the track
+ *  Both show a dotted warning for about one second first. Loaded last, so it
+ *  also holds the Phaser config and boot.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -14,13 +13,13 @@ window.LDD = window.LDD || {};
   'use strict';
 
   var W = LDD.W;
-  var H = LDD.H;
-  var ARENA = LDD.ARENA;
-  var BEAM_HALF = LDD.BEAM_HALF;
+  var ROAD = LDD.ROAD;
+  var PLAY_TOP = LDD.PLAY_TOP;
+  var BEAM_HALF = 8.5;
   var COL = LDD.COL;
   var clamp = LDD.clamp;
-  var clipLineToRect = LDD.clipLineToRect;
   var dashedLine = LDD.dashedLine;
+  var laneX = LDD.laneX;
   var GameScene = LDD.GameScene;
 
   /* ------------------------------------------------- date-seeded laser RNG -- */
@@ -38,213 +37,163 @@ window.LDD = window.LDD || {};
     return arr[Math.min(arr.length - 1, Math.max(0, i))];
   };
 
-  /** The on-screen segment of the line (angle, perpendicular offset). */
-  GameScene.prototype.beamSegment = function (angle, offset) {
-    var dx = Math.cos(angle);
-    var dy = Math.sin(angle);
-    var px = ARENA.cx - Math.sin(angle) * offset;
-    var py = ARENA.cy + Math.cos(angle) * offset;
-    return clipLineToRect(px, py, dx, dy, ARENA.x, ARENA.y, ARENA.w, ARENA.h);
-  };
+  /* --------------------------------------------------------------- hazards -- */
 
-  /** Perpendicular distance from the player to a hypothetical beam line. */
-  GameScene.prototype.lineClearance = function (angle, offset) {
-    var nx = -Math.sin(angle);
-    var ny = Math.cos(angle);
-    var d = (this.player.x - ARENA.cx) * nx + (this.player.y - ARENA.cy) * ny - offset;
-    return Math.abs(d);
-  };
-
-  /**
-   * Pick a random beam line that is never point-blank on the player. Tries a
-   * few times for a comfortable gap, then falls back to the roomiest choice.
-   */
-  GameScene.prototype.bestLine = function (minClearance, offsetRange) {
-    var best = null;
-    var bestClear = -1;
-    for (var i = 0; i < 18; i++) {
-      var angle = this.lrand() * Math.PI * 2;
-      var offset = this.lrandBetween(-offsetRange, offsetRange);
-      var clear = this.lineClearance(angle, offset);
-      if (clear > bestClear) {
-        bestClear = clear;
-        best = { angle: angle, offset: offset };
-      }
-      if (clear >= minClearance) break;
-    }
-    return best;
-  };
-
-  GameScene.prototype.addLaser = function (opts) {
-    var warnSec = (opts.warn || 1000) / 1000;
-    this.lasers.push({
-      angle: opts.angle,
-      offset: opts.offset || 0,
-      spin: opts.spin || 0,
-      warn: warnSec,
-      warnMax: warnSec,
+  GameScene.prototype.addHazard = function (o) {
+    var warn = (o.warn || 1000) / 1000;
+    var h = {
+      kind: o.kind || 'lane',
+      x: o.x || laneX(0),
+      y: o.y || this.H * 0.6,
+      len: o.len || ROAD.w * 0.6,
+      dir: o.dir || 1,
+      warn: warn,
+      warnMax: warn,
       fire: 0,
-      fireMax: (opts.fire || 260) / 1000,
+      fireMax: (o.fire || 520) / 1000,
       fired: false,
-      dead: false,
       near: false
-    });
+    };
+    this.lasers.push(h);
     this.audio.tick();
+    return h;
   };
 
-  /* -------------------------------------------------------- difficulty ----- */
+  /** The segment used for drawing and collisions. */
+  GameScene.prototype.hazardSeg = function (h) {
+    if (h.kind === 'lane') {
+      return { x1: h.x, y1: PLAY_TOP - 6, x2: h.x, y2: this.H };
+    }
+    return { x1: h.x, y1: h.y, x2: h.x + h.len, y2: h.y };
+  };
+
+  GameScene.prototype.spawnLaserPattern = function () {
+    var early = this.wave <= 1 && this.runTime < 30;
+    var lvl = this.level;
+    var warn = this.warnTime;
+
+    if (early) {
+      this.addHazard({ kind: 'lane', x: laneX(Math.floor(this.lrand() * 4)), warn: 1150 });
+      return;
+    }
+
+    var roll = this.lrand();
+    if (this.wave >= 3 && roll < 0.42) {
+      var fromLeft = this.lrand() < 0.5;
+      var len = ROAD.w * (0.42 + this.lrand() * 0.2);
+      this.addHazard({
+        kind: 'sweep',
+        x: fromLeft ? ROAD.x + 4 : ROAD.right - len - 4,
+        y: this.lrandBetween(this.H * 0.42, this.H - 120),
+        len: len,
+        dir: fromLeft ? 1 : -1,
+        warn: warn,
+        fire: 1250
+      });
+      return;
+    }
+
+    // one lane, sometimes two lanes with a clear gap between them
+    var a = Math.floor(this.lrand() * 4);
+    this.addHazard({ kind: 'lane', x: laneX(a), warn: warn, fire: 560 });
+    if (lvl >= 4 && this.lrand() < 0.4) {
+      var b = (a + 2) % 4;
+      this.addHazard({ kind: 'lane', x: laneX(b), warn: warn + 90, fire: 560 });
+    }
+  };
+
+  /** Extra sweep beams for the boss fight. */
+  GameScene.prototype.spawnLaserSweep = function () {
+    var len = ROAD.w * 0.46;
+    var y1 = this.lrandBetween(this.H * 0.5, this.H * 0.66);
+    var fromLeft = this.lrand() < 0.5;
+    this.addHazard({
+      kind: 'sweep',
+      x: fromLeft ? ROAD.x + 4 : ROAD.right - len - 4,
+      y: y1,
+      len: len,
+      dir: fromLeft ? 1 : -1,
+      warn: 1000,
+      fire: 1200
+    });
+    var y2 = y1 + 150;
+    if (y2 < this.H - 90) {
+      this.addHazard({
+        kind: 'sweep',
+        x: fromLeft ? ROAD.right - len - 4 : ROAD.x + 4,
+        y: y2,
+        len: len,
+        dir: fromLeft ? -1 : 1,
+        warn: 1280,
+        fire: 1200
+      });
+    }
+  };
+
+  GameScene.prototype.updateLasers = function (dt) {
+    for (var i = this.lasers.length - 1; i >= 0; i--) {
+      var h = this.lasers[i];
+
+      if (!h.fired) {
+        h.warn -= dt;
+        if (h.warn <= 0) {
+          h.fired = true;
+          h.fire = h.fireMax;
+          h.warn = 0;
+          this.borderFlash = Math.max(this.borderFlash, 0.7);
+          LDD.shake(this, 90, 0.004);
+          this.audio.fire();
+          var seg = this.hazardSeg(h);
+          this.sparkBurst.explode(5, seg.x1, seg.y1);
+          this.sparkBurst.explode(5, seg.x2, seg.y2);
+        }
+      } else {
+        h.fire -= dt;
+        if (h.kind === 'sweep') {
+          h.x += h.dir * 340 * dt;
+        }
+        if (h.fire <= 0) this.lasers.splice(i, 1);
+      }
+    }
+  };
 
   Object.defineProperty(GameScene.prototype, 'level', {
     get: function () {
-      return Math.min(12, Math.floor(this.score / 110));
+      return Math.min(11, Math.floor(this.score / 850));
     }
   });
 
   Object.defineProperty(GameScene.prototype, 'warnTime', {
     get: function () {
-      // Always close to a full second: readability beats difficulty.
-      return Math.max(850, 1000 - this.level * 12);
-    }
-  });
-
-  Object.defineProperty(GameScene.prototype, 'fireTime', {
-    get: function () {
-      return 240 + this.level * 12;
+      return Math.max(880, 1120 - this.level * 18);
     }
   });
 
   Object.defineProperty(GameScene.prototype, 'spawnInterval', {
     get: function () {
-      var wavePush = (this.wave - 1) * 0.055;
-      return Math.max(0.42, 1.55 - this.level * 0.085 - wavePush);
+      return Math.max(1.15, 2.6 - this.wave * 0.11 - this.level * 0.04);
     }
   });
 
   Object.defineProperty(GameScene.prototype, 'maxLasers', {
     get: function () {
-      var extra = Math.floor((this.wave - 1) / 2);
-      return Math.min(9, 2 + Math.floor(this.level / 2) + extra);
+      return Math.min(4, 1 + Math.floor(this.wave / 2));
     }
   });
 
-  GameScene.prototype.spawnPattern = function () {
-    var lvl = this.level;
-    var wave = this.wave || 1;
-    var warn = this.warnTime;
-    var fire = this.fireTime;
-
-    var pool = ['single'];
-    if (lvl >= 1) pool.push('single', 'pair');
-    if (lvl >= 3) pool.push('pair', 'sweep');
-    if (lvl >= 5) pool.push('sweep', 'volley');
-    if (lvl >= 7) pool.push('volley', 'pair', 'hunt');
-    if (wave >= 3) pool.push('pair', 'volley');
-    if (wave >= 5) pool.push('hunt');
-
-    var pick = this.lrandPick(pool);
-
-    if (pick === 'single') {
-      var l = this.bestLine(100, 160);
-      this.addLaser({ angle: l.angle, offset: l.offset, warn: warn, fire: fire });
-      return;
-    }
-
-    if (pick === 'pair') {
-      var a = this.bestLine(110, 130);
-      var b = this.bestLine(110, 130);
-      this.addLaser({ angle: a.angle, offset: a.offset, warn: warn, fire: fire });
-      this.addLaser({ angle: b.angle, offset: b.offset, warn: warn + 60, fire: fire });
-      return;
-    }
-
-    if (pick === 'sweep') {
-      var s = this.bestLine(130, 110);
-      var dir = this.lrand() < 0.5 ? -1 : 1;
-      this.addLaser({
-        angle: s.angle,
-        offset: s.offset,
-        spin: dir * this.lrandBetween(0.5, 0.95),
-        warn: warn,
-        fire: fire + 220
-      });
-      return;
-    }
-
-    if (pick === 'volley') {
-      var n = lvl >= 9 ? 4 : 3;
-      var base = this.lrand() * Math.PI * 2;
-      base += this.lrandBetween(0, Math.PI);
-      var spin = (this.lrand() < 0.5 ? -1 : 1) * this.lrandBetween(0.5, 0.8);
-      var off = this.lrandBetween(-36, 36);
-      for (var i = 0; i < n; i++) {
-        this.addLaser({
-          angle: base + (Math.PI * 2 * i) / n,
-          offset: off,
-          spin: spin,
-          warn: warn + 80,
-          fire: fire + 260
-        });
-      }
-      return;
-    }
-
-    // 'hunt': a beam through the player's current spot. It still gets the
-    // full warning and never appears on a crowded screen.
-    if (this.lasers.length > 1) {
-      var f = this.bestLine(120, 150);
-      this.addLaser({ angle: f.angle, offset: f.offset, warn: warn, fire: fire });
-      return;
-    }
-
-    var ha = this.lrand() * Math.PI * 2;
-    var nx = -Math.sin(ha);
-    var ny = Math.cos(ha);
-    var hOff = (this.player.x - ARENA.cx) * nx + (this.player.y - ARENA.cy) * ny;
-    hOff += this.lrandBetween(-18, 18);
-    this.addLaser({ angle: ha, offset: hOff, warn: Math.max(1000, warn), fire: fire });
-  };
-
-  GameScene.prototype.updateLasers = function (dt) {
-    for (var i = this.lasers.length - 1; i >= 0; i--) {
-      var L = this.lasers[i];
-
-      if (!L.fired) {
-        L.warn -= dt;
-        if (L.spin) L.angle += L.spin * dt;
-        if (L.warn <= 0) {
-          L.fired = true;
-          L.fire = L.fireMax;
-          L.warn = 0;
-          this.borderFlash = Math.max(this.borderFlash, 0.85);
-          this.cameras.main.shake(90, this.lasers.length > 3 ? 0.004 : 0.006);
-          this.audio.fire();
-
-          var seg = this.beamSegment(L.angle, L.offset);
-          if (seg) {
-            this.sparkBurst.explode(6, seg.x1, seg.y1);
-            this.sparkBurst.explode(6, seg.x2, seg.y2);
-          }
-        }
-      } else {
-        L.fire -= dt;
-        if (L.spin) L.angle += L.spin * dt;
-        if (L.fire <= 0) L.dead = true;
-      }
-
-      if (L.dead) this.lasers.splice(i, 1);
-    }
-  };
-
-  /* --------------------------------------------------------------- RENDER -- */
+  /* ---------------------------------------------------------------- RENDER -- */
 
   GameScene.prototype.renderOrbs = function () {
+    if (!this.gLow) {
+      this.gLow = this.add.graphics().setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    }
     var g = this.gLow;
     g.clear();
 
     for (var i = 0; i < this.orbs.length; i++) {
       var o = this.orbs[i];
       var pulse = 1 + Math.sin(this.now / (o.gold ? 150 : 210) + o.seed) * 0.14;
-      var color = o.gold ? COL.gold : (this.fever ? COL.magenta : COL.orb);
+      var color = o.gold ? COL.gold : COL.orb;
 
       g.fillStyle(color, o.gold ? 0.16 : 0.10);
       g.fillCircle(o.x, o.y, o.r * (o.gold ? 5.0 : 4.0) * pulse);
@@ -275,53 +224,61 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.renderLasers = function () {
+    if (!this.gWarn) {
+      this.gWarn = this.add.graphics().setDepth(7);
+      this.gBeam = this.add.graphics().setDepth(7).setBlendMode(Phaser.BlendModes.ADD);
+    }
     var gw = this.gWarn;
     var gb = this.gBeam;
     gw.clear();
     gb.clear();
 
     for (var i = 0; i < this.lasers.length; i++) {
-      var L = this.lasers[i];
-      var seg = this.beamSegment(L.angle, L.offset);
-      if (!seg) continue;
+      var h = this.lasers[i];
+      var seg = this.hazardSeg(h);
 
-      if (!L.fired) {
-        // ---- warning: thin, pulsing, dotted line ------------------------
-        var t = 1 - clamp(L.warn / L.warnMax, 0, 1);
-        var blink = 0.45 + 0.45 * Math.abs(Math.sin(this.now / (70 + 90 * (1 - t))));
+      if (!h.fired) {
+        var t = 1 - clamp(h.warn / h.warnMax, 0, 1);
+        var blink = 0.5 + 0.5 * Math.abs(Math.sin(this.now / (60 + 80 * (1 - t))));
 
-        gw.lineStyle(2 + t * 1.6, COL.laser, 0.35 + 0.35 * t);
-        dashedLine(gw, seg.x1, seg.y1, seg.x2, seg.y2, 16, 12);
+        if (h.kind === 'lane') {
+          gw.fillStyle(COL.laser, 0.04 + 0.07 * t);
+          gw.fillRect(h.x - BEAM_HALF * 1.8, seg.y1, BEAM_HALF * 3.6, seg.y2 - seg.y1);
+          gw.lineStyle(2 + t * 1.6, COL.laser, 0.30 + 0.4 * t);
+          dashedLine(gw, seg.x1, seg.y1, seg.x2, seg.y2, 14, 12);
+        } else {
+          gw.lineStyle(2 + t * 1.4, COL.laser, 0.30 + 0.4 * t);
+          dashedLine(gw, seg.x1, seg.y1, seg.x2, seg.y2, 13, 10);
+          // motion arrows at the leading edge
+          var ax = h.dir > 0 ? seg.x2 : seg.x1;
+          gw.fillStyle(COL.laser, 0.35 + 0.4 * blink);
+          gw.fillTriangle(ax, h.y, ax - h.dir * 12, h.y - 6, ax - h.dir * 12, h.y + 6);
+        }
 
-        gw.fillStyle(COL.laser, 0.55 + 0.4 * blink);
-        gw.fillCircle(seg.x1, seg.y1, 3.5);
-        gw.fillCircle(seg.x2, seg.y2, 3.5);
-
-        gw.lineStyle(1, COL.laserSoft, 0.25 * t);
-        gw.lineBetween(seg.x1, seg.y1, seg.x2, seg.y2);
+        gw.fillStyle(COL.laser, 0.5 + 0.4 * blink);
+        gw.fillCircle(seg.x1, seg.y1, 3.4);
+        gw.fillCircle(seg.x2, seg.y2, 3.4);
       } else {
-        // ---- firing: thick layered beam ---------------------------------
-        var fade = clamp(L.fire / 0.09, 0, 1);
-        var flick = 0.85 + Math.random() * 0.15;
+        var fade = clamp(h.fire / 0.09, 0, 1);
+        var flick = 0.86 + Math.random() * 0.14;
         var w = BEAM_HALF * 2;
 
-        gb.lineStyle(w * 4.0, COL.laser, 0.07 * fade * flick);
+        gb.lineStyle(w * 3.4, COL.laser, 0.08 * fade * flick);
         gb.lineBetween(seg.x1, seg.y1, seg.x2, seg.y2);
-
-        gb.lineStyle(w * 1.9, COL.laser, 0.30 * fade * flick);
+        gb.lineStyle(w * 1.75, COL.laser, 0.30 * fade * flick);
         gb.lineBetween(seg.x1, seg.y1, seg.x2, seg.y2);
-
-        gb.lineStyle(w * 0.9, COL.laserSoft, 0.55 * fade * flick);
+        gb.lineStyle(w * 0.85, COL.laserSoft, 0.62 * fade * flick);
         gb.lineBetween(seg.x1, seg.y1, seg.x2, seg.y2);
-
-        gb.lineStyle(Math.max(2, w * 0.30), 0xffffff, 0.95 * fade * flick);
+        gb.lineStyle(Math.max(2, w * 0.28), 0xffffff, 0.95 * fade * flick);
         gb.lineBetween(seg.x1, seg.y1, seg.x2, seg.y2);
 
         gb.fillStyle(0xffffff, 0.8 * fade);
-        gb.fillCircle(seg.x1, seg.y1, 7);
-        gb.fillCircle(seg.x2, seg.y2, 7);
+        gb.fillCircle(seg.x1, seg.y1, 6);
+        gb.fillCircle(seg.x2, seg.y2, 6);
       }
     }
+
+    if (typeof this.renderPowers === 'function') this.renderPowers();
   };
 
   /* ==========================================================================
@@ -331,14 +288,14 @@ window.LDD = window.LDD || {};
   var config = {
     type: Phaser.AUTO,
     parent: 'game',
-    backgroundColor: '#04060f',
+    backgroundColor: '#02030a',
     width: W,
-    height: H,
+    height: LDD.computeH(),
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
       width: W,
-      height: H
+      height: LDD.computeH()
     },
     render: {
       antialias: true,
@@ -365,5 +322,4 @@ window.LDD = window.LDD || {};
   } else {
     window.addEventListener('DOMContentLoaded', boot);
   }
-
 })(window.LDD);

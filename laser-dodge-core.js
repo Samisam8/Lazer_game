@@ -1,14 +1,9 @@
 /* ============================================================================
- *  LASER DODGE & DASH
- *  A neon arena dodger built with Phaser 3 (loaded from a CDN).
- *  Everything is drawn with Phaser Graphics, tweens and particles, and every
- *  sound is generated with WebAudio: no image or audio files at all.
- *
- *  THIS FILE (load it first)
- *    1. Tunables & colour palette
- *    2. Safe storage + small math helpers
- *    3. GameScene: the class shell
- *    4. Run state (start / reset / menu)
+ *  LASER DODGE & DASH — core
+ *  Tunables, palette, small helpers, the GameScene shell and run lifecycle.
+ *  The play field is a full-screen portrait SPACE HIGHWAY: the logical width
+ *  is fixed at 390 and the logical height follows the real window ratio, so
+ *  Scale.FIT fills a phone screen edge to edge with no bars.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -27,40 +22,48 @@ window.LDD = window.LDD || {};
    * 1. TUNABLES
    * ========================================================================== */
 
-  var W = 860;
-  var H = 860;
+  var W = 390;
+  var BASE_H = 660;
+  var MIN_H = 640;
+  var MAX_H = 900;
 
-  var ARENA = { x: 26, y: 26, w: W - 52, h: H - 52 };
-  ARENA.right = ARENA.x + ARENA.w;
-  ARENA.bottom = ARENA.y + ARENA.h;
-  ARENA.cx = ARENA.x + ARENA.w / 2;
-  ARENA.cy = ARENA.y + ARENA.h / 2;
+  var ROAD = { x: 22, w: 346 };
+  ROAD.right = ROAD.x + ROAD.w;
+  ROAD.lanes = 4;
+  var PLAY_TOP = 92;
 
-  var PLAYER_R = 13;
   var HIT_R = 9.5;
-  var MAX_SPEED = 360;
-  var ACCEL = 3400;
-  var STOP_DAMP = 13;
+  var SHIP_W = 34;
 
-  var DASH_TIME = 0.17;
-  var DASH_SPEED_START = 1320;
-  var DASH_SPEED_END = 560;
-  var DASH_CD = 1.25;
-  var DASH_IFRAME_EXTRA = 0.12;
+  var MAX_SPEED = 430;
+  var ACCEL = 3000;
+  var DAMP = 12;
 
-  var BEAM_HALF = 8.5;
-  var COMBO_WINDOW = 2400;
-  var FEVER_COMBO = 5;
+  var DASH_TIME = 0.16;
+  var DASH_SPEED = 980;
+  var DASH_CD = 1.3;
+
+  var SHIELD_MAX = 100;
+  var HIT_DMG = 34;
+  var INVULN = 1.5;
+
+  var FIRE_CD = 0.27;
+  var BULLET_SPD = 780;
+  var BULLET_R = 3.4;
+
+  var COMBO_WINDOW = 2600;
+  var COMBO_STEP = 4;
+  var COMBO_MAX = 8;
+
   var BEST_KEY = 'laserdash.best.v1';
-
-  var NEAR_MARGIN = 30;      // extra distance that counts as a close call
-  var NEAR_CD = 0.45;        // seconds between close-call rewards
-  var NEAR_POINTS = 25;      // base bonus, times the combo multiplier
-  var WAVE_TIME = 30;        // seconds per wave
-  var GOLD_CHANCE = 0.16;    // chance a spawned orb is golden
+  var NEAR_MARGIN = 28;
+  var NEAR_CD = 0.4;
+  var NEAR_POINTS = 25;
+  var WAVE_TIME = 30;
+  var GOLD_CHANCE = 0.16;
   var GOLD_MULT = 5;
-  var COIN_DIV = 45;         // score needed for one coin at the end of a run
-  var MISSION_MAX = 6;       // never queue more than this in one run
+  var COIN_DIV = 60;
+  var MISSION_MAX = 6;
 
   var COL = {
     cyan: 0x2ff3ff,
@@ -73,7 +76,10 @@ window.LDD = window.LDD || {};
     goldSoft: 0xfff3c4,
     coin: 0xffc94d,
     ink: 0x04060f,
-    panel: 0x071320
+    panel: 0x071320,
+    steel: 0x9fb8c8,
+    violet: 0xb47bff,
+    orange: 0xff9a3c
   };
 
   var FONT = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
@@ -117,20 +123,18 @@ window.LDD = window.LDD || {};
     }
   }
 
-  function loadBest() {
-    var v = readNum(BEST_KEY, 0);
-    return v > 0 ? v : 0;
-  }
-
-  function saveBest(v) {
-    safeSet(BEST_KEY, v);
-  }
-
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
   }
 
-  /** Distance from a point to the segment (ax,ay)-(bx,by). */
+  function hex(n) {
+    return '#' + n.toString(16).padStart(6, '0');
+  }
+
+  function laneX(i) {
+    return ROAD.x + ROAD.w * ((i + 0.5) / ROAD.lanes);
+  }
+
   function distToSegment(px, py, ax, ay, bx, by) {
     var abx = bx - ax;
     var aby = by - ay;
@@ -140,37 +144,6 @@ window.LDD = window.LDD || {};
     return Math.hypot(px - (ax + abx * t), py - (ay + aby * t));
   }
 
-  /** Liang-Barsky: clip an infinite line to a rect. */
-  function clipLineToRect(ox, oy, dx, dy, rx, ry, rw, rh) {
-    var t0 = -1e9;
-    var t1 = 1e9;
-    var p = [-dx, dx, -dy, dy];
-    var q = [ox - rx, rx + rw - ox, oy - ry, ry + rh - oy];
-
-    for (var i = 0; i < 4; i++) {
-      if (Math.abs(p[i]) < 1e-9) {
-        if (q[i] < 0) return null;
-      } else {
-        var t = q[i] / p[i];
-        if (p[i] < 0) {
-          if (t > t1) return null;
-          if (t > t0) t0 = t;
-        } else {
-          if (t < t0) return null;
-          if (t < t1) t1 = t;
-        }
-      }
-    }
-    if (t0 > t1) return null;
-    return {
-      x1: ox + dx * t0,
-      y1: oy + dy * t0,
-      x2: ox + dx * t1,
-      y2: oy + dy * t1
-    };
-  }
-
-  /** Draw a dashed line with a Graphics object (lineStyle must be set). */
   function dashedLine(g, x1, y1, x2, y2, dash, gap) {
     var dx = x2 - x1;
     var dy = y2 - y1;
@@ -186,8 +159,30 @@ window.LDD = window.LDD || {};
     }
   }
 
-  function hex(n) {
-    return '#' + n.toString(16).padStart(6, '0');
+  function computeH() {
+    var w = window.innerWidth || W;
+    var h = window.innerHeight || 844;
+    if (!(w > 0) || !(h > 0)) return 844;
+    return Math.round(clamp(W * (h / w), MIN_H, MAX_H));
+  }
+
+  /** Screen shake, unless the player turned it off. */
+  function shake(scene, dur, mag) {
+    if (safeGet('laserdash.shake.v1', '1') === '0') return;
+    scene.cameras.main.shake(dur, mag);
+  }
+
+  function shakeOn() {
+    return safeGet('laserdash.shake.v1', '1') !== '0';
+  }
+
+  function loadBest() {
+    var v = readNum(BEST_KEY, 0);
+    return v > 0 ? v : 0;
+  }
+
+  function saveBest(v) {
+    safeSet(BEST_KEY, v);
   }
 
   /* ==========================================================================
@@ -201,73 +196,86 @@ window.LDD = window.LDD || {};
   GameScene.prototype = Object.create(Phaser.Scene.prototype);
   GameScene.prototype.constructor = GameScene;
 
-  /* ==========================================================================
-   * 4. RUN STATE
-   * ========================================================================== */
+  /** All layout that depends on the real window height. */
+  GameScene.prototype.layout = function () {
+    this.H = computeH();
+    this.uiOff = Math.max(0, (this.H - BASE_H) / 2);
+    if (typeof this.placeShip === 'function') this.placeShip();
+    if (typeof this.placeHud === 'function') this.placeHud();
+    if (typeof this.placeMenu === 'function') this.placeMenu();
+    if (typeof this.placeSkins === 'function') this.placeSkins();
+    if (typeof this.drawTop === 'function') this.drawTop();
+    if (this.road && this.road.resize) this.road.resize(this.H);
+  };
 
   GameScene.prototype.showMenu = function () {
     this.mode = 'menu';
-    this.menuLayer.setVisible(true).setAlpha(1);
-    this.setMenuButtons(true);
-    this.skinsLayer.setVisible(false);
+    this.skinsOpen = false;
+    this.paused = false;
 
-    this.againButton.container.setVisible(false);
-    this.againButton.zone.input.enabled = false;
-    this.menuButton.container.setVisible(false);
-    this.menuButton.zone.input.enabled = false;
-    this.overLayer.setVisible(false).setAlpha(0);
+    if (this.menuLayer) this.menuLayer.setVisible(true).setAlpha(1);
+    if (this.skinsLayer) this.skinsLayer.setVisible(false);
+    if (this.overLayer) this.overLayer.setVisible(false).setAlpha(0);
+    if (this.pauseLayer) this.pauseLayer.setVisible(false);
 
+    this.setButtons(true);
+    this.setGroup('over', false);
+    if (typeof this.hideSkins === 'function') this.hideSkins();
     this.refreshMenu();
-    this.hintDesktop.setVisible(!this.isTouch);
-    this.hintTouch.setVisible(this.isTouch);
-    this.dashBtnLabel.setVisible(false);
+    this.clearEntities();
     this.setHudVisible(false);
-    this.gTop.clear();
-    this.drawMuteButton();
+    this.resetShipPos();
+    if (this.ship) this.ship.setVisible(false);
+    this.drawTop();
   };
 
   GameScene.prototype.startGame = function (daily) {
     LDD.audio.unlock();
     this.resetRun(!!daily);
     this.mode = 'play';
+    this.paused = false;
 
-    this.tweens.add({
-      targets: this.menuLayer,
-      alpha: 0,
-      duration: 160,
-      onComplete: function () {
-        this.menuLayer.setVisible(false);
-      }.bind(this)
-    });
-    this.setMenuButtons(false);
-    this.skinsLayer.setVisible(false);
+    if (this.menuLayer) this.menuLayer.setVisible(false);
+    if (this.overLayer) this.overLayer.setVisible(false).setAlpha(0);
+    if (this.skinsLayer) this.skinsLayer.setVisible(false);
+    if (this.pauseLayer) this.pauseLayer.setVisible(false);
 
-    this.overLayer.setVisible(false).setAlpha(0);
-    this.againButton.container.setVisible(false);
-    this.againButton.zone.input.enabled = false;
-    this.menuButton.container.setVisible(false);
-    this.menuButton.zone.input.enabled = false;
-
+    this.skinsOpen = false;
+    this.setButtons(false);
+    this.setGroup('over', false);
     this.setHudVisible(true);
-    this.dashBtnLabel.setVisible(this.isTouch);
+    this.applySkin();
+    this.resetShipPos();
+    this.ship.setVisible(true).setAlpha(1).setScale(0.4);
 
-    this.player.setScale(0.4);
     this.tweens.add({
-      targets: this.player,
+      targets: this.ship,
       scale: 1,
       duration: 220,
       ease: 'Back.easeOut'
     });
 
-    this.cameras.main.flash(140, 20, 70, 90);
+    this.cameras.main.flash(150, 16, 60, 90);
+    this.showTutorial();
+    this.drawTop();
   };
 
-  /** Wipe every per-run value. Best scores and coins are preserved. */
+  GameScene.prototype.resetShipPos = function () {
+    if (!this.ship) return;
+    this.vx = 0;
+    this.vy = 0;
+    this.bank = 0;
+    this.ship.x = W / 2;
+    this.ship.y = this.H - 165;
+    this.ship.setRotation(0);
+    this.pointer.active = false;
+    this.movePointerId = -1;
+  };
+
+  /** Wipe every per-run value. Profile, coins and upgrades are preserved. */
   GameScene.prototype.resetRun = function (daily) {
     this.daily = !!daily;
     this.rng = this.daily ? LDD.seedRng(LDD.dayNumber()) : null;
-    // A separate stream for laser decisions keeps the daily pattern stable
-    // even though orb placement also draws random numbers.
     this.lrng = this.daily ? LDD.seedRng(LDD.dayNumber() * 31 + 7) : null;
 
     this.score = 0;
@@ -275,97 +283,112 @@ window.LDD = window.LDD || {};
     this.combo = 0;
     this.comboTimer = 0;
     this.multiplier = 1;
-    this.fever = false;
+    this.kills = 0;
+    this.streak = 0;
+    this.completedWaves = 0;
 
     this.lasers.length = 0;
     this.orbs.length = 0;
-    this.spawnTimer = 1.15;
-    this.orbTimer = 0.85;
+    this.shots.length = 0;
+    this.enemies.length = 0;
+    this.foeShots.length = 0;
+    this.powers.length = 0;
+    this.boss = null;
+    this.bossQueued = false;
+    this.power = { triple: 0, shield: 0, magnet: 0, slow: 0 };
+
+    this.spawnTimer = 1.2;
+    this.orbTimer = 0.9;
+    this.laserTimer = 5.5;
 
     this.dashCd = 0;
     this.dashT = 0;
-    this.invulnMs = 420;
+    this.invulnMs = 600;
+    this.shield = LDD.shieldMax();
+    this.shieldMax = LDD.shieldMax();
     this.borderFlash = 0;
-
-    this.vx = 0;
-    this.vy = 0;
-    this.facing = -Math.PI / 2;
-    this.pointer.active = false;
-    this.movePointerId = -1;
-    this.dashPointerId = -1;
+    this.fireCd = 0;
 
     this.runTime = 0;
     this.wave = 1;
     this.waveTimer = WAVE_TIME;
     this.waveBannerT = 0;
+    this.pausedSpawn = 0;
     this.nearCd = 0;
     this.coinsRun = 0;
     this.missionDone = 0;
     this.goldCount = 0;
+    this.slowScale = 1;
 
     this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, this.lastMission);
     this.lastMission = this.mission.type;
+    this._missionLabel = '';
 
-    this.player.setPosition(ARENA.cx, ARENA.cy);
-    this.player.setVisible(true).setAlpha(1).setScale(1);
-    this.playerGlow.setAlpha(1).setScale(1.15);
-    this.applySkin();
+    this.resetShipPos();
 
-    this.trailCool.killAll();
-    this.trailHot.killAll();
-    this.pickBurst.killAll();
-    this.sparkBurst.killAll();
-    this.deathBurst.killAll();
-    this.dust.killAll();
+    if (this.trail) this.trail.killAll();
+    if (this.boom) this.boom.killAll();
+    if (this.sparkBurst) this.sparkBurst.killAll();
+    if (this.deathBurst) this.deathBurst.killAll();
+    if (this.rocketBurst) this.rocketBurst.killAll();
 
-    for (var i = 0; i < this.popups.length; i++) {
-      this.tweens.killTweensOf(this.popups[i]);
-      this.popups[i].setVisible(false).setAlpha(0);
+    if (this.popups) {
+      for (var i = 0; i < this.popups.length; i++) {
+        this.tweens.killTweensOf(this.popups[i]);
+        this.popups[i].setVisible(false).setAlpha(0);
+      }
     }
 
     this.cameras.main.resetFX();
-    this.scoreText.setText('0');
-    this.bestText.setText('BEST ' + this.best);
-    this.coinsText.setText('0');
-    this.comboText.setVisible(false);
-    this.waveBanner.setVisible(false).setAlpha(0);
-    this.modeTag.setVisible(this.daily);
+    if (this.scoreText) this.scoreText.setText('0');
+    if (this.coinsText) this.coinsText.setText('COINS 0');
+    if (this.comboText) this.comboText.setVisible(false);
+    if (this.waveBanner) this.waveBanner.setVisible(false).setAlpha(0);
+    if (this.modeTag) this.modeTag.setVisible(this.daily);
+    if (this.gBoss) this.gBoss.clear();
+    if (this.bossText) this.bossText.setVisible(false);
     this.updateMissionText();
-    this.borderFlash = 0;
   };
 
   GameScene.prototype.setHudVisible = function (visible) {
-    for (var i = 0; i < this.hudItems.length; i++) {
-      this.hudItems[i].setVisible(visible);
+    this.hudOn = visible;
+    var list = this.hudItems || [];
+    for (var i = 0; i < list.length; i++) list[i].setVisible(visible);
+    if (this.modeTag) this.modeTag.setVisible(visible && this.daily);
+    if (this.powerChips) {
+      for (var k = 0; k < this.powerChips.length; k++) this.powerChips[k].text.setVisible(false);
     }
     if (!visible) {
-      this.dashBtnLabel.setVisible(false);
-      this.modeTag.setVisible(false);
-      this.gHud.clear();
-    } else {
-      this.modeTag.setVisible(this.daily);
+      if (this.gHud) this.gHud.clear();
+      if (this.gPowers) this.gPowers.clear();
+      if (this.bossBar) this.bossBar.clear();
+      if (this.bossText) this.bossText.setVisible(false);
     }
   };
 
-  /* ----------------------------------------------------------------------
-   * Publish this file's names on the shared namespace.
-   * -------------------------------------------------------------------- */
+  /* ---------------------------------------------------------- publish ------ */
+
   LDD.W = W;
-  LDD.H = H;
-  LDD.ARENA = ARENA;
-  LDD.PLAYER_R = PLAYER_R;
+  LDD.BASE_H = BASE_H;
+  LDD.ROAD = ROAD;
+  LDD.PLAY_TOP = PLAY_TOP;
   LDD.HIT_R = HIT_R;
+  LDD.SHIP_W = SHIP_W;
   LDD.MAX_SPEED = MAX_SPEED;
   LDD.ACCEL = ACCEL;
-  LDD.STOP_DAMP = STOP_DAMP;
+  LDD.DAMP = DAMP;
   LDD.DASH_TIME = DASH_TIME;
-  LDD.DASH_SPEED_START = DASH_SPEED_START;
-  LDD.DASH_SPEED_END = DASH_SPEED_END;
+  LDD.DASH_SPEED = DASH_SPEED;
   LDD.DASH_CD = DASH_CD;
-  LDD.DASH_IFRAME_EXTRA = DASH_IFRAME_EXTRA;
-  LDD.BEAM_HALF = BEAM_HALF;
+  LDD.SHIELD_MAX = SHIELD_MAX;
+  LDD.HIT_DMG = HIT_DMG;
+  LDD.INVULN = INVULN;
+  LDD.FIRE_CD = FIRE_CD;
+  LDD.BULLET_SPD = BULLET_SPD;
+  LDD.BULLET_R = BULLET_R;
   LDD.COMBO_WINDOW = COMBO_WINDOW;
-  LDD.FEVER_COMBO = FEVER_COMBO;
+  LDD.COMBO_STEP = COMBO_STEP;
+  LDD.COMBO_MAX = COMBO_MAX;
   LDD.BEST_KEY = BEST_KEY;
   LDD.NEAR_MARGIN = NEAR_MARGIN;
   LDD.NEAR_CD = NEAR_CD;
@@ -378,6 +401,8 @@ window.LDD = window.LDD || {};
   LDD.COL = COL;
   LDD.FONT = FONT;
   LDD.MONO = MONO;
+  LDD.shake = shake;
+  LDD.shakeOn = shakeOn;
   LDD.loadBest = loadBest;
   LDD.saveBest = saveBest;
   LDD.safeGet = safeGet;
@@ -385,9 +410,10 @@ window.LDD = window.LDD || {};
   LDD.readNum = readNum;
   LDD.readJSON = readJSON;
   LDD.clamp = clamp;
-  LDD.distToSegment = distToSegment;
-  LDD.clipLineToRect = clipLineToRect;
-  LDD.dashedLine = dashedLine;
   LDD.hex = hex;
+  LDD.laneX = laneX;
+  LDD.distToSegment = distToSegment;
+  LDD.dashedLine = dashedLine;
+  LDD.computeH = computeH;
   LDD.GameScene = GameScene;
 })(window.LDD);

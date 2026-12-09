@@ -1,15 +1,17 @@
 /* ============================================================================
- *  LASER DODGE & DASH — profile, coins, skins, missions, daily seed
- *  Every persistent value lives here and every read/write is wrapped in
- *  try/catch, so a browser with blocked storage still plays normally.
+ *  LASER DODGE & DASH — profile, coins, skins, upgrades, missions, daily seed
+ *  Every persistent value lives here. Reads and writes are wrapped so a
+ *  browser with blocked storage still plays.
  *
  *  Keys (the original best-score key is untouched):
- *    laserdash.best.v1    normal best score
- *    laserdash.daily.v1   { d: 'YYYY-MM-DD', s: score }
- *    laserdash.coins.v1   coin balance
- *    laserdash.skins.v1   { owned, equipped }
- *    laserdash.scores.v1  top five runs
- *    laserdash.mute.v1    '1' / '0'
+ *    laserdash.best.v1      normal best score
+ *    laserdash.daily.v1     { d: 'YYYY-MM-DD', s: score }
+ *    laserdash.coins.v1     coin balance
+ *    laserdash.skins.v1     { owned, equipped }
+ *    laserdash.upgrades.v1  { fire, shield, magnet }
+ *    laserdash.scores.v1    top five runs
+ *    laserdash.mute.v1      '1' / '0'
+ *    laserdash.tutorial.v1  '1' once the hint has been seen
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -30,15 +32,24 @@ window.LDD = window.LDD || {};
     daily: 'laserdash.daily.v1',
     coins: 'laserdash.coins.v1',
     skins: 'laserdash.skins.v1',
+    upgrades: 'laserdash.upgrades.v1',
     scores: 'laserdash.scores.v1',
-    mute: 'laserdash.mute.v1'
+    mute: 'laserdash.mute.v1',
+    tutorial: 'laserdash.tutorial.v1'
   };
 
   var SKINS = [
-    { id: 'cyan', name: 'ION', price: 0, body: COL.cyan, core: 0x6ff9ff, trail: COL.cyan },
-    { id: 'pulse', name: 'PULSE', price: 150, body: COL.magenta, core: 0xffb3d4, trail: COL.magenta },
-    { id: 'toxic', name: 'TOXIC', price: 300, body: COL.orb, core: 0xe6ffd2, trail: COL.orb },
-    { id: 'solar', name: 'SOLAR', price: 600, body: COL.gold, core: 0xfff3c4, trail: COL.gold }
+    { id: 'cyan', name: 'ION', price: 0, body: COL.cyan, core: 0x6ff9ff, trim: 0x0b3b4d },
+    { id: 'pulse', name: 'PULSE', price: 150, body: COL.magenta, core: 0xffb3d4, trim: 0x4d0d2d },
+    { id: 'toxic', name: 'TOXIC', price: 300, body: COL.orb, core: 0xe6ffd2, trim: 0x1f4d0d },
+    { id: 'solar', name: 'SOLAR', price: 600, body: COL.gold, core: 0xfff3c4, trim: 0x4d3b0d },
+    { id: 'nova', name: 'NOVA', price: 0, boss: true, body: COL.violet, core: 0xe7d7ff, trim: 0x2d1450 }
+  ];
+
+  var UPGRADES = [
+    { id: 'fire', name: 'FIRE RATE', max: 3, price: [120, 180, 260], note: 'Faster shots' },
+    { id: 'shield', name: 'SHIELD', max: 3, price: [100, 160, 240], note: 'More armour' },
+    { id: 'magnet', name: 'MAGNET', max: 3, price: [90, 150, 220], note: 'Pulls orbs' }
   ];
 
   var profile = {
@@ -48,7 +59,8 @@ window.LDD = window.LDD || {};
     daily: 0,
     dailyDate: '',
     scores: [],
-    mute: false
+    mute: false,
+    upg: { fire: 0, shield: 0, magnet: 0 }
   };
 
   function loadProfile() {
@@ -63,6 +75,14 @@ window.LDD = window.LDD || {};
     }
     profile.owned.cyan = true;
     if (!profile.owned[profile.equipped]) profile.equipped = 'cyan';
+
+    var up = readJSON(KEYS.upgrades, null);
+    if (up && typeof up === 'object') {
+      for (var i = 0; i < UPGRADES.length; i++) {
+        var id = UPGRADES[i].id;
+        profile.upg[id] = Math.round(clamp(parseInt(up[id], 10) || 0, 0, UPGRADES[i].max));
+      }
+    }
 
     var daily = readJSON(KEYS.daily, null);
     if (daily && typeof daily === 'object') {
@@ -86,6 +106,7 @@ window.LDD = window.LDD || {};
   function saveProfile() {
     safeSet(KEYS.coins, Math.max(0, Math.round(profile.coins)));
     safeSet(KEYS.skins, JSON.stringify({ owned: profile.owned, equipped: profile.equipped }));
+    safeSet(KEYS.upgrades, JSON.stringify(profile.upg));
     safeSet(KEYS.daily, JSON.stringify({ d: profile.dailyDate, s: profile.daily }));
     safeSet(KEYS.scores, JSON.stringify(profile.scores.slice(0, 5)));
     safeSet(KEYS.mute, profile.mute ? '1' : '0');
@@ -114,7 +135,7 @@ window.LDD = window.LDD || {};
 
   function buySkin(id) {
     var sk = getSkin(id);
-    if (!sk || owned(id) || id === 'cyan') return false;
+    if (!sk || sk.boss || owned(id) || id === 'cyan') return false;
     if (profile.coins < sk.price) return false;
     profile.coins -= sk.price;
     profile.owned[id] = true;
@@ -129,6 +150,51 @@ window.LDD = window.LDD || {};
     saveProfile();
     return true;
   }
+
+  function unlockSkin(id) {
+    if (owned(id)) return false;
+    profile.owned[id] = true;
+    saveProfile();
+    return true;
+  }
+
+  /* ------------------------------------------------------------- upgrades -- */
+
+  function upgLevel(id) {
+    return Math.round(clamp(profile.upg[id] || 0, 0, 3));
+  }
+
+  function upgPrice(id) {
+    var u = null;
+    for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) u = UPGRADES[i];
+    if (!u) return 0;
+    var lvl = upgLevel(id);
+    return lvl >= u.max ? 0 : u.price[lvl];
+  }
+
+  function buyUpgrade(id) {
+    var lvl = upgLevel(id);
+    var price = upgPrice(id);
+    if (!price || profile.coins < price) return false;
+    profile.coins -= price;
+    profile.upg[id] = lvl + 1;
+    saveProfile();
+    return true;
+  }
+
+  function shieldMax() {
+    return 100 + upgLevel('shield') * 20;
+  }
+
+  function fireCooldown() {
+    return LDD.FIRE_CD * Math.pow(0.82, upgLevel('fire'));
+  }
+
+  function magnetRadius() {
+    return upgLevel('magnet') * 60;
+  }
+
+  /* -------------------------------------------------------------- scores -- */
 
   function recordScore(score, mode) {
     if (!(score > 0)) return;
@@ -210,18 +276,15 @@ window.LDD = window.LDD || {};
     return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  /**
-   * One active mission. Targets grow with the player's best so they stay
-   * reachable in a single run, and the same type never repeats twice.
-   */
+  /** One active mission, scaled to the player's best so it stays reachable. */
   function makeMission(best, lastType) {
     var b = Math.max(0, best || 0);
     var defs = [
       { type: 'orbs', n: Math.round(clamp(12 + b / 500, 12, 30)), coins: 40, text: 'COLLECT {n} ORBS' },
-      { type: 'dash', n: Math.round(clamp(8 + b / 800, 8, 18)), coins: 35, text: 'DASH {n} TIMES' },
-      { type: 'score', n: Math.min(4000, Math.max(300, Math.round(b * 0.45 + 250))), coins: 60, text: 'REACH {n}' },
+      { type: 'kills', n: Math.round(clamp(8 + b / 700, 8, 22)), coins: 45, text: 'DESTROY {n} FOES' },
+      { type: 'score', n: Math.min(9000, Math.max(400, Math.round(b * 0.45 + 300))), coins: 60, text: 'REACH {n}' },
       { type: 'near', n: Math.round(clamp(2 + b / 1500, 2, 6)), coins: 50, text: '{n} CLOSE CALLS' },
-      { type: 'combo', n: Math.round(clamp(6 + b / 3000, 6, 9)), coins: 45, text: 'CHAIN {n} COMBO' },
+      { type: 'dash', n: Math.round(clamp(7 + b / 900, 7, 16)), coins: 35, text: 'DASH {n} TIMES' },
       { type: 'wave', n: Math.round(clamp(2 + b / 3000, 2, 4)), coins: 55, text: 'SURVIVE WAVE {n}' }
     ];
 
@@ -238,7 +301,7 @@ window.LDD = window.LDD || {};
     };
   }
 
-  /* ---------------------------------------------------- scene-level RNG --- */
+  /* ---------------------------------------------------- scene-level RNG ---- */
 
   GameScene.prototype.rand = function () {
     return this.rng ? this.rng() : Math.random();
@@ -255,6 +318,7 @@ window.LDD = window.LDD || {};
 
   LDD.KEYS = KEYS;
   LDD.SKINS = SKINS;
+  LDD.UPGRADES = UPGRADES;
   LDD.profile = profile;
   LDD.loadProfile = loadProfile;
   LDD.saveProfile = saveProfile;
@@ -264,6 +328,13 @@ window.LDD = window.LDD || {};
   LDD.addCoins = addCoins;
   LDD.buySkin = buySkin;
   LDD.equipSkin = equipSkin;
+  LDD.unlockSkin = unlockSkin;
+  LDD.upgLevel = upgLevel;
+  LDD.upgPrice = upgPrice;
+  LDD.buyUpgrade = buyUpgrade;
+  LDD.shieldMax = shieldMax;
+  LDD.fireCooldown = fireCooldown;
+  LDD.magnetRadius = magnetRadius;
   LDD.recordScore = recordScore;
   LDD.recordDaily = recordDaily;
   LDD.leaderText = leaderText;

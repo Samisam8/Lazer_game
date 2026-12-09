@@ -1,8 +1,8 @@
 /* ============================================================================
- *  LASER DODGE & DASH — movement, dash & rendering
- *  The per-frame update loop, keyboard and pointer steering, the dash burst
- *  with its invincibility window, the border and the draw pass.
- *  Orbs, lasers, missions, waves and collisions live in the other files.
+ *  LASER DODGE & DASH — frame update, flight controls and the draw pass
+ *  One thumb drag steers the ship (with a lift so the finger never covers
+ *  it). Shift or the DASH button bursts. Shooting is automatic; Space or the
+ *  FIRE button adds a faster burst.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -10,16 +10,14 @@ window.LDD = window.LDD || {};
 (function (LDD) {
   'use strict';
 
-  var ARENA = LDD.ARENA;
-  var PLAYER_R = LDD.PLAYER_R;
+  var ROAD = LDD.ROAD;
+  var PLAY_TOP = LDD.PLAY_TOP;
   var MAX_SPEED = LDD.MAX_SPEED;
   var ACCEL = LDD.ACCEL;
-  var STOP_DAMP = LDD.STOP_DAMP;
+  var DAMP = LDD.DAMP;
   var DASH_TIME = LDD.DASH_TIME;
-  var DASH_SPEED_START = LDD.DASH_SPEED_START;
-  var DASH_SPEED_END = LDD.DASH_SPEED_END;
+  var DASH_SPEED = LDD.DASH_SPEED;
   var DASH_CD = LDD.DASH_CD;
-  var DASH_IFRAME_EXTRA = LDD.DASH_IFRAME_EXTRA;
   var COL = LDD.COL;
   var clamp = LDD.clamp;
   var GameScene = LDD.GameScene;
@@ -29,13 +27,19 @@ window.LDD = window.LDD || {};
     this.now = time;
 
     this.handleActions();
+    this.updateRoad(dt);
 
     if (this.mode === 'play') {
+      var sdt = dt * (this.power.slow > 0 ? 0.55 : 1);
       this.updateTimers(dt);
       this.updateWaves(dt);
       this.updatePlayer(dt);
-      this.updateLasers(dt);
-      this.updateOrbs(dt);
+      this.updateShooting(dt);
+      this.updateLasers(sdt);
+      this.updateEnemies(sdt);
+      this.updateShots(sdt);
+      this.updateOrbs(sdt);
+      this.updatePowers(dt);
       this.updateSpawning(dt);
       this.updateCombo(dt);
       this.checkHits();
@@ -44,7 +48,12 @@ window.LDD = window.LDD || {};
       this.borderFlash = Math.max(0, this.borderFlash - dt * 2);
     }
 
-    this.render(dt);
+    this.renderShip();
+    this.renderEnemies();
+    this.renderShots();
+    this.renderOrbs();
+    this.renderLasers();
+    this.renderHud();
     this.updateHudText();
   };
 
@@ -53,15 +62,17 @@ window.LDD = window.LDD || {};
     this.invulnMs = Math.max(0, this.invulnMs - dt * 1000);
     this.borderFlash = Math.max(0, this.borderFlash - dt * 2.2);
     this.nearCd = Math.max(0, this.nearCd - dt);
+    this.fireCd = Math.max(0, this.fireCd - dt);
+    this.runTime += dt;
+    if (this.waveBannerT > 0) this.waveBannerT -= dt;
   };
 
   GameScene.prototype.updatePlayer = function (dt) {
-    var keys = this.keys;
     var cursors = this.cursors;
+    var keys = this.keys;
     var ix = 0;
     var iy = 0;
 
-    // ---- keyboard ---------------------------------------------------------
     if (cursors.left.isDown || keys.left.isDown) ix -= 1;
     if (cursors.right.isDown || keys.right.isDown) ix += 1;
     if (cursors.up.isDown || keys.up.isDown) iy -= 1;
@@ -74,23 +85,24 @@ window.LDD = window.LDD || {};
       this.pointer.active = false;
     }
 
-    // ---- touch / drag -----------------------------------------------------
-    if (this.pointer.active && (ix === 0 && iy === 0)) {
-      var dx = this.pointer.x - this.player.x;
-      var dy = this.pointer.y - this.player.y;
+    // drag steering: aim at a point above the thumb
+    if (this.pointer.active && ix === 0 && iy === 0) {
+      var tx = this.pointer.x;
+      var ty = this.pointer.y - 46;
+      var dx = tx - this.ship.x;
+      var dy = ty - this.ship.y;
       var d = Math.hypot(dx, dy);
-      if (d > 6) {
-        var f = clamp(d / 120, 0.45, 1);
+      if (d > 4) {
+        var f = clamp(d / 90, 0.35, 1);
         ix = (dx / d) * f;
         iy = (dy / d) * f;
       }
     }
 
-    // ---- dash burst overrides normal movement -----------------------------
     if (this.dashT > 0) {
       this.dashT -= dt;
       var k = clamp(this.dashT / DASH_TIME, 0, 1);
-      var sp = DASH_SPEED_END + (DASH_SPEED_START - DASH_SPEED_END) * k * k;
+      var sp = DASH_SPEED * (0.55 + 0.45 * k);
       this.vx = this.dashDir.x * sp;
       this.vy = this.dashDir.y * sp;
     } else {
@@ -102,56 +114,40 @@ window.LDD = window.LDD || {};
           this.vx = (this.vx / speed) * MAX_SPEED;
           this.vy = (this.vy / speed) * MAX_SPEED;
         }
-        this.facing = Math.atan2(this.vy, this.vx);
       } else {
-        var damp = Math.exp(-STOP_DAMP * dt);
+        var damp = Math.exp(-DAMP * dt);
         this.vx *= damp;
         this.vy *= damp;
-        if (Math.abs(this.vx) < 3) this.vx = 0;
-        if (Math.abs(this.vy) < 3) this.vy = 0;
+        if (Math.abs(this.vx) < 2) this.vx = 0;
+        if (Math.abs(this.vy) < 2) this.vy = 0;
       }
     }
 
-    // ---- integrate + clamp inside the arena -------------------------------
-    this.player.x += this.vx * dt;
-    this.player.y += this.vy * dt;
+    this.ship.x += this.vx * dt;
+    this.ship.y += this.vy * dt;
 
-    var pad = PLAYER_R + 3;
-    if (this.player.x < ARENA.x + pad) {
-      this.player.x = ARENA.x + pad;
-      this.vx = Math.abs(this.vx) * 0.2;
-    } else if (this.player.x > ARENA.right - pad) {
-      this.player.x = ARENA.right - pad;
-      this.vx = -Math.abs(this.vx) * 0.2;
+    var pad = 18;
+    var lowY = this.H - 84;
+    if (this.ship.x < ROAD.x + pad) {
+      this.ship.x = ROAD.x + pad;
+      this.vx = Math.abs(this.vx) * 0.15;
+    } else if (this.ship.x > ROAD.right - pad) {
+      this.ship.x = ROAD.right - pad;
+      this.vx = -Math.abs(this.vx) * 0.15;
     }
-    if (this.player.y < ARENA.y + pad) {
-      this.player.y = ARENA.y + pad;
-      this.vy = Math.abs(this.vy) * 0.2;
-    } else if (this.player.y > ARENA.bottom - pad) {
-      this.player.y = ARENA.bottom - pad;
-      this.vy = -Math.abs(this.vy) * 0.2;
-    }
-
-    // ---- visuals ----------------------------------------------------------
-    var invuln = this.invulnMs > 0;
-    var speedNow = Math.hypot(this.vx, this.vy);
-    var skin = this.skin || LDD.equippedSkin();
-
-    if (invuln) {
-      this.player.setAlpha(0.55 + 0.45 * Math.abs(Math.sin(this.now / 45)));
-      this.playerCore.setStrokeStyle(3, 0xffffff, 1);
-    } else {
-      this.player.setAlpha(1);
-      this.playerCore.setStrokeStyle(3, skin.core, 1);
+    if (this.ship.y < PLAY_TOP + pad) {
+      this.ship.y = PLAY_TOP + pad;
+      this.vy = Math.abs(this.vy) * 0.15;
+    } else if (this.ship.y > lowY) {
+      this.ship.y = lowY;
+      this.vy = -Math.abs(this.vy) * 0.15;
     }
 
-    this.playerGlow.setScale(1.15 + (speedNow / MAX_SPEED) * 0.4);
-    this.playerGlow.setTint(this.fever ? COL.magenta : skin.body);
-
-    var moving = speedNow > 130;
-    if (moving || this.dashT > 0) {
-      var trail = this.fever ? this.trailHot : this.trailCool;
-      trail.emitParticleAt(this.player.x, this.player.y, this.dashT > 0 ? 3 : 1);
+    var trailSpeed = Math.hypot(this.vx, this.vy);
+    if (trailSpeed > 70 || this.dashT > 0) {
+      this.trail.emitParticleAt(
+        this.ship.x, this.ship.y + 18, this.dashT > 0 ? 2 : 1
+      );
     }
   };
 
@@ -161,9 +157,9 @@ window.LDD = window.LDD || {};
     var dx = this.vx;
     var dy = this.vy;
     var len = Math.hypot(dx, dy);
-    if (len < 40) {
-      dx = Math.cos(this.facing);
-      dy = Math.sin(this.facing);
+    if (len < 60) {
+      dx = 0;
+      dy = -1;
     } else {
       dx /= len;
       dy /= len;
@@ -173,59 +169,24 @@ window.LDD = window.LDD || {};
     this.dashDir.y = dy;
     this.dashT = DASH_TIME;
     this.dashCd = DASH_CD;
-    this.invulnMs = DASH_TIME * 1000 + DASH_IFRAME_EXTRA * 1000;
-    this.facing = Math.atan2(dy, dx);
-    this.ringPulse(this.player.x, this.player.y, COL.ice, 16, 2.4, 320);
-    (this.fever ? this.trailHot : this.trailCool)
-      .emitParticleAt(this.player.x, this.player.y, 10);
-    this.cameras.main.shake(70, 0.0025);
+    this.invulnMs = Math.max(this.invulnMs, DASH_TIME * 1000 + 120);
+    this.ringPulse(this.ship.x, this.ship.y, COL.ice, 16, 2.6, 320);
+    this.trail.emitParticleAt(this.ship.x, this.ship.y + 16, 12);
+    LDD.shake(this, 70, 0.0022);
     this.borderFlash = Math.max(this.borderFlash, 0.5);
     this.audio.dash();
     this.addMissionProgress('dash', 1);
   };
 
-  /* ---------------------------------------------------------------- RENDER -- */
+  /* ---------------------------------------------------------------- render -- */
 
-  GameScene.prototype.render = function (dt) {
-    this.renderBorder();
+  GameScene.prototype.render = function () {
+    this.updateRoad(0);
+    this.renderShip();
+    this.renderEnemies();
+    this.renderShots();
     this.renderOrbs();
     this.renderLasers();
     this.renderHud();
   };
-
-  GameScene.prototype.renderBorder = function () {
-    var g = this.gBorder;
-    g.clear();
-
-    var hot = this.fever && this.mode === 'play';
-    var color = hot ? COL.magenta : COL.cyan;
-    var pulse = 0.5 + 0.5 * Math.sin(this.now / (hot ? 95 : 340));
-    var flash = clamp(this.borderFlash, 0, 1);
-
-    g.lineStyle(12, color, 0.04 + pulse * 0.05 + flash * 0.12);
-    g.strokeRoundedRect(ARENA.x - 1, ARENA.y - 1, ARENA.w + 2, ARENA.h + 2, 14);
-    g.lineStyle(4, color, 0.16 + flash * 0.35);
-    g.strokeRoundedRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 14);
-    g.lineStyle(2, color, 0.5 + pulse * 0.3);
-    g.strokeRoundedRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h, 14);
-
-    var c = 26;
-    var inset = 10;
-    g.lineStyle(3, color, 0.55 + pulse * 0.35);
-    g.beginPath();
-    g.moveTo(ARENA.x + inset, ARENA.y + inset + c);
-    g.lineTo(ARENA.x + inset, ARENA.y + inset);
-    g.lineTo(ARENA.x + inset + c, ARENA.y + inset);
-    g.moveTo(ARENA.right - inset - c, ARENA.y + inset);
-    g.lineTo(ARENA.right - inset, ARENA.y + inset);
-    g.lineTo(ARENA.right - inset, ARENA.y + inset + c);
-    g.moveTo(ARENA.x + inset, ARENA.bottom - inset - c);
-    g.lineTo(ARENA.x + inset, ARENA.bottom - inset);
-    g.lineTo(ARENA.x + inset + c, ARENA.bottom - inset);
-    g.moveTo(ARENA.right - inset - c, ARENA.bottom - inset);
-    g.lineTo(ARENA.right - inset, ARENA.bottom - inset);
-    g.lineTo(ARENA.right - inset, ARENA.bottom - inset - c);
-    g.strokePath();
-  };
-
 })(window.LDD);

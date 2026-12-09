@@ -1,7 +1,8 @@
 /* ============================================================================
- *  LASER DODGE & DASH — menus & input
- *  Buttons, the start screen (PLAY / DAILY / SKINS, coins and top five), the
- *  game-over card, the persistent mute button, and every input path.
+ *  LASER DODGE & DASH — menus and buttons
+ *  Buttons are drawn with Graphics and hit-tested by hand, which keeps touch
+ *  and mouse working the same way. Layout uses a 390x660 base that is
+ *  centred in the real window, so nothing ever sits under a phone notch.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -10,131 +11,132 @@ window.LDD = window.LDD || {};
   'use strict';
 
   var W = LDD.W;
-  var H = LDD.H;
-  var ARENA = LDD.ARENA;
   var COL = LDD.COL;
   var FONT = LDD.FONT;
   var MONO = LDD.MONO;
   var GameScene = LDD.GameScene;
 
-  /** Crisp neon button: graphics + label + its own hit zone. */
-  GameScene.prototype.createButton = function (label, cy, onClick, opts) {
-    var self = this;
-    opts = opts || {};
-    var bw = opts.w || 320;
-    var bh = opts.h || 76;
-    var size = opts.size || 28;
-    var tint = opts.color || COL.cyan;
+  /* --------------------------------------------------------------- button -- */
 
-    var container = this.add.container(W / 2, cy).setDepth(58);
+  GameScene.prototype.addButton = function (layer, label, cx, cy, w, h, onClick, opts) {
+    opts = opts || {};
+    var color = opts.color || COL.cyan;
+    var size = opts.size || 22;
     var g = this.add.graphics();
-    var txt = this.add.text(0, 0, label, {
+    var t = this.add.text(cx, cy, label, {
       fontFamily: FONT, fontSize: size + 'px', fontStyle: 'bold', color: '#eafcff'
     }).setOrigin(0.5);
 
-    function paint(hover, down) {
-      container.setScale(down ? 0.97 : 1);
+    function paint(hot) {
       g.clear();
-      g.fillStyle(tint, hover ? 0.10 : 0.05);
-      g.fillRoundedRect(-bw / 2 - 7, -bh / 2 - 7, bw + 14, bh + 14, 22);
-      g.fillStyle(hover ? 0x0d2c40 : 0x081a28, 0.95);
-      g.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 16);
-      g.lineStyle(3, hover ? 0xbdfbff : tint, 1);
-      g.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 16);
+      g.fillStyle(color, hot ? 0.14 : 0.05);
+      g.fillRoundedRect(cx - w / 2 - 6, cy - h / 2 - 6, w + 12, h + 12, 20);
+      g.fillStyle(hot ? 0x0e2e42 : 0x081a28, 0.96);
+      g.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 14);
+      g.lineStyle(2.5, hot ? 0xbdfbff : color, 1);
+      g.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 14);
     }
 
-    paint(false, false);
-    container.add([g, txt]);
+    paint(false);
+    layer.add([g, t]);
 
-    var zone = this.add.zone(W / 2, cy, bw + 14, bh + 14)
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true })
-      .setDepth(59);
-
-    zone.on('pointerover', function () { paint(true, false); });
-    zone.on('pointerout', function () { paint(false, false); });
-    zone.on('pointerdown', function () { paint(true, true); });
-    zone.on('pointerup', function () {
-      paint(true, false);
-      self.tweens.add({
-        targets: container,
-        scale: { from: 0.92, to: 1 },
-        duration: 180,
-        ease: 'Back.easeOut'
-      });
-      LDD.audio.unlock();
-      LDD.audio.ui();
-      onClick();
-    });
-
-    return { container: container, zone: zone, paint: paint };
+    var btn = {
+      cx: cx, cy: cy, w: w + 12, h: h + 12, g: g, t: t,
+      onClick: onClick, active: true, paint: paint
+    };
+    this.buttons.push(btn);
+    return btn;
   };
+
+  GameScene.prototype.hitButton = function (btn, px, py) {
+    return btn.active &&
+      px >= btn.cx - btn.w / 2 && px <= btn.cx + btn.w / 2 &&
+      py >= btn.cy - btn.h / 2 && py <= btn.cy + btn.h / 2;
+  };
+
+  GameScene.prototype.setGroup = function (group, on) {
+    for (var i = 0; i < this.buttons.length; i++) {
+      var b = this.buttons[i];
+      if (b.group !== group) continue;
+      b.active = on;
+      b.g.setVisible(on);
+      b.t.setVisible(on);
+    }
+  };
+
+  GameScene.prototype.setButtons = function (on) {
+    this.setGroup('menu', on);
+    if (!on) this.setGroup('over', false);
+  };
+
+  /* ----------------------------------------------------------- start menu -- */
 
   GameScene.prototype.buildMenu = function () {
     var self = this;
+    this.buttons = [];
     var layer = this.add.container(0, 0).setDepth(55);
 
     var wash = this.add.graphics();
-    wash.fillStyle(COL.ink, 0.70);
-    wash.fillRect(0, 0, W, H);
+    wash.fillStyle(COL.ink, 0.72);
+    wash.fillRect(0, -1200, W, 3000);
     layer.add(wash);
 
-    var titleGlow = this.add.image(W / 2, 120, 'glow')
-      .setScale(4.0).setTint(COL.cyan).setAlpha(0.18)
+    var glow = this.add.image(W / 2, 74, 'glow')
+      .setScale(3.6).setTint(COL.cyan).setAlpha(0.16)
       .setBlendMode(Phaser.BlendModes.ADD);
 
-    var title = this.add.text(W / 2, 104, 'LASER', {
-      fontFamily: FONT, fontSize: '58px', fontStyle: 'bold', color: '#eafcff',
-      shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 24, fill: true }
+    var title = this.add.text(W / 2, 58, 'LASER', {
+      fontFamily: FONT, fontSize: '46px', fontStyle: 'bold', color: '#eafcff',
+      shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 22, fill: true }
     }).setOrigin(0.5);
 
-    var title2 = this.add.text(W / 2, 152, 'DODGE & DASH', {
-      fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: LDD.hex(COL.magenta),
-      shadow: { offsetX: 0, offsetY: 0, color: '#ff3d9a', blur: 22, fill: true }
+    var title2 = this.add.text(W / 2, 96, 'DODGE & DASH', {
+      fontFamily: FONT, fontSize: '19px', fontStyle: 'bold', color: LDD.hex(COL.magenta),
+      shadow: { offsetX: 0, offsetY: 0, color: '#ff3d9a', blur: 18, fill: true }
     }).setOrigin(0.5);
 
-    var sub = this.add.text(W / 2, 192, 'Dodge the beams. Collect the energy. Chain the fever.', {
-      fontFamily: FONT, fontSize: '15px', color: '#9fc0d4', align: 'center'
+    var sub = this.add.text(W / 2, 122, 'Fly the space highway. Shoot. Dodge the beams.', {
+      fontFamily: FONT, fontSize: '11px', color: '#9fc0d4', align: 'center'
     }).setOrigin(0.5);
 
-    var bestText = this.add.text(W / 2 - 108, 462, 'BEST  0', {
-      fontFamily: MONO, fontSize: '16px', color: '#7ea6bd'
+    var bestText = this.add.text(88, 372, 'BEST  0', {
+      fontFamily: MONO, fontSize: '13px', color: '#7ea6bd'
     }).setOrigin(0.5);
 
-    var dailyText = this.add.text(W / 2 + 110, 462, 'DAILY  0', {
-      fontFamily: MONO, fontSize: '16px', color: '#ff9ec4'
+    var dailyText = this.add.text(300, 372, 'DAILY  0', {
+      fontFamily: MONO, fontSize: '13px', color: '#ff9ec4'
     }).setOrigin(0.5);
 
     var panel = this.add.graphics();
-    panel.fillStyle(0x061320, 0.82);
-    panel.fillRoundedRect(W / 2 - 232, 486, 464, 208, 16);
+    panel.fillStyle(0x061320, 0.85);
+    panel.fillRoundedRect(32, 388, 326, 146, 14);
     panel.lineStyle(1, 0x1d4a5c, 0.9);
-    panel.strokeRoundedRect(W / 2 - 232, 486, 464, 208, 16);
+    panel.strokeRoundedRect(32, 388, 326, 146, 14);
 
-    var boardHead = this.add.text(W / 2, 502, 'LOCAL TOP 5', {
-      fontFamily: MONO, fontSize: '12px', color: '#5f8ba3'
+    var boardHead = this.add.text(W / 2, 396, 'LOCAL TOP 5', {
+      fontFamily: MONO, fontSize: '10px', color: '#5f8ba3'
     }).setOrigin(0.5, 0);
 
-    var board = this.add.text(W / 2, 526, 'NO SCORES YET', {
-      fontFamily: MONO, fontSize: '14px', color: '#9fc0d4',
-      align: 'center', lineSpacing: 5
+    var board = this.add.text(W / 2, 414, 'NO SCORES YET', {
+      fontFamily: MONO, fontSize: '11px', color: '#9fc0d4',
+      align: 'center', lineSpacing: 4
     }).setOrigin(0.5, 0);
 
-    var coinsText = this.add.text(W / 2, 668, 'COINS  0', {
-      fontFamily: MONO, fontSize: '15px', color: '#e0b44d'
+    var coinsText = this.add.text(W / 2, 552, 'COINS  0', {
+      fontFamily: MONO, fontSize: '14px', color: '#e0b44d'
     }).setOrigin(0.5);
 
-    var hint = this.add.text(W / 2, 716,
-      'ARROWS / WASD  move      SPACE / SHIFT  dash      M  mute', {
-        fontFamily: MONO, fontSize: '13px', color: '#7ea6bd', align: 'center'
-      }).setOrigin(0.5);
+    var hint = this.add.text(W / 2, 588,
+      'WASD / ARROWS move   SPACE fire   SHIFT dash   M mute',
+      { fontFamily: MONO, fontSize: '9px', color: '#7ea6bd', align: 'center' }
+    ).setOrigin(0.5);
 
-    var hintTouch = this.add.text(W / 2, 716,
-      'DRAG anywhere to move  ·  tap DASH to burst', {
-        fontFamily: MONO, fontSize: '13px', color: '#7ea6bd', align: 'center'
-      }).setOrigin(0.5);
+    var hintTouch = this.add.text(W / 2, 588,
+      'DRAG to fly   HOLD FIRE   TAP DASH',
+      { fontFamily: MONO, fontSize: '10px', color: '#7ea6bd', align: 'center' }
+    ).setOrigin(0.5);
 
-    layer.add([titleGlow, title, title2, sub, bestText, dailyText, panel, boardHead, board, coinsText, hint, hintTouch]);
+    layer.add([glow, title, title2, sub, bestText, dailyText, panel, boardHead, board, coinsText, hint, hintTouch]);
 
     this.menuLayer = layer;
     this.menuBestText = bestText;
@@ -144,286 +146,176 @@ window.LDD = window.LDD || {};
     this.hintDesktop = hint;
     this.hintTouch = hintTouch;
 
-    this.playButton = this.createButton('PLAY', 258, function () {
+    this.playBtn = this.addButton(layer, 'PLAY', W / 2, 186, 300, 62, function () {
       self.startGame(false);
-    }, { w: 340, h: 72 });
+    }, { size: 26 });
+    this.playBtn.group = 'menu';
 
-    this.dailyButton = this.createButton('DAILY', 344, function () {
+    this.dailyBtn = this.addButton(layer, 'DAILY RUN', W / 2, 258, 300, 54, function () {
       self.startGame(true);
-    }, { w: 340, h: 68, color: COL.magenta });
+    }, { size: 19, color: COL.magenta });
+    this.dailyBtn.group = 'menu';
 
-    this.skinsButton = this.createButton('SKINS & COINS', 424, function () {
+    this.skinsBtn = this.addButton(layer, 'SKINS & COINS', W / 2, 322, 260, 42, function () {
       self.openSkins();
-    }, { w: 300, h: 52, size: 20 });
-
-    this.menuButtons = [this.playButton, this.dailyButton, this.skinsButton];
+    }, { size: 16 });
+    this.skinsBtn.group = 'menu';
 
     this.tweens.add({
-      targets: titleGlow,
-      alpha: 0.32,
-      scale: 4.6,
-      duration: 1800,
+      targets: glow,
+      alpha: 0.3,
+      scale: 4.1,
+      duration: 1900,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut'
     });
   };
 
-  GameScene.prototype.setMenuButtons = function (on) {
-    var list = this.menuButtons || [];
-    for (var i = 0; i < list.length; i++) {
-      list[i].container.setVisible(on);
-      list[i].zone.setVisible(on);
-      list[i].zone.input.enabled = on;
-    }
+  GameScene.prototype.placeMenu = function () {
+    if (!this.menuLayer) return;
+    this.menuLayer.y = this.uiOff;
+    if (this.overLayer) this.overLayer.y = this.uiOff;
+    this.hintDesktop.setVisible(!this.isTouch);
+    this.hintTouch.setVisible(this.isTouch);
   };
 
   GameScene.prototype.refreshMenu = function () {
+    if (!this.menuBestText) return;
     this.menuBestText.setText('BEST  ' + this.best);
     this.menuDailyText.setText('DAILY  ' + LDD.profile.daily);
     this.menuCoinsText.setText('COINS  ' + LDD.profile.coins);
     this.menuLeaderText.setText(LDD.leaderText());
-    this.menuLeaderText.setFontSize(14);
   };
+
+  /* ------------------------------------------------------------ game over -- */
 
   GameScene.prototype.buildGameOver = function () {
     var self = this;
     var layer = this.add.container(0, 0).setDepth(70).setVisible(false).setAlpha(0);
 
     var dim = this.add.graphics();
-    dim.fillStyle(COL.ink, 0.88);
-    dim.fillRect(0, 0, W, H);
+    dim.fillStyle(COL.ink, 0.86);
+    dim.fillRect(0, -1200, W, 3000);
     layer.add(dim);
 
     var panel = this.add.graphics();
-    panel.fillStyle(COL.panel, 0.96);
-    panel.fillRoundedRect(W / 2 - 268, 104, 536, 638, 22);
+    panel.fillStyle(COL.panel, 0.98);
+    panel.fillRoundedRect(20, 26, 350, 610, 18);
     panel.lineStyle(2, COL.laser, 0.7);
-    panel.strokeRoundedRect(W / 2 - 268, 104, 536, 638, 22);
+    panel.strokeRoundedRect(20, 26, 350, 610, 18);
     layer.add(panel);
 
-    var head = this.add.text(W / 2, 146, 'GAME OVER', {
-      fontFamily: FONT, fontSize: '42px', fontStyle: 'bold', color: LDD.hex(COL.laser),
-      shadow: { offsetX: 0, offsetY: 0, color: '#ff2d55', blur: 22, fill: true }
+    var head = this.add.text(W / 2, 62, 'GAME OVER', {
+      fontFamily: FONT, fontSize: '32px', fontStyle: 'bold', color: LDD.hex(COL.laser),
+      shadow: { offsetX: 0, offsetY: 0, color: '#ff2d55', blur: 20, fill: true }
     }).setOrigin(0.5);
 
-    var scoreTag = this.add.text(W / 2, 200, 'SCORE', {
-      fontFamily: MONO, fontSize: '12px', color: '#5f8ba3'
+    var scoreTag = this.add.text(W / 2, 100, 'SCORE', {
+      fontFamily: MONO, fontSize: '10px', color: '#5f8ba3'
     }).setOrigin(0.5);
 
-    var scoreVal = this.add.text(W / 2, 236, '0', {
-      fontFamily: MONO, fontSize: '50px', fontStyle: 'bold', color: '#eafcff'
+    var scoreVal = this.add.text(W / 2, 132, '0', {
+      fontFamily: MONO, fontSize: '40px', fontStyle: 'bold', color: '#eafcff'
     }).setOrigin(0.5);
 
-    var bestVal = this.add.text(W / 2, 280, 'BEST 0', {
-      fontFamily: MONO, fontSize: '16px', color: '#7ea6bd'
+    var bestVal = this.add.text(W / 2, 168, 'BEST 0', {
+      fontFamily: MONO, fontSize: '13px', color: '#7ea6bd'
     }).setOrigin(0.5);
 
-    var newBest = this.add.text(W / 2, 304, 'NEW BEST!', {
-      fontFamily: MONO, fontSize: '16px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
+    var newBest = this.add.text(W / 2, 188, 'NEW BEST!', {
+      fontFamily: MONO, fontSize: '12px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
     }).setOrigin(0.5).setVisible(false);
 
-    var coinsVal = this.add.text(W / 2, 332, 'COINS +0', {
-      fontFamily: MONO, fontSize: '16px', color: '#e0b44d'
+    var coinsVal = this.add.text(W / 2, 210, 'COINS +0', {
+      fontFamily: MONO, fontSize: '13px', color: '#e0b44d'
     }).setOrigin(0.5);
 
-    var boardHead = this.add.text(W / 2, 366, 'LOCAL TOP 5', {
-      fontFamily: MONO, fontSize: '11px', color: '#5f8ba3'
+    var stats = this.add.text(W / 2, 230, '', {
+      fontFamily: MONO, fontSize: '10px', color: '#9fc0d4'
     }).setOrigin(0.5);
 
-    var board = this.add.text(W / 2, 388, 'NO SCORES YET', {
-      fontFamily: MONO, fontSize: '13px', color: '#9fc0d4',
+    var boardHead = this.add.text(W / 2, 256, 'LOCAL TOP 5', {
+      fontFamily: MONO, fontSize: '10px', color: '#5f8ba3'
+    }).setOrigin(0.5);
+
+    var board = this.add.text(W / 2, 274, 'NO SCORES YET', {
+      fontFamily: MONO, fontSize: '11px', color: '#9fc0d4',
       align: 'center', lineSpacing: 4
     }).setOrigin(0.5, 0);
 
-    layer.add([head, scoreTag, scoreVal, bestVal, newBest, coinsVal, boardHead, board]);
+    layer.add([head, scoreTag, scoreVal, bestVal, newBest, coinsVal, stats, boardHead, board]);
 
     this.overLayer = layer;
     this.overScore = scoreVal;
     this.overBest = bestVal;
     this.overNewBest = newBest;
     this.overCoins = coinsVal;
+    this.overStats = stats;
     this.overBoard = board;
 
-    this.againButton = this.createButton('PLAY AGAIN', 590, function () {
+    this.againBtn = this.addButton(layer, 'PLAY AGAIN', W / 2, 412, 290, 56, function () {
       self.startGame(self.daily);
-    }, { w: 340, h: 64 });
-    this.againButton.container.setDepth(72);
-    this.againButton.zone.setDepth(73);
-    this.againButton.container.setVisible(false);
-    this.againButton.zone.setVisible(false);
+    }, { size: 21 });
+    this.againBtn.group = 'over';
 
-    this.menuButton = this.createButton('MENU', 668, function () {
+    this.menuBtn = this.addButton(layer, 'MENU', W / 2, 478, 180, 42, function () {
       self.showMenu();
-    }, { w: 200, h: 48, size: 18 });
-    this.menuButton.container.setDepth(72);
-    this.menuButton.zone.setDepth(73);
-    this.menuButton.container.setVisible(false);
-    this.menuButton.zone.setVisible(false);
+    }, { size: 15 });
+    this.menuBtn.group = 'over';
+
+    this.setGroup('over', false);
   };
 
-  /* ----------------------------------------------------------- mute icon --- */
+  GameScene.prototype.showOverButtons = function () {
+    this.setGroup('over', true);
+    this.overLayer.setVisible(true).setAlpha(0);
+    this.tweens.killTweensOf(this.overLayer);
+    this.tweens.add({ targets: this.overLayer, alpha: 1, duration: 200 });
+  };
+
+  /* ------------------------------------------------------ top bar / mute --- */
 
   GameScene.prototype.buildTopBar = function () {
     this.gTop = this.add.graphics().setDepth(84);
-    this.drawMuteButton();
+    this.drawTop();
   };
 
-  GameScene.prototype.drawMuteButton = function () {
+  GameScene.prototype.drawTop = function () {
     var g = this.gTop;
     if (!g) return;
     g.clear();
-    var x = ARENA.right - 28;
-    var y = ARENA.y + 26;
+    var x = W - 62;
+    var y = 26;
     var on = !this.audio.isMuted();
     var col = on ? COL.ice : 0x6d8798;
 
     g.fillStyle(0x06131d, 0.75);
-    g.fillCircle(x, y, 17);
-    g.lineStyle(2, on ? COL.cyan : 0x37505f, 0.9);
-    g.strokeCircle(x, y, 17);
+    g.fillCircle(x, y, 14);
+    g.lineStyle(1.8, on ? COL.cyan : 0x37505f, 0.9);
+    g.strokeCircle(x, y, 14);
 
-    // speaker cone
     g.fillStyle(col, 0.95);
-    g.fillRoundedRect(x - 9, y - 3, 4, 6, 1);
-    g.fillTriangle(x - 5, y - 8, x + 2, y - 3, x - 5, y + 2);
-    g.fillTriangle(x - 5, y - 2, x + 2, y + 3, x - 5, y + 8);
+    g.fillRoundedRect(x - 7, y - 2.5, 3, 5, 1);
+    g.fillTriangle(x - 4, y - 6, x + 1, y - 2.5, x - 4, y + 1.5);
+    g.fillTriangle(x - 4, y - 1.5, x + 1, y + 2, x - 4, y + 6);
 
     if (on) {
-      g.lineStyle(2, col, 0.85);
+      g.lineStyle(1.6, col, 0.85);
       g.beginPath();
-      g.arc(x + 3, y, 5, -0.65, 0.65);
+      g.arc(x + 2, y, 4, -0.65, 0.65);
       g.strokePath();
       g.beginPath();
-      g.arc(x + 3, y, 9, -0.65, 0.65);
+      g.arc(x + 2, y, 7.5, -0.65, 0.65);
       g.strokePath();
     } else {
-      g.lineStyle(2.5, COL.laser, 0.95);
-      g.lineBetween(x - 11, y + 10, x + 11, y - 10);
+      g.lineStyle(2, COL.laser, 0.95);
+      g.lineBetween(x - 9, y + 8, x + 9, y - 8);
     }
   };
 
   GameScene.prototype.toggleMute = function () {
     this.audio.toggleMute();
-    this.drawMuteButton();
+    this.drawTop();
   };
-
-  GameScene.prototype.hitMuteButton = function (p) {
-    return Phaser.Math.Distance.Between(
-      p.x, p.y, ARENA.right - 28, ARENA.y + 26
-    ) <= 27;
-  };
-
-  /* ==========================================================================
-   * INPUT
-   * ========================================================================== */
-
-  GameScene.prototype.bindInput = function () {
-    var self = this;
-
-    if (this.input.mouse) this.input.mouse.disableContextMenu();
-
-    this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys({
-      up: Phaser.Input.Keyboard.KeyCodes.W,
-      down: Phaser.Input.Keyboard.KeyCodes.S,
-      left: Phaser.Input.Keyboard.KeyCodes.A,
-      right: Phaser.Input.Keyboard.KeyCodes.D,
-      space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-      shift: Phaser.Input.Keyboard.KeyCodes.SHIFT,
-      enter: Phaser.Input.Keyboard.KeyCodes.ENTER,
-      mute: Phaser.Input.Keyboard.KeyCodes.M
-    });
-
-    this.input.keyboard.addCapture([
-      Phaser.Input.Keyboard.KeyCodes.SPACE,
-      Phaser.Input.Keyboard.KeyCodes.UP,
-      Phaser.Input.Keyboard.KeyCodes.DOWN,
-      Phaser.Input.Keyboard.KeyCodes.LEFT,
-      Phaser.Input.Keyboard.KeyCodes.RIGHT
-    ]);
-
-    this.input.on('pointerdown', function (p) {
-      self.isTouch = self.isTouch || p.wasTouch === true;
-      self.audio.unlock();
-
-      // The mute button sits above every screen.
-      if (self.hitMuteButton(p)) {
-        self.toggleMute();
-        return;
-      }
-
-      if (self.mode === 'play') {
-        if (self.isTouch && self.hitDashButton(p)) {
-          self.dashPointerId = p.id;
-          self.tryDash();
-          return;
-        }
-        self.movePointerId = p.id;
-        self.pointer.active = true;
-        self.pointer.x = p.x;
-        self.pointer.y = p.y;
-      }
-    });
-
-    this.input.on('pointermove', function (p) {
-      if (self.mode !== 'play') return;
-      if (p.isDown && p.id === self.movePointerId) {
-        self.pointer.x = p.x;
-        self.pointer.y = p.y;
-        self.pointer.active = true;
-      }
-    });
-
-    var release = function (p) {
-      if (p.id === self.movePointerId) {
-        self.movePointerId = -1;
-        self.pointer.active = false;
-      }
-      if (p.id === self.dashPointerId) self.dashPointerId = -1;
-    };
-    this.input.on('pointerup', release);
-    this.input.on('pointerupoutside', release);
-    this.input.on('gameout', function () {
-      self.pointer.active = false;
-      self.movePointerId = -1;
-    });
-
-    this.game.events.on('blur', function () {
-      self.pointer.active = false;
-      self.movePointerId = -1;
-      self.vx = 0;
-      self.vy = 0;
-    });
-
-    this.input.keyboard.on('keydown', function () {
-      self.audio.unlock();
-    });
-  };
-
-  GameScene.prototype.hitDashButton = function (p) {
-    var dbx = ARENA.right - 58;
-    var dby = ARENA.bottom - 58;
-    return Phaser.Math.Distance.Between(p.x, p.y, dbx, dby) <= 58;
-  };
-
-  GameScene.prototype.handleActions = function () {
-    var dashPressed =
-      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
-      Phaser.Input.Keyboard.JustDown(this.keys.shift);
-    var confirmPressed =
-      Phaser.Input.Keyboard.JustDown(this.keys.enter) ||
-      Phaser.Input.Keyboard.JustDown(this.keys.space);
-
-    if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) {
-      this.toggleMute();
-    }
-
-    if (this.mode === 'play') {
-      if (dashPressed) this.tryDash();
-    } else if (confirmPressed && !this.skinsOpen) {
-      this.startGame(this.mode === 'over' ? this.daily : false);
-    }
-  };
-
 })(window.LDD);
