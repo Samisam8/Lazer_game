@@ -1,0 +1,306 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — enemies, their shots and the boss
+ *  Scout: one hit. Dodger: weaves, two hits. Gunship: three hits, shoots back.
+ *  Every fifth wave a DREADNOUGHT arrives with a big HP bar, a fan of shots
+ *  and extra laser sweeps. It drops coins and unlocks the NOVA skin.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var W = LDD.W;
+  var HIT_R = LDD.HIT_R;
+  var ROAD = LDD.ROAD;
+  var COL = LDD.COL;
+  var MONO = LDD.MONO;
+  var clamp = LDD.clamp;
+  var laneX = LDD.laneX;
+  var GameScene = LDD.GameScene;
+
+  var TYPES = {
+    scout: { r: 13, hp: 1, speed: 130, points: 40, coin: 0.5, drop: 0.10 },
+    dodger: { r: 14, hp: 2, speed: 100, points: 75, coin: 0.7, drop: 0.16 },
+    gunship: { r: 21, hp: 3, speed: 62, points: 120, coin: 1.4, drop: 0.28 }
+  };
+
+  /** Build one enemy of `type` at a lane or a given x. */
+  GameScene.prototype.spawnEnemy = function (type, x) {
+    var cfg = TYPES[type] || TYPES.scout;
+    var ex = typeof x === 'number' ? x : laneX(Math.floor(this.rand() * 4));
+    var waveBoost = 1 + (this.wave - 1) * 0.05;
+
+    var e = {
+      type: type,
+      x: ex,
+      y: -34,
+      baseX: ex,
+      r: cfg.r,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      speed: cfg.speed * Math.min(1.5, waveBoost),
+      points: cfg.points,
+      coin: cfg.coin,
+      drop: cfg.drop,
+      fireCd: 1.2 + this.rand() * 0.9,
+      flash: 0,
+      phase: this.rand() * 6.28,
+      amp: type === 'dodger' ? this.randBetween(38, 62) : 0,
+      freq: this.randBetween(1.4, 2.4)
+    };
+    this.enemies.push(e);
+    return e;
+  };
+
+  GameScene.prototype.spawnBoss = function () {
+    var wave = this.wave;
+    this.boss = {
+      x: W / 2,
+      y: -90,
+      r: 46,
+      hp: 55 + wave * 9,
+      maxHp: 55 + wave * 9,
+      flash: 0,
+      t: 0,
+      shotCd: 1.6,
+      sweepCd: 3.4,
+      entering: true
+    };
+    this.pausedSpawn = 1.6;
+    this.audio.boss();
+    this.showWaveBanner(wave, true);
+    this.cameras.main.flash(200, 70, 10, 30);
+  };
+
+  GameScene.prototype.updateEnemies = function (dt) {
+    var i, e;
+
+    for (i = this.enemies.length - 1; i >= 0; i--) {
+      e = this.enemies[i];
+      e.flash = Math.max(0, e.flash - dt);
+      e.y += e.speed * dt;
+
+      if (e.type === 'dodger') {
+        e.phase += dt * e.freq;
+        e.x = e.baseX + Math.sin(e.phase) * e.amp;
+      } else if (e.type === 'gunship') {
+        e.phase += dt * 0.9;
+        e.x = e.baseX + Math.sin(e.phase) * 12;
+      }
+
+      e.x = clamp(e.x, ROAD.x + 20, ROAD.right - 20);
+
+      if (e.type === 'gunship') {
+        e.fireCd -= dt;
+        if (e.fireCd <= 0 && e.y > 0) {
+          e.fireCd = Math.max(0.95, 2.1 - this.wave * 0.06);
+          this.foeShoot(e.x, e.y + 18);
+        }
+      }
+
+      if (e.y > this.H + 40) this.enemies.splice(i, 1);
+    }
+
+    if (this.boss) this.updateBoss(dt);
+
+    for (i = this.foeShots.length - 1; i >= 0; i--) {
+      var b = this.foeShots[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (b.y > this.H + 20 || b.x < -20 || b.x > W + 20) {
+        this.foeShots.splice(i, 1);
+      }
+    }
+  };
+
+  GameScene.prototype.foeShoot = function (x, y, vx, vy) {
+    if (typeof vx === 'number') {
+      this.foeShots.push({ x: x, y: y, vx: vx, vy: vy, r: 5 });
+      return;
+    }
+    var dx = this.ship.x - x;
+    var dy = this.ship.y - y;
+    var d = Math.max(1, Math.hypot(dx, dy));
+    var sp = 250;
+    this.foeShots.push({ x: x, y: y, vx: (dx / d) * sp, vy: (dy / d) * sp, r: 5 });
+    this.sparkBurst.explode(3, x, y + 8);
+    this.audio.tick();
+  };
+
+  GameScene.prototype.updateBoss = function (dt) {
+    var b = this.boss;
+    b.t += dt;
+    b.flash = Math.max(0, b.flash - dt);
+
+    if (b.entering) {
+      b.y += (170 - b.y) * Math.min(1, dt * 2.2);
+      if (b.y > 162) b.entering = false;
+      return;
+    }
+
+    b.x = W / 2 + Math.sin(b.t * 0.55) * (ROAD.w / 2 - 66);
+
+    b.shotCd -= dt;
+    if (b.shotCd <= 0) {
+      b.shotCd = Math.max(0.95, 1.75 - this.wave * 0.03);
+      var n = 3 + Math.floor(this.wave / 5);
+      var base = Math.atan2(this.ship.y - b.y, this.ship.x - b.x);
+      for (var k = 0; k < n; k++) {
+        var ang = base + (k - (n - 1) / 2) * 0.17;
+        var sp = 230;
+        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp);
+      }
+    }
+
+    b.sweepCd -= dt;
+    if (b.sweepCd <= 0) {
+      b.sweepCd = 3.2;
+      this.spawnLaserSweep();
+    }
+  };
+
+  GameScene.prototype.renderEnemies = function () {
+    if (!this.gFoes) this.gFoes = this.add.graphics().setDepth(5);
+    var g = this.gFoes;
+    g.clear();
+    if (this.mode === 'menu') return;
+
+    for (var i = 0; i < this.enemies.length; i++) {
+      var e = this.enemies[i];
+      var col = e.type === 'scout' ? COL.magenta :
+        e.type === 'dodger' ? COL.orb : COL.laser;
+      var flash = e.flash > 0;
+
+      g.fillStyle(col, 0.10);
+      g.fillCircle(e.x, e.y, e.r * 2);
+
+      if (e.type === 'scout') {
+        g.fillStyle(0x14060f, 1);
+        g.beginPath();
+        g.moveTo(e.x, e.y + 14);
+        g.lineTo(e.x - 13, e.y - 8);
+        g.lineTo(e.x - 5, e.y - 4);
+        g.lineTo(e.x, e.y - 11);
+        g.lineTo(e.x + 5, e.y - 4);
+        g.lineTo(e.x + 13, e.y - 8);
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(2, flash ? 0xffffff : col, 1);
+        g.strokePath();
+        g.fillStyle(flash ? 0xffffff : COL.laserSoft, 0.95);
+        g.fillCircle(e.x, e.y + 2, 2.6);
+      } else if (e.type === 'dodger') {
+        g.fillStyle(0x07160b, 1);
+        g.beginPath();
+        g.moveTo(e.x, e.y + 13);
+        g.lineTo(e.x - 14, e.y);
+        g.lineTo(e.x, e.y - 13);
+        g.lineTo(e.x + 14, e.y);
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(2, flash ? 0xffffff : col, 1);
+        g.strokePath();
+        g.fillStyle(flash ? 0xffffff : COL.ice, 0.9);
+        g.fillCircle(e.x, e.y, 3.4);
+      } else {
+        g.fillStyle(0x190509, 1);
+        g.beginPath();
+        g.moveTo(e.x - 21, e.y - 4);
+        g.lineTo(e.x - 12, e.y + 14);
+        g.lineTo(e.x, e.y + 9);
+        g.lineTo(e.x + 12, e.y + 14);
+        g.lineTo(e.x + 21, e.y - 4);
+        g.lineTo(e.x, e.y - 16);
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(2.2, flash ? 0xffffff : col, 1);
+        g.strokePath();
+        g.fillStyle(flash ? 0xffffff : COL.laserSoft, 0.95);
+        g.fillRoundedRect(e.x - 12, e.y - 2, 4, 12, 1);
+        g.fillRoundedRect(e.x + 8, e.y - 2, 4, 12, 1);
+        g.fillStyle(COL.gold, 0.9);
+        g.fillCircle(e.x, e.y + 1, 4);
+      }
+
+      if (e.maxHp > 1) {
+        var bw = e.r * 1.7;
+        var bx = e.x - bw / 2;
+        g.fillStyle(0x000000, 0.55);
+        g.fillRect(bx, e.y - e.r - 9, bw, 3);
+        g.fillStyle(e.hp > 1 ? COL.gold : COL.laser, 0.95);
+        g.fillRect(bx, e.y - e.r - 9, bw * (e.hp / e.maxHp), 3);
+      }
+    }
+
+    if (this.boss && this.boss.hp > 0) this.drawBoss(g, this.boss);
+
+    for (var s = 0; s < this.foeShots.length; s++) {
+      var b = this.foeShots[s];
+      g.fillStyle(COL.laser, 0.22);
+      g.fillCircle(b.x, b.y, 12);
+      g.fillStyle(COL.laserSoft, 1);
+      g.fillCircle(b.x, b.y, 5);
+      g.fillStyle(0xffffff, 0.95);
+      g.fillCircle(b.x, b.y, 2);
+    }
+  };
+
+  GameScene.prototype.drawBoss = function (g, b) {
+    var flash = b.flash > 0;
+    var main = flash ? 0xffffff : COL.laser;
+    var t = b.t;
+
+    g.fillStyle(COL.laser, 0.10);
+    g.fillCircle(b.x, b.y, 92);
+
+    // wings
+    g.fillStyle(0x1c0710, 1);
+    g.beginPath();
+    g.moveTo(b.x - 72, b.y - 12);
+    g.lineTo(b.x - 40, b.y + 26);
+    g.lineTo(b.x - 16, b.y + 18);
+    g.lineTo(b.x - 16, b.y - 18);
+    g.closePath();
+    g.fillPath();
+    g.beginPath();
+    g.moveTo(b.x + 72, b.y - 12);
+    g.lineTo(b.x + 40, b.y + 26);
+    g.lineTo(b.x + 16, b.y + 18);
+    g.lineTo(b.x + 16, b.y - 18);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(2.5, main, 0.95);
+    g.strokePath();
+
+    // hull
+    g.fillStyle(0x12040b, 1);
+    g.beginPath();
+    g.moveTo(b.x, b.y + 42);
+    g.lineTo(b.x - 26, b.y + 6);
+    g.lineTo(b.x - 18, b.y - 32);
+    g.lineTo(b.x + 18, b.y - 32);
+    g.lineTo(b.x + 26, b.y + 6);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(3, main, 1);
+    g.strokePath();
+
+    // core
+    var pulse = 0.6 + 0.4 * Math.sin(t * 5);
+    g.fillStyle(COL.gold, 0.3 * pulse);
+    g.fillCircle(b.x, b.y, 20);
+    g.fillStyle(COL.gold, 0.95);
+    g.fillCircle(b.x, b.y, 8);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(b.x, b.y, 3.5);
+
+    // cannons
+    g.fillStyle(main, 0.9);
+    g.fillRoundedRect(b.x - 30, b.y + 18, 7, 20, 3);
+    g.fillRoundedRect(b.x + 23, b.y + 18, 7, 20, 3);
+    g.fillStyle(COL.laserSoft, 0.8);
+    g.fillCircle(b.x - 26.5, b.y + 39, 4);
+    g.fillCircle(b.x + 26.5, b.y + 39, 4);
+  };
+})(window.LDD);
