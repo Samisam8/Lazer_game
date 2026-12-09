@@ -216,6 +216,7 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.showTutorial = function () {
+    if (this.campaign) return;
     var seen = false;
     try { seen = window.localStorage.getItem(LDD.KEYS.tutorial) === '1'; } catch (e) { seen = false; }
     if (seen) return;
