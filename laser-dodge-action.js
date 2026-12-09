@@ -47,7 +47,8 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.updateOrbs = function (dt) {
-    var pull = LDD.magnetRadius() + (this.power.magnet > 0 ? 190 : 0);
+    var noMag = this.campaign && this.levelDef && this.levelDef.noMagnet;
+    var pull = noMag ? 0 : LDD.magnetRadius() + (this.power.magnet > 0 ? 190 : 0);
 
     for (var i = this.orbs.length - 1; i >= 0; i--) {
       var o = this.orbs[i];
@@ -214,7 +215,7 @@ window.LDD = window.LDD || {};
   /* ---------------------------------------------------------------- WAVES --- */
 
   GameScene.prototype.updateWaves = function (dt) {
-    if (this.boss) return;
+    if (this.campaign || this.boss) return;
 
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
