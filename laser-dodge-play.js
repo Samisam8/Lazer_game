@@ -29,7 +29,13 @@ window.LDD = window.LDD || {};
     this.handleActions();
     this.updateRoad(dt);
 
-    if (this.mode === 'play') {
+    if (this.mode === 'play' && this.introT > 0) {
+      this.introT -= dt;
+      if (this.introT <= 0) {
+        this.introT = 0;
+        if (typeof this.hideIntro === 'function') this.hideIntro();
+      }
+    } else if (this.mode === 'play') {
       var sdt = dt * (this.power.slow > 0 ? 0.55 : 1);
       this.updateTimers(dt);
       this.updateWaves(dt);
@@ -44,6 +50,7 @@ window.LDD = window.LDD || {};
       this.updateCombo(dt);
       this.checkHits();
       this.updateMissions();
+      if (typeof this.updateCampaign === 'function') this.updateCampaign(dt);
     } else {
       this.borderFlash = Math.max(0, this.borderFlash - dt * 2);
     }

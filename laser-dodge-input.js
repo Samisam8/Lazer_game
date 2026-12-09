@@ -105,6 +105,7 @@ window.LDD = window.LDD || {};
 
       if (self.mode === 'menu') {
         if (self.skinsOpen) self.clickSkins(p);
+        else if (self.levelsOpen) self.clickLevel(p);
         else self.clickButtons(p, self.uiOff);
       }
     });
@@ -203,7 +204,7 @@ window.LDD = window.LDD || {};
     if (this.mode === 'play') {
       if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
-      if (!this.skinsOpen && Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
+      if (!this.skinsOpen && !this.levelsOpen && Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
         this.startGame(this.mode === 'over' ? this.daily : false);
       }
     }
