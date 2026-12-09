@@ -94,7 +94,9 @@ window.LDD = window.LDD || {};
       if (e.type === 'gunship') {
         e.fireCd -= dt;
         if (e.fireCd <= 0 && e.y > 0) {
-          e.fireCd = Math.max(0.95, 2.1 - this.wave * 0.06);
+          e.fireCd = this.campaign && this.levelDef
+            ? Math.max(0.55, this.levelDef.fireCd)
+            : Math.max(0.95, 2.1 - this.wave * 0.06);
           this.foeShoot(e.x, e.y + 18);
         }
       }
