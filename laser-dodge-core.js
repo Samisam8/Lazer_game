@@ -229,9 +229,9 @@ window.LDD = window.LDD || {};
     this.drawTop();
   };
 
-  GameScene.prototype.startGame = function (daily) {
+  GameScene.prototype.startGame = function (daily, level) {
     LDD.audio.unlock();
-    this.resetRun(!!daily);
+    this.resetRun(!!daily, level);
     this.mode = 'play';
     this.paused = false;
 
@@ -273,8 +273,25 @@ window.LDD = window.LDD || {};
   };
 
   /** Wipe every per-run value. Profile, coins and upgrades are preserved. */
-  GameScene.prototype.resetRun = function (daily) {
-    this.daily = !!daily;
+  GameScene.prototype.resetRun = function (daily, level) {
+    this.campaign = !!(level && level > 0);
+    this.levelNum = this.campaign ? level : 0;
+    this.levelDef = this.campaign ? LDD.LEVELS[level - 1] : null;
+    this.daily = !this.campaign && !!daily;
+    this.introT = 0;
+    this.timeLeft = 0;
+    this.timeMax = 1;
+    this.hitsLeft = 0;
+    this.killTarget = 0;
+    this.levelDone = false;
+    this.bossQueued = false;
+    this.bossCleared = false;
+    this.lastTick = 0;
+    this.campLaserT = 1.4;
+    this.campSpawnT = 0.8;
+    this.levelReward = 0;
+    this.levelStars = 0;
+    this.levelFirst = false;
     this.rng = this.daily ? LDD.seedRng(LDD.dayNumber()) : null;
     this.lrng = this.daily ? LDD.seedRng(LDD.dayNumber() * 31 + 7) : null;
 
@@ -348,6 +365,25 @@ window.LDD = window.LDD || {};
     if (this.gBoss) this.gBoss.clear();
     if (this.bossText) this.bossText.setVisible(false);
     this.updateMissionText();
+
+    if (this.campaign) {
+      var d = this.levelDef;
+      this.mission = null;
+      this.wave = 1;
+      this.waveTimer = 999;
+      this.timeLeft = d.time;
+      this.timeMax = d.time;
+      this.hitsLeft = d.lives;
+      this.killTarget = d.kills;
+      this.introT = 2.0;
+      this.shieldMax = 100;
+      this.shield = 100;
+      this.spawnTimer = 1e9;
+      this.laserTimer = 1e9;
+      this.orbTimer = 1.2;
+      this.modeTag.setVisible(false);
+      this.missionText.setVisible(false);
+    }
   };
 
   GameScene.prototype.setHudVisible = function (visible) {
