@@ -1,5 +1,5 @@
 /* ============================================================================
- *  LASER DODGE & DASH — menus and buttons
+ *  LASER DODGE & DASH — menus, buttons and every input path
  *  Buttons are drawn with Graphics and hit-tested by hand, which keeps touch
  *  and mouse working the same way. Layout uses a 390x660 base that is
  *  centred in the real window, so nothing ever sits under a phone notch.
@@ -11,6 +11,7 @@ window.LDD = window.LDD || {};
   'use strict';
 
   var W = LDD.W;
+  var BASE_H = LDD.BASE_H;
   var COL = LDD.COL;
   var FONT = LDD.FONT;
   var MONO = LDD.MONO;
@@ -151,9 +152,14 @@ window.LDD = window.LDD || {};
     }, { size: 26 });
     this.playBtn.group = 'menu';
 
-    this.dailyBtn = this.addButton(layer, 'DAILY RUN', W / 2, 258, 300, 54, function () {
+    this.levelsBtn = this.addButton(layer, 'LEVELS', 105, 258, 152, 50, function () {
+      self.openLevels();
+    }, { size: 18, color: COL.gold });
+    this.levelsBtn.group = 'menu';
+
+    this.dailyBtn = this.addButton(layer, 'DAILY RUN', 285, 258, 152, 50, function () {
       self.startGame(true);
-    }, { size: 19, color: COL.magenta });
+    }, { size: 15, color: COL.magenta });
     this.dailyBtn.group = 'menu';
 
     this.skinsBtn = this.addButton(layer, 'SKINS & COINS', W / 2, 322, 260, 42, function () {
@@ -318,4 +324,5 @@ window.LDD = window.LDD || {};
     this.audio.toggleMute();
     this.drawTop();
   };
+
 })(window.LDD);
