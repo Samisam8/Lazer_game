@@ -1,8 +1,8 @@
 /* ============================================================================
- *  LASER DODGE & DASH — frame update, flight controls and the draw pass
- *  One thumb drag steers the ship (with a lift so the finger never covers
- *  it). Shift or the DASH button bursts. Shooting is automatic; Space or the
- *  FIRE button adds a faster burst.
+ *  LASER DODGE & DASH — frame update and flight
+ *  Relative drag steers with an offset, so the thumb never covers the ship.
+ *  Keyboard still flies the old way. DASH bursts, auto-fire stays on, and a
+ *  tap fires one extra shot.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -12,8 +12,8 @@ window.LDD = window.LDD || {};
 
   var ROAD = LDD.ROAD;
   var PLAY_TOP = LDD.PLAY_TOP;
-  var MAX_SPEED = LDD.MAX_SPEED;
   var ACCEL = LDD.ACCEL;
+  var MAX_SPEED = LDD.MAX_SPEED;
   var DAMP = LDD.DAMP;
   var DASH_TIME = LDD.DASH_TIME;
   var DASH_SPEED = LDD.DASH_SPEED;
@@ -85,26 +85,15 @@ window.LDD = window.LDD || {};
     if (cursors.up.isDown || keys.up.isDown) iy -= 1;
     if (cursors.down.isDown || keys.down.isDown) iy += 1;
 
-    if (ix !== 0 || iy !== 0) {
+    var keyed = ix !== 0 || iy !== 0;
+    if (keyed) {
       var kl = Math.hypot(ix, iy);
       ix /= kl;
       iy /= kl;
-      this.pointer.active = false;
+      this.cancelDrag();
     }
 
-    // drag steering: aim at a point above the thumb
-    if (this.pointer.active && ix === 0 && iy === 0) {
-      var tx = this.pointer.x;
-      var ty = this.pointer.y - 46;
-      var dx = tx - this.ship.x;
-      var dy = ty - this.ship.y;
-      var d = Math.hypot(dx, dy);
-      if (d > 4) {
-        var f = clamp(d / 90, 0.35, 1);
-        ix = (dx / d) * f;
-        iy = (dy / d) * f;
-      }
-    }
+    var dragging = !!(this.drag && this.drag.active);
 
     if (this.dashT > 0) {
       this.dashT -= dt;
@@ -112,26 +101,35 @@ window.LDD = window.LDD || {};
       var sp = DASH_SPEED * (0.55 + 0.45 * k);
       this.vx = this.dashDir.x * sp;
       this.vy = this.dashDir.y * sp;
-    } else {
-      if (ix !== 0 || iy !== 0) {
-        this.vx += ix * ACCEL * dt;
-        this.vy += iy * ACCEL * dt;
-        var speed = Math.hypot(this.vx, this.vy);
-        if (speed > MAX_SPEED) {
-          this.vx = (this.vx / speed) * MAX_SPEED;
-          this.vy = (this.vy / speed) * MAX_SPEED;
-        }
-      } else {
-        var damp = Math.exp(-DAMP * dt);
-        this.vx *= damp;
-        this.vy *= damp;
-        if (Math.abs(this.vx) < 2) this.vx = 0;
-        if (Math.abs(this.vy) < 2) this.vy = 0;
+      this.ship.x += this.vx * dt;
+      this.ship.y += this.vy * dt;
+    } else if (keyed) {
+      this.vx += ix * ACCEL * dt;
+      this.vy += iy * ACCEL * dt;
+      var speed = Math.hypot(this.vx, this.vy);
+      if (speed > MAX_SPEED) {
+        this.vx = (this.vx / speed) * MAX_SPEED;
+        this.vy = (this.vy / speed) * MAX_SPEED;
       }
+      this.ship.x += this.vx * dt;
+      this.ship.y += this.vy * dt;
+    } else if (dragging) {
+      var ease = 1 - Math.exp(-(this.isRelative() ? 20 : 15) * dt);
+      var nx = this.ship.x + (this.drag.tx - this.ship.x) * ease;
+      var ny = this.ship.y + (this.drag.ty - this.ship.y) * ease;
+      this.vx = clamp((nx - this.ship.x) / Math.max(dt, 0.001), -900, 900);
+      this.vy = clamp((ny - this.ship.y) / Math.max(dt, 0.001), -900, 900);
+      this.ship.x = nx;
+      this.ship.y = ny;
+    } else {
+      var damp = Math.exp(-DAMP * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+      if (Math.abs(this.vx) < 2) this.vx = 0;
+      if (Math.abs(this.vy) < 2) this.vy = 0;
+      this.ship.x += this.vx * dt;
+      this.ship.y += this.vy * dt;
     }
-
-    this.ship.x += this.vx * dt;
-    this.ship.y += this.vy * dt;
 
     var pad = 18;
     var lowY = this.H - 84;
@@ -152,9 +150,7 @@ window.LDD = window.LDD || {};
 
     var trailSpeed = Math.hypot(this.vx, this.vy);
     if (trailSpeed > 70 || this.dashT > 0) {
-      this.trail.emitParticleAt(
-        this.ship.x, this.ship.y + 18, this.dashT > 0 ? 2 : 1
-      );
+      this.trail.emitParticleAt(this.ship.x, this.ship.y + 18, this.dashT > 0 ? 2 : 1);
     }
   };
 
@@ -163,8 +159,12 @@ window.LDD = window.LDD || {};
 
     var dx = this.vx;
     var dy = this.vy;
+    if (this.drag && this.drag.active) {
+      dx = this.drag.tx - this.ship.x;
+      dy = this.drag.ty - this.ship.y;
+    }
     var len = Math.hypot(dx, dy);
-    if (len < 60) {
+    if (len < 40) {
       dx = 0;
       dy = -1;
     } else {
