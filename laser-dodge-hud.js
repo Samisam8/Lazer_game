@@ -75,7 +75,7 @@ window.LDD = window.LDD || {};
       fontFamily: MONO, fontSize: '10px', color: '#ffb3c9'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
-    this.tutorialText = this.add.text(W / 2, 0, 'DRAG TO FLY  ·  HOLD FIRE  ·  SHIFT DASH', {
+    this.tutorialText = this.add.text(W / 2, 0, 'DRAG ANYWHERE  ·  HOLD FIRE  ·  TAP DASH', {
       fontFamily: MONO, fontSize: '11px', color: '#dff6ff',
       backgroundColor: '#06131dcc', padding: { x: 10, y: 7 }, align: 'center'
     }).setOrigin(0.5).setDepth(24).setVisible(false);
@@ -222,7 +222,7 @@ window.LDD = window.LDD || {};
     if (seen) return;
     try { window.localStorage.setItem(LDD.KEYS.tutorial, '1'); } catch (e) { /* ignore */ }
     var t = this.tutorialText;
-    t.setText(this.isTouch ? 'DRAG TO FLY  ·  HOLD FIRE  ·  TAP DASH' : 'WASD / ARROWS  ·  SPACE FIRE  ·  SHIFT DASH')
+    t.setText(this.isTouch ? 'DRAG ANYWHERE TO FLY  ·  HOLD TO FIRE' : 'WASD / ARROWS  ·  SPACE FIRE  ·  SHIFT DASH')
       .setVisible(true)
       .setAlpha(1);
     this.tweens.killTweensOf(t);
@@ -380,6 +380,7 @@ window.LDD = window.LDD || {};
       this.comboText.setVisible(true);
       this.comboText.setText('\u00D7' + this.multiplier + '  COMBO  ' + this.combo);
       this.comboText.setColor(LDD.hex(this.multiplier >= 5 ? COL.magenta : COL.orb));
+      this.comboText.setScale(1 + Math.min(0.55, (this.multiplier - 1) * 0.085));
     } else {
       this.comboText.setVisible(false);
     }
