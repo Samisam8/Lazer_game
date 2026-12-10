@@ -1,8 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — enemies, their shots and the boss
  *  Scout: one hit. Dodger: weaves, two hits. Gunship: three hits, shoots back.
- *  Alien types are handed to laser-dodge-aliens.js. Every fifth wave a
- *  DREADNOUGHT arrives with a big HP bar, a fan of shots and extra sweeps.
+ *  Every fifth wave a DREADNOUGHT arrives with a big HP bar, a fan of shots
+ *  and extra laser sweeps. It drops coins and unlocks the NOVA skin.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -22,7 +22,9 @@ window.LDD = window.LDD || {};
   var TYPES = {
     scout: { r: 13, hp: 1, speed: 130, points: 40, coin: 0.5, drop: 0.10 },
     dodger: { r: 14, hp: 2, speed: 100, points: 75, coin: 0.7, drop: 0.16 },
-    gunship: { r: 21, hp: 3, speed: 62, points: 120, coin: 1.4, drop: 0.28 }
+    gunship: { r: 21, hp: 3, speed: 62, points: 120, coin: 1.4, drop: 0.28 },
+    guard: { r: 18, hp: 4, speed: 74, points: 160, coin: 1.7, drop: 0.30 },
+    hexer: { r: 16, hp: 2, speed: 86, points: 115, coin: 1.1, drop: 0.22 }
   };
 
   /** Build one enemy of `type` at a lane or a given x. */
@@ -88,6 +90,8 @@ window.LDD = window.LDD || {};
       if (e.type === 'dodger') {
         e.phase += dt * e.freq;
         e.x = e.baseX + Math.sin(e.phase) * e.amp;
+      } else if (e.type === 'hexer') {
+        e.phase += dt * 1.6;
       } else if (e.type === 'gunship') {
         e.phase += dt * 0.9;
         e.x = e.baseX + Math.sin(e.phase) * 12;
@@ -187,18 +191,41 @@ window.LDD = window.LDD || {};
       if (e.type === 'scout') {
         g.fillStyle(0x14060f, 1);
         g.beginPath();
-        g.moveTo(e.x, e.y + 14);
-        g.lineTo(e.x - 13, e.y - 8);
-        g.lineTo(e.x - 5, e.y - 4);
-        g.lineTo(e.x, e.y - 11);
-        g.lineTo(e.x + 5, e.y - 4);
-        g.lineTo(e.x + 13, e.y - 8);
+        g.moveTo(e.x, e.y + 15);
+        g.lineTo(e.x - 14, e.y - 10);
+        g.lineTo(e.x + 14, e.y - 10);
         g.closePath();
         g.fillPath();
         g.lineStyle(2, flash ? 0xffffff : col, 1);
         g.strokePath();
         g.fillStyle(flash ? 0xffffff : COL.laserSoft, 0.95);
-        g.fillCircle(e.x, e.y + 2, 2.6);
+        g.fillCircle(e.x, e.y + 3, 2.6);
+      } else if (e.type === 'guard') {
+        g.fillStyle(0x0a1018, 1);
+        g.fillRect(e.x - 15, e.y - 15, 30, 30);
+        g.lineStyle(2.4, flash ? 0xffffff : 0x9fc0d4, 1);
+        g.strokeRect(e.x - 15, e.y - 15, 30, 30);
+        g.lineStyle(1.2, flash ? 0xffffff : 0x5f8ba3, 0.8);
+        g.strokeRect(e.x - 8, e.y - 8, 16, 16);
+        g.fillStyle(flash ? 0xffffff : COL.ice, 0.9);
+        g.fillCircle(e.x, e.y, 4);
+      } else if (e.type === 'hexer') {
+        g.fillStyle(0x14080a, 1);
+        g.beginPath();
+        for (var hx = 0; hx < 6; hx++) {
+          var ang = Math.PI / 6 + hx * Math.PI / 3;
+          var px = e.x + Math.cos(ang) * 15;
+          var py = e.y + Math.sin(ang) * 15;
+          if (hx === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fillPath();
+        g.lineStyle(2, flash ? 0xffffff : COL.magenta, 1);
+        g.strokePath();
+        g.fillStyle(flash ? 0xffffff : COL.laser, 0.95);
+        g.fillCircle(e.x, e.y, 4);
+        g.lineStyle(1.6, 0xff1730, 0.35 + 0.35 * Math.sin((e.phase || 0) * 4));
+        g.strokeCircle(e.x, e.y, 22);
       } else if (e.type === 'dodger') {
         g.fillStyle(0x07160b, 1);
         g.beginPath();
@@ -214,22 +241,14 @@ window.LDD = window.LDD || {};
         g.fillCircle(e.x, e.y, 3.4);
       } else {
         g.fillStyle(0x190509, 1);
-        g.beginPath();
-        g.moveTo(e.x - 21, e.y - 4);
-        g.lineTo(e.x - 12, e.y + 14);
-        g.lineTo(e.x, e.y + 9);
-        g.lineTo(e.x + 12, e.y + 14);
-        g.lineTo(e.x + 21, e.y - 4);
-        g.lineTo(e.x, e.y - 16);
-        g.closePath();
-        g.fillPath();
+        g.fillCircle(e.x, e.y, 17);
         g.lineStyle(2.2, flash ? 0xffffff : col, 1);
-        g.strokePath();
+        g.strokeCircle(e.x, e.y, 17);
         g.fillStyle(flash ? 0xffffff : COL.laserSoft, 0.95);
-        g.fillRoundedRect(e.x - 12, e.y - 2, 4, 12, 1);
-        g.fillRoundedRect(e.x + 8, e.y - 2, 4, 12, 1);
+        g.fillRoundedRect(e.x - 11, e.y + 4, 4, 11, 1);
+        g.fillRoundedRect(e.x + 7, e.y + 4, 4, 11, 1);
         g.fillStyle(COL.gold, 0.9);
-        g.fillCircle(e.x, e.y + 1, 4);
+        g.fillCircle(e.x, e.y, 5);
       }
 
       if (e.maxHp > 1) {
