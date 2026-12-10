@@ -100,6 +100,7 @@ window.LDD = window.LDD || {};
     if (!this.campaign || !this.levelDef) return;
     this.waveText.setFontSize(10);
     this.waveText.setText('LEVEL ' + this.levelNum + ' \u00B7 ' + this.levelDef.name);
+    this.coinsText.setVisible(false);
     this.missionText.setVisible(false);
     this.modeTag.setVisible(false);
     this.updateCampaignHud();
@@ -191,13 +192,13 @@ window.LDD = window.LDD || {};
       x: W / 2, y: -90, r: 46,
       hp: d.boss, maxHp: d.boss,
       flash: 0, t: 0,
-      shotCd: 1.4, sweepCd: 3.0, ringCd: 4.4,
+      shotCd: 1.4, sweepCd: 3.0, ringCd: 4.4, alienCd: 5.0,
       entering: true, final: !!d.final
     };
     this.bossQueued = true;
     this.audio.boss();
     this.cameras.main.flash(200, 70, 10, 30);
-    this.showPopup(W / 2, this.H * 0.34, 'DREADNOUGHT INBOUND', COL.laser);
+    this.showPopup(W / 2, this.H * 0.34, d.final ? 'THE QUEEN INBOUND' : 'DREADNOUGHT INBOUND', COL.laser);
   };
 
   var baseBoss = GameScene.prototype.updateBoss;
@@ -233,6 +234,16 @@ window.LDD = window.LDD || {};
     if (b.sweepCd <= 0) {
       b.sweepCd = b.final ? 2.4 : 3.2;
       this.spawnLaserSweep();
+    }
+
+    if (d.bossAliens && this.spawnAlien) {
+      b.alienCd -= dt;
+      if (b.alienCd <= 0) {
+        b.alienCd = 5.4;
+        var ax = W / 2 + (this.lrand() - 0.5) * 250;
+        this.spawnAlien(this.lrand() < 0.6 ? 'drone' : 'lasher', ax);
+        this.audio.alienCharge();
+      }
     }
 
     if (b.final) {
