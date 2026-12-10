@@ -1,7 +1,7 @@
 /* ============================================================================
  *  LASER DODGE & DASH — HUD
  *  Score, wave, mission bar, shield bar, coins, combo, touch controls
- *  (DASH, FIRE), pause and mute icons, power-up chips, the boss bar, the wave
+ *  (DASH, BOMB), pause and mute icons, power-up chips, the boss bar, the wave
  *  banner, damage popups and the first-run hint. All laid out for the window.
  * ========================================================================== */
 
@@ -295,18 +295,7 @@ window.LDD = window.LDD || {};
         g.strokePath();
       }
 
-      var firing = this.fireHeld;
-      g.fillStyle(firing ? 0x3a0b18 : 0x1f0710, 0.6);
-      g.fillCircle(W - 62, dcy, 38);
-      g.lineStyle(2.5, firing ? COL.laserSoft : COL.laser, firing ? 1 : 0.75);
-      g.strokeCircle(W - 62, dcy, 38);
-      // crosshair
-      g.lineStyle(1.5, firing ? 0xffffff : COL.laserSoft, 0.85);
-      g.strokeCircle(W - 62, dcy - 6, 6);
-      g.lineBetween(W - 62, dcy - 17, W - 62, dcy - 13);
-      g.lineBetween(W - 62, dcy + 1, W - 62, dcy + 5);
-      g.lineBetween(W - 73, dcy - 6, W - 69, dcy - 6);
-      g.lineBetween(W - 55, dcy - 6, W - 51, dcy - 6);
+      // the FIRE circle moved out: the right thumb now holds BOMB
     }
 
     // ---- pause icon (top right) ------------------------------------------
@@ -385,6 +374,6 @@ window.LDD = window.LDD || {};
       this.comboText.setVisible(false);
     }
     this.dashLabel.setVisible(this.isTouch && this.mode === 'play');
-    this.fireLabel.setVisible(this.isTouch && this.mode === 'play');
+    this.fireLabel.setVisible(false);
   };
 })(window.LDD);
