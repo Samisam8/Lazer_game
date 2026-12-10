@@ -164,6 +164,11 @@ window.LDD = window.LDD || {};
   GameScene.prototype.pickEnemyType = function () {
     if (this.wave <= 1 || this.runTime < 25) return 'scout';
     var r = this.rand();
+    if (this.wave >= 4) {
+      if (this.wave >= 6 && r < 0.14) return 'brute';
+      if (r < 0.32) return 'lasher';
+      if (r < 0.52) return 'drone';
+    }
     if (this.wave < 3) return r < 0.68 ? 'scout' : 'dodger';
     if (r < 0.45) return 'scout';
     if (r < 0.78) return 'dodger';
@@ -319,6 +324,7 @@ window.LDD = window.LDD || {};
         if (Math.abs(s.x - b.x) < 40 && Math.abs(s.y - b.y) < 42) {
           b.hp -= 1;
           b.flash = 0.1;
+          if (this.hitStop) this.hitStop(34);
           this.sparkBurst.explode(3, s.x, s.y);
           if (b.hp <= 0) this.killBoss();
           hit = true;
