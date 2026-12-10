@@ -190,6 +190,30 @@ window.LDD = window.LDD || {};
       burst(0.6, 0.14, 300, 0.8, 'lowpass', 90);
     },
 
+    alienDrone: function () {
+      tone(430, 0.2, 'sine', 0.07, 170);
+      burst(0.16, 0.06, 1100, 2.2, 'bandpass', 320);
+    },
+
+    alienCharge: function () {
+      tone(170, 0.55, 'sawtooth', 0.04, 920);
+    },
+
+    alienBeam: function () {
+      burst(0.32, 0.16, 2400, 0.9, 'bandpass', 220);
+      tone(140, 0.24, 'square', 0.06, 55);
+    },
+
+    alienBrute: function () {
+      tone(88, 0.3, 'square', 0.09, 58);
+      burst(0.3, 0.1, 420, 0.7, 'lowpass', 90);
+    },
+
+    alienBurst: function () {
+      burst(0.36, 0.12, 760, 1.5, 'bandpass', 150);
+      tone(250, 0.26, 'sine', 0.05, 70);
+    },
+
     pause: function () {
       tone(440, 0.06, 'square', 0.05, 330);
     },
