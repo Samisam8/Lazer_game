@@ -1,8 +1,4 @@
-/* ============================================================================
- *  LASER DODGE & DASH — level map, intro card and level result
- *  A 3-per-column star map of 16 nodes, the two-second briefing and the
- *  clear/fail screen with NEXT LEVEL, REPLAY and MAP.
- * ========================================================================== */
+/* LASER DODGE & DASH — level map, briefing and result (24 nodes). */
 
 window.LDD = window.LDD || {};
 
@@ -18,9 +14,9 @@ window.LDD = window.LDD || {};
   LDD.loadLevels();
 
   var CARD_W = 114;
-  var CARD_H = 76;
+  var CARD_H = 58;
   var COL_X = [16, 138, 260];
-  var ROW_Y = [92, 180, 268, 356, 444, 532];
+  var ROW_Y = [86, 148, 210, 272, 334, 396, 458, 520];
 
   function star(g, cx, cy, r, filled, color) {
     g.beginPath();
@@ -37,18 +33,18 @@ window.LDD = window.LDD || {};
       g.fillStyle(color, 1);
       g.fillPath();
     } else {
-      g.lineStyle(1.2, 0x2a5367, 0.9);
+      g.lineStyle(1.1, 0x2a5367, 0.9);
       g.strokePath();
     }
   }
 
   function padlock(g, cx, cy, color) {
-    g.lineStyle(2, color, 0.95);
+    g.lineStyle(1.8, color, 0.95);
     g.beginPath();
-    g.arc(cx, cy - 4, 5.5, Math.PI, 0);
+    g.arc(cx, cy - 3.5, 4.4, Math.PI, 0);
     g.strokePath();
     g.fillStyle(color, 0.95);
-    g.fillRoundedRect(cx - 8, cy - 4, 16, 12, 3);
+    g.fillRoundedRect(cx - 6.4, cy - 3.5, 12.8, 10, 2.5);
   }
 
   /* ------------------------------------------------------------------ map --- */
@@ -64,22 +60,22 @@ window.LDD = window.LDD || {};
     layer.add(dim);
 
     var panel = this.add.graphics();
-    panel.fillStyle(COL.panel, 0.98);
-    panel.fillRoundedRect(16, 16, W - 32, 628, 20);
-    panel.lineStyle(2, COL.cyan, 0.4);
-    panel.strokeRoundedRect(16, 16, W - 32, 628, 20);
+    panel.fillStyle(COL.panel, 0.99);
+    panel.fillRoundedRect(10, 10, W - 20, 640, 20);
+    panel.lineStyle(1.4, COL.cyan, 0.4);
+    panel.strokeRoundedRect(10, 10, W - 20, 640, 20);
     layer.add(panel);
 
-    var title = this.add.text(W / 2, 40, 'LEVELS', {
-      fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#eafcff',
+    var title = this.add.text(W / 2, 32, 'LEVELS', {
+      fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#eafcff',
       shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 16, fill: true }
     }).setOrigin(0.5);
 
-    var starsTotal = this.add.text(W / 2, 64, 'STARS 0/48', {
-      fontFamily: MONO, fontSize: '11px', color: '#e0b44d'
-    }).setOrigin(0.5);
+    var starsTotal = this.add.text(24, 58, 'STARS 0/72', {
+      fontFamily: MONO, fontSize: '10px', color: '#e0b44d'
+    }).setOrigin(0, 0.5);
 
-    var coins = this.add.text(W - 34, 64, 'COINS 0', {
+    var coins = this.add.text(W - 24, 58, 'COINS 0', {
       fontFamily: MONO, fontSize: '10px', color: '#e0b44d'
     }).setOrigin(1, 0.5);
 
@@ -94,30 +90,33 @@ window.LDD = window.LDD || {};
       var cy = ROW_Y[Math.floor((n - 1) / 3)];
 
       var g = this.add.graphics();
-      var num = this.add.text(cx + 10, cy + 8, (n < 10 ? '0' : '') + n, {
-        fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: '#eafcff'
+      var num = this.add.text(cx + 8, cy + 5, (n < 10 ? '0' : '') + n, {
+        fontFamily: MONO, fontSize: '11px', fontStyle: 'bold', color: '#eafcff'
       });
-      var name = this.add.text(cx + 10, cy + 27, d.name, {
-        fontFamily: MONO, fontSize: '8px', color: '#9fc0d4'
+      var name = this.add.text(cx + 27, cy + 7, d.name, {
+        fontFamily: MONO, fontSize: '6.4px', color: '#9fc0d4'
       });
-      var obj = this.add.text(cx + 10, cy + 41, LDD.levelObjective(d), {
-        fontFamily: MONO, fontSize: '8px', color: '#7ea6bd'
+      var obj = this.add.text(cx + 8, cy + 21, LDD.levelObjective(d), {
+        fontFamily: MONO, fontSize: '7px', color: '#bdfbff'
       });
-      var best = this.add.text(cx + 10, cy + 58, 'LOCKED', {
-        fontFamily: MONO, fontSize: '7.5px', color: '#5f8ba3'
+      var twist = this.add.text(cx + 8, cy + 33, d.twist, {
+        fontFamily: MONO, fontSize: '6.2px', color: '#a98be0'
+      });
+      var best = this.add.text(cx + 8, cy + 45, 'LOCKED', {
+        fontFamily: MONO, fontSize: '6.2px', color: '#5f8ba3'
       });
       var starG = this.add.graphics();
 
-      layer.add([g, num, name, obj, best, starG]);
+      layer.add([g, num, name, obj, twist, best, starG]);
       this.levelCards.push({
         n: n, def: d, x0: cx, y0: cy, w: CARD_W, h: CARD_H,
-        g: g, num: num, name: name, obj: obj, best: best, starG: starG
+        g: g, num: num, name: name, obj: obj, twist: twist, best: best, starG: starG
       });
     }
 
-    this.levelsBack = this.addButton(layer, 'BACK', W / 2, 626, 160, 34, function () {
+    this.levelsBack = this.addButton(layer, 'BACK', W / 2, 608, 160, 32, function () {
       self.closeLevels();
-    }, { size: 13 });
+    }, { size: 12 });
     this.levelsBack.group = 'levels';
     this.setGroup('levels', false);
 
@@ -142,22 +141,22 @@ window.LDD = window.LDD || {};
 
       g.clear();
       g.fillStyle(open ? 0x081a28 : 0x050d15, open ? 0.95 : 0.9);
-      g.fillRoundedRect(c.x0, c.y0, c.w, c.h, 11);
-      g.lineStyle(open ? 1.6 : 1, open ? 0x2f8fa8 : 0x173340, open ? 0.95 : 0.8);
-      g.strokeRoundedRect(c.x0, c.y0, c.w, c.h, 11);
+      g.fillRoundedRect(c.x0, c.y0, c.w, c.h, 9);
+      g.lineStyle(open ? 1.4 : 1, open ? 0x2f8fa8 : 0x173340, open ? 0.95 : 0.8);
+      g.strokeRoundedRect(c.x0, c.y0, c.w, c.h, 9);
       if (stars > 0) {
-        g.lineStyle(2, COL.gold, 0.8);
-        g.strokeRoundedRect(c.x0 - 1, c.y0 - 1, c.w + 2, c.h + 2, 12);
+        g.lineStyle(1.6, COL.gold, 0.75);
+        g.strokeRoundedRect(c.x0 - 1, c.y0 - 1, c.w + 2, c.h + 2, 10);
       }
 
-      c.num.setText((c.n < 10 ? '0' : '') + c.n)
-        .setColor(open ? '#eafcff' : '#4c6d7d');
+      c.num.setColor(open ? '#eafcff' : '#4c6d7d');
       c.name.setText(c.def.name).setColor(open ? '#9fc0d4' : '#3d5b6a');
-      c.obj.setText(LDD.levelObjective(c.def)).setColor(open ? '#7ea6bd' : '#33505e');
+      c.obj.setColor(open ? '#bdfbff' : '#33505e');
+      c.twist.setColor(open ? '#a98be0' : '#33505e');
 
       if (!open) {
         c.best.setText('LOCKED').setColor('#5f8ba3');
-        padlock(g, c.x0 + c.w - 22, c.y0 + 48, 0x5f8ba3);
+        padlock(g, c.x0 + c.w - 18, c.y0 + 40, 0x5f8ba3);
       } else if (best) {
         c.best.setText('BEST ' + LDD.campaignTimeText(best.t)).setColor('#9dff6b');
       } else {
@@ -166,7 +165,7 @@ window.LDD = window.LDD || {};
 
       c.starG.clear();
       for (var s = 0; s < 3; s++) {
-        star(c.starG, c.x0 + 18 + s * 14, c.y0 + 68, 5.2, s < stars, COL.gold);
+        star(c.starG, c.x0 + c.w - 22 + s * 7, c.y0 + 47, 3, s < stars, COL.gold);
       }
     }
   };
@@ -195,7 +194,7 @@ window.LDD = window.LDD || {};
       if (p.x >= c.x0 && p.x <= c.x0 + c.w && py >= c.y0 && py <= c.y0 + c.h) {
         if (!LDD.levelOpen(c.n)) {
           LDD.audio.close();
-          this.showPopup(W / 2, 420 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
+          this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
           return;
         }
         this.startLevel(c.n);
@@ -210,52 +209,57 @@ window.LDD = window.LDD || {};
   GameScene.prototype.buildIntro = function () {
     var layer = this.add.container(0, 0).setDepth(68).setVisible(false);
     var dim = this.add.graphics();
-    dim.fillStyle(0x02030a, 0.82);
+    dim.fillStyle(0x02030a, 0.84);
     dim.fillRect(0, -1200, W, 3000);
 
     var head = this.add.text(W / 2, 0, 'LEVEL 1', {
-      fontFamily: FONT, fontSize: '38px', fontStyle: 'bold', color: '#eafcff',
+      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#eafcff',
       shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 22, fill: true }
     }).setOrigin(0.5);
 
     var name = this.add.text(W / 2, 0, 'FIRST FLIGHT', {
-      fontFamily: FONT, fontSize: '21px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
+      fontFamily: FONT, fontSize: '19px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
     }).setOrigin(0.5);
 
     var obj = this.add.text(W / 2, 0, '', {
-      fontFamily: MONO, fontSize: '12px', color: '#bdfbff', align: 'center'
+      fontFamily: FONT, fontSize: '12px', color: '#dff6ff', align: 'center',
+      wordWrap: { width: 300 }
+    }).setOrigin(0.5);
+
+    var special = this.add.text(W / 2, 0, '', {
+      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: LDD.hex(COL.gold),
+      align: 'center', wordWrap: { width: 300 }
     }).setOrigin(0.5);
 
     var ready = this.add.text(W / 2, 0, 'GET READY', {
-      fontFamily: MONO, fontSize: '11px', color: '#7ea6bd'
+      fontFamily: MONO, fontSize: '10px', color: '#7ea6bd'
     }).setOrigin(0.5);
 
-    layer.add([dim, head, name, obj, ready]);
+    layer.add([dim, head, name, obj, special, ready]);
     this.introLayer = layer;
     this.introHead = head;
     this.introName = name;
     this.introObj = obj;
+    this.introSpecial = special;
     this.introReady = ready;
   };
 
   GameScene.prototype.showIntro = function () {
     var d = this.levelDef;
     if (!d || !this.introLayer) return;
-    this.introHead.setText('LEVEL ' + d.n);
-    this.introName.setText(d.name);
-    this.introObj.setText(
-      'KILL ' + d.kills + '  \u00B7  SURVIVE ' + d.time + 's  \u00B7  ' +
-      d.lives + (d.lives === 1 ? ' LIFE' : ' LIVES')
-    );
-    this.introHead.setPosition(W / 2, this.H * 0.33);
-    this.introName.setPosition(W / 2, this.H * 0.33 + 34);
-    this.introObj.setPosition(W / 2, this.H * 0.33 + 66);
-    this.introReady.setPosition(W / 2, this.H * 0.33 + 96);
+    var y0 = this.H * 0.3;
+    this.introHead.setText('LEVEL ' + d.n).setPosition(W / 2, y0);
+    this.introName.setText(d.name).setPosition(W / 2, y0 + 36);
+    this.introObj.setText('Kill ' + d.kills + ' foes in ' + d.time + 's. You get ' +
+      d.lives + (d.lives === 1 ? ' life.' : ' lives.'))
+      .setPosition(W / 2, y0 + 66);
+    this.introSpecial.setText(d.twist).setPosition(W / 2, y0 + 102);
+    this.introReady.setPosition(W / 2, y0 + 128);
     this.introLayer.setVisible(true).setAlpha(1);
     this.tweens.killTweensOf(this.introLayer);
     var scene = this;
     this.tweens.add({
-      targets: this.introLayer, alpha: 0, delay: 1500, duration: 450,
+      targets: this.introLayer, alpha: 0, delay: 1600, duration: 450,
       onComplete: function () {
         scene.introLayer.setVisible(false);
         if (scene.introT > 0) scene.introT = Math.min(scene.introT, 0.001);
@@ -292,11 +296,11 @@ window.LDD = window.LDD || {};
     var panel = this.add.graphics();
     panel.fillStyle(COL.panel, 0.99);
     panel.fillRoundedRect(18, 34, W - 36, 592, 18);
-    panel.lineStyle(2, COL.cyan, 0.55);
+    panel.lineStyle(1.4, COL.cyan, 0.55);
     panel.strokeRoundedRect(18, 34, W - 36, 592, 18);
 
     var head = this.add.text(W / 2, 70, 'LEVEL CLEAR', {
-      fontFamily: FONT, fontSize: '32px', fontStyle: 'bold', color: '#bdfbff',
+      fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#bdfbff',
       shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 20, fill: true }
     }).setOrigin(0.5);
 
@@ -305,7 +309,7 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
 
     var reason = this.add.text(W / 2, 134, '', {
-      fontFamily: MONO, fontSize: '13px', fontStyle: 'bold', color: '#eafcff',
+      fontFamily: MONO, fontSize: '12px', fontStyle: 'bold', color: '#eafcff',
       align: 'center'
     }).setOrigin(0.5);
 
@@ -339,20 +343,20 @@ window.LDD = window.LDD || {};
     this.resStats = stats;
     this.resBest = best;
 
-    this.nextBtn = this.addButton(layer, 'NEXT LEVEL', W / 2, 468, 290, 52, function () {
+    this.nextBtn = this.addButton(layer, 'NEXT LEVEL', W / 2, 468, 290, 50, function () {
       if (self.levelNum < LDD.LEVELS.length) self.startLevel(self.levelNum + 1);
       else self.openLevels();
-    }, { size: 19 });
+    }, { size: 18 });
     this.nextBtn.group = 'result';
 
-    this.replayBtn = this.addButton(layer, 'REPLAY', W / 2, 528, 290, 44, function () {
+    this.replayBtn = this.addButton(layer, 'REPLAY', W / 2, 526, 290, 42, function () {
       self.startLevel(self.levelNum);
-    }, { size: 16, color: COL.magenta });
+    }, { size: 15, color: COL.magenta });
     this.replayBtn.group = 'result';
 
-    this.mapBtn = this.addButton(layer, 'MAP', W / 2, 582, 180, 38, function () {
+    this.mapBtn = this.addButton(layer, 'MAP', W / 2, 578, 180, 36, function () {
       self.openLevels();
-    }, { size: 14 });
+    }, { size: 13 });
     this.mapBtn.group = 'result';
 
     this.setGroup('result', false);
@@ -362,41 +366,37 @@ window.LDD = window.LDD || {};
     var d = this.levelDef;
     if (!d || !this.resultLayer) return;
 
-    this.resHead.setText(win ? (d.n === LDD.LEVELS.length ? 'CAMPAIGN COMPLETE' : 'LEVEL CLEAR') : 'LEVEL FAILED')
+    var last = d.n === LDD.LEVELS.length;
+    this.resHead
+      .setText(win ? (last ? 'CAMPAIGN COMPLETE' : 'LEVEL CLEAR') :
+        (reason === 'time' ? 'OUT OF TIME' : 'SHIP DOWN'))
       .setColor(win ? '#bdfbff' : LDD.hex(COL.laser));
     this.resSub.setText('LEVEL ' + d.n + ' \u00B7 ' + d.name);
 
+    var done = Math.min(this.kills, d.kills);
+    var leftText = LDD.campaignTimeText(Math.max(0, this.timeLeft));
+
     if (win) {
-      var left = Math.max(0, this.timeLeft);
-      this.resReason.setText('KILLS ' + Math.min(this.kills, d.kills) + '/' + d.kills +
-        '  \u00B7  TIME ' + LDD.campaignTimeText(left) + ' LEFT').setColor('#9dff6b');
+      this.resReason.setText(done + '/' + d.kills + ' KILLS  \u00B7  ' + leftText + ' LEFT')
+        .setColor('#9dff6b');
       this.resReward.setText('COINS +' + this.levelReward);
       this.resBonus.setText(this.levelFirst ? 'FIRST CLEAR BONUS +40' : '');
     } else {
-      this.resReason.setText(
-        (reason === 'time' ? 'OUT OF TIME' : 'SHIP DOWN') +
-        ' \u2014 ' + Math.min(this.kills, d.kills) + '/' + d.kills + ' KILLS'
-      ).setColor(LDD.hex(COL.laser));
+      this.resReason.setText(done + '/' + d.kills + ' KILLS  \u00B7  ' + leftText + ' LEFT')
+        .setColor('#ff8aa6');
       this.resReward.setText(this.coinsRun > 0 ? 'COINS +' + this.coinsRun : '');
-      this.resBonus.setText('');
+      this.resBonus.setText('TRY AGAIN \u2014 YOU KEEP YOUR COINS');
     }
 
-    this.resStats.setText(
-      'SCORE ' + LDD.fmt(this.score) + '\n' +
-      'TIME LEFT ' + LDD.campaignTimeText(Math.max(0, this.timeLeft))
-    );
+    this.resStats.setText('SCORE ' + LDD.fmt(this.score));
     var b = LDD.levelBest(d.n);
     this.resBest.setText(b ? 'BEST SCORE ' + LDD.fmt(b.s) : '');
 
     this.resStarG.clear();
     if (win) {
-      var st = this.levelStars;
       for (var s = 0; s < 3; s++) {
-        var cx = W / 2 + (s - 1) * 46;
-        star(this.resStarG, cx, 172, 15, s < st, COL.gold);
+        star(this.resStarG, W / 2 + (s - 1) * 46, 172, 15, s < this.levelStars, COL.gold);
       }
-    } else {
-      this.resStarG.clear();
     }
 
     this.resultLayer.setVisible(true).setAlpha(0);
@@ -435,5 +435,4 @@ window.LDD = window.LDD || {};
     if (this.levelsLayer) this.levelsLayer.y = this.uiOff;
     if (this.resultLayer) this.resultLayer.y = this.uiOff;
   };
-
 })(window.LDD);
