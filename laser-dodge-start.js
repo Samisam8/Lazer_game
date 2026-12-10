@@ -105,28 +105,11 @@ window.LDD = window.LDD || {};
     this.statCoins = mk(195, 'COINS', '#e0b44d');
     this.statStars = mk(303, 'STARS', '#9dff6b');
 
-    // settings pills
-    this.dragBtn = this.addButton(layer, 'DRAG: RELATIVE', 105, 520, 168, 24, function () {
-      var next = self.isRelative() ? 'on' : 'rel';
-      LDD.setDragMode(next);
-      self.dragMode = next;
-      self.paintSettings();
-      LDD.audio.ui();
-    }, { size: 9, color: COL.cyan });
-    this.dragBtn.group = 'menu';
-
-    this.shakeBtn = this.addButton(layer, 'SHAKE: ON', 285, 520, 168, 24, function () {
-      LDD.safeSet('laserdash.shake.v1', LDD.shakeOn() ? '0' : '1');
-      self.paintSettings();
-      LDD.audio.ui();
-    }, { size: 9, color: COL.violet });
-    this.shakeBtn.group = 'menu';
-
-    var hint = this.add.text(W / 2, 556, 'DRAG ANYWHERE TO FLY  ·  TAP OR HOLD TO FIRE', {
-      fontFamily: MONO, fontSize: '9px', color: '#7ea6bd'
+    var hint = this.add.text(W / 2, 580, 'DRAG ANYWHERE  ·  TAP TO FIRE', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#7ea6bd'
     }).setOrigin(0.5);
-    var hint2 = this.add.text(W / 2, 572, 'DASH BUTTON AT BOTTOM LEFT  ·  TAP ? FOR HELP', {
-      fontFamily: MONO, fontSize: '8.5px', color: '#5f8ba3'
+    var hint2 = this.add.text(W / 2, 594, 'DASH LEFT  ·  BOMB RIGHT  ·  TAP ? FOR HELP', {
+      fontFamily: MONO, fontSize: '8px', color: '#5f8ba3'
     }).setOrigin(0.5);
     layer.add([hint, hint2]);
 
@@ -195,8 +178,7 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.paintSettings = function () {
-    if (this.dragBtn) this.dragBtn.t.setText('DRAG: ' + (this.isRelative() ? 'RELATIVE' : 'ON SHIP'));
-    if (this.shakeBtn) this.shakeBtn.t.setText('SHAKE: ' + (LDD.shakeOn() ? 'ON' : 'OFF'));
+    if (this.menuDragBtn) this.menuDragBtn.t.setText('DRAG: ' + (this.isRelative() ? 'RELATIVE' : 'ON SHIP'));
   };
 
   /* ------------------------------------------------------------ help card -- */
@@ -211,45 +193,46 @@ window.LDD = window.LDD || {};
 
     var panel = this.add.graphics();
     panel.fillStyle(COL.panel, 0.99);
-    panel.fillRoundedRect(22, 118, W - 44, 400, 18);
+    panel.fillRoundedRect(22, 112, W - 44, 412, 18);
     panel.lineStyle(1.5, COL.cyan, 0.55);
-    panel.strokeRoundedRect(22, 118, W - 44, 400, 18);
+    panel.strokeRoundedRect(22, 112, W - 44, 412, 18);
 
-    var head = this.add.text(W / 2, 142, 'HOW TO PLAY', {
+    var head = this.add.text(W / 2, 134, 'HOW TO PLAY', {
       fontFamily: FONT, fontSize: '21px', fontStyle: 'bold', color: '#eafcff'
     }).setOrigin(0.5);
 
     var lines = [
       { k: 'DRAG ANYWHERE', v: 'The ship moves with your thumb, not under it.' },
-      { k: 'TAP OR HOLD', v: 'Tap to fire once. Hold to fire faster.' },
+      { k: 'AUTO-FIRE', v: 'On by default. Moving also shoots. Tap still fires.' },
       { k: 'DASH BUTTON', v: 'Bottom left. Short burst, no damage.' },
+      { k: 'BOMB BUTTON', v: 'Bottom right. Slows every foe. 12 kills refill it.' },
       { k: 'TAKE THE FIRES', v: 'Dodge beams. Fly into orbs to score.' },
       { k: 'PAUSE', v: 'Top right. Sound is the left icon.' }
     ];
 
     var items = [dim, panel, head];
     for (var i = 0; i < lines.length; i++) {
-      var y = 182 + i * 44;
+      var y = 170 + i * 39;
       var k = this.add.text(44, y, lines[i].k, {
-        fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: LDD.hex(COL.cyan)
+        fontFamily: MONO, fontSize: '9.5px', fontStyle: 'bold', color: LDD.hex(COL.cyan)
       });
-      var v = this.add.text(44, y + 14, lines[i].v, {
-        fontFamily: FONT, fontSize: '10px', color: '#9fc0d4'
+      var v = this.add.text(44, y + 13, lines[i].v, {
+        fontFamily: FONT, fontSize: '9.5px', color: '#9fc0d4'
       });
       items.push(k, v);
     }
 
-    var mode = this.add.text(44, 404, 'DRAG MODE', {
-      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: LDD.hex(COL.gold)
+    var mode = this.add.text(44, 408, 'DRAG MODE', {
+      fontFamily: MONO, fontSize: '9.5px', fontStyle: 'bold', color: LDD.hex(COL.gold)
     });
-    var modeV = this.add.text(44, 418, 'Tap DRAG on the menu to switch to the old on-ship feel.', {
-      fontFamily: FONT, fontSize: '9.5px', color: '#9fc0d4'
+    var modeV = this.add.text(44, 421, 'Tap DRAG on the menu to switch to the old on-ship feel.', {
+      fontFamily: FONT, fontSize: '9px', color: '#9fc0d4'
     });
     items.push(mode, modeV);
     layer.add(items);
 
     this.helpLayer = layer;
-    this.helpCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 486, 200, 40, function () {
+    this.helpCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 484, 200, 40, function () {
       self.hideHelp();
     }, { size: 14 });
     this.helpCloseBtn.group = 'help';
