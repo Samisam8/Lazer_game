@@ -140,6 +140,13 @@ window.LDD = window.LDD || {};
       tone(140, 0.18, 'square', 0.09, 60);
     },
 
+    /** Kill crunch that climbs in pitch with the combo multiplier. */
+    comboHit: function (combo) {
+      var p = 1 + Math.min(10, combo || 0) * 0.07;
+      burst(0.16, 0.16, 420 * p, 1.0, 'lowpass', 90 * p);
+      tone(150 * p, 0.14, 'square', 0.05, 62 * p);
+    },
+
     boom: function () {
       burst(0.38, 0.22, 520, 0.9, 'lowpass', 70);
       tone(90, 0.32, 'triangle', 0.1, 40);
