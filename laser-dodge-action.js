@@ -3,6 +3,7 @@
  *  The scoring layer: energy orbs (with a rare golden one), the combo
  *  multiplier, kill rewards, mission progress, wave escalation with a boss
  *  every fifth wave, close-call bonuses and the end-of-run payout.
+ *  Kills and boss hits also feed the feel layer (score text, shake, hit-stop).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -262,7 +263,7 @@ window.LDD = window.LDD || {};
 
     this.boom.explode(e.type === 'gunship' ? 20 : 11, e.x, e.y);
     this.ringPulse(e.x, e.y, e.type === 'gunship' ? COL.laser : COL.magenta, 10, 3, 320);
-    this.showPopup(e.x, e.y - 12, '+' + gain, COL.ice);
+    this.showScore(e.x, e.y - 12, gain);
     this.audio.boom();
     this.maybeDropPower(e.x, e.y, e.drop);
 
@@ -324,6 +325,8 @@ window.LDD = window.LDD || {};
         if (Math.abs(s.x - b.x) < 40 && Math.abs(s.y - b.y) < 42) {
           b.hp -= 1;
           b.flash = 0.1;
+          if (this.bossPhaseBreak) this.bossPhaseBreak();
+          if (b.hp > 0) LDD.shake(this, 70, 0.004);
           if (this.hitStop) this.hitStop(34);
           this.sparkBurst.explode(3, s.x, s.y);
           if (b.hp <= 0) this.killBoss();
