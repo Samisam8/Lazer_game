@@ -1,8 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — enemies, their shots and the boss
  *  Scout: one hit. Dodger: weaves, two hits. Gunship: three hits, shoots back.
- *  Every fifth wave a DREADNOUGHT arrives with a big HP bar, a fan of shots
- *  and extra laser sweeps. It drops coins and unlocks the NOVA skin.
+ *  Alien types are handed to laser-dodge-aliens.js. Every fifth wave a
+ *  DREADNOUGHT arrives with a big HP bar, a fan of shots and extra sweeps.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -27,6 +27,9 @@ window.LDD = window.LDD || {};
 
   /** Build one enemy of `type` at a lane or a given x. */
   GameScene.prototype.spawnEnemy = function (type, x) {
+    if (type === 'drone' || type === 'lasher' || type === 'brute') {
+      return this.spawnAlien(type, x);
+    }
     var cfg = TYPES[type] || TYPES.scout;
     var ex = typeof x === 'number' ? x : laneX(Math.floor(this.rand() * 4));
     var waveBoost = 1 + (this.wave - 1) * 0.05;
@@ -78,6 +81,7 @@ window.LDD = window.LDD || {};
 
     for (i = this.enemies.length - 1; i >= 0; i--) {
       e = this.enemies[i];
+      if (e.alien) continue;
       e.flash = Math.max(0, e.flash - dt);
       e.y += e.speed * dt;
 
@@ -103,6 +107,8 @@ window.LDD = window.LDD || {};
 
       if (e.y > this.H + 40) this.enemies.splice(i, 1);
     }
+
+    if (this.updateAliens) this.updateAliens(dt);
 
     if (this.boss) this.updateBoss(dt);
 
@@ -170,6 +176,7 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < this.enemies.length; i++) {
       var e = this.enemies[i];
+      if (e.alien) continue;
       var col = e.type === 'scout' ? COL.magenta :
         e.type === 'dodger' ? COL.orb : COL.laser;
       var flash = e.flash > 0;
@@ -235,16 +242,20 @@ window.LDD = window.LDD || {};
       }
     }
 
+    if (this.renderAliens) this.renderAliens(g);
+
     if (this.boss && this.boss.hp > 0) this.drawBoss(g, this.boss);
 
     for (var s = 0; s < this.foeShots.length; s++) {
       var b = this.foeShots[s];
-      g.fillStyle(COL.laser, 0.22);
-      g.fillCircle(b.x, b.y, 12);
-      g.fillStyle(COL.laserSoft, 1);
-      g.fillCircle(b.x, b.y, 5);
+      var bcol = b.col || COL.laser;
+      var br = b.r || 5;
+      g.fillStyle(bcol, 0.2);
+      g.fillCircle(b.x, b.y, br * 2.4);
+      g.fillStyle(bcol, 1);
+      g.fillCircle(b.x, b.y, br);
       g.fillStyle(0xffffff, 0.95);
-      g.fillCircle(b.x, b.y, 2);
+      g.fillCircle(b.x, b.y, br * 0.4);
     }
   };
 
