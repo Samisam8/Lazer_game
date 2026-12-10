@@ -3,7 +3,7 @@
  *  Capped shake, hit-stop on big kills, floating scores that grow with the
  *  combo, colour bursts per enemy type, bullet and golden-orb trails, a red
  *  vignette on damage and a short white blink on a dying enemy.
- *  Five shared emitters and one fixed text pool: no per-frame allocation.
+ *  Six shared emitters, one fixed text pool and a 300-particle cap.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -135,12 +135,23 @@ window.LDD = window.LDD || {};
 
   /* ----------------------------------------------------------------- kills -- */
 
+  /** Live particles in the shared bursts; keeps the total under about 300. */
+  GameScene.prototype.fxCount = function () {
+    var n = 0;
+    for (var k in this.fxBursts) {
+      if (Object.prototype.hasOwnProperty.call(this.fxBursts, k)) {
+        n += this.fxBursts[k].getAliveParticleCount();
+      }
+    }
+    return n;
+  };
+
   var baseKill = GameScene.prototype.onKill;
   GameScene.prototype.onKill = function (e) {
     if (e) {
       var col = FXCOL[e.type] || COL.magenta;
       var big = e.type === 'brute';
-      if (this.fxBursts && this.fxBursts[e.type]) {
+      if (this.fxBursts && this.fxBursts[e.type] && this.fxCount() < 280) {
         this.fxBursts[e.type].explode(big ? 26 : 12, e.x, e.y);
       }
       LDD.shake(this, big ? 150 : 90, big ? 0.007 : 0.003);
