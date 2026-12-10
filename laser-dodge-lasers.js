@@ -3,8 +3,8 @@
  *  Two fair laser hazards live on the highway:
  *    lane  : a vertical beam fills one lane for half a second
  *    sweep : a moving horizontal beam slides across part of the track
- *  Both show a dotted warning for about one second first. Loaded last, so it
- *  also holds the Phaser config and boot.
+ *  A third kind (free) carries its own segment and is used by alien lashers.
+ *  All show a dotted warning first. Loaded last, so it also holds the boot.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -52,6 +52,7 @@ window.LDD = window.LDD || {};
       fire: 0,
       fireMax: (o.fire || 520) / 1000,
       fired: false,
+      seg: o.seg || null,
       near: false
     };
     this.lasers.push(h);
@@ -61,6 +62,7 @@ window.LDD = window.LDD || {};
 
   /** The segment used for drawing and collisions. */
   GameScene.prototype.hazardSeg = function (h) {
+    if (h.seg) return h.seg;
     if (h.kind === 'lane') {
       return { x1: h.x, y1: PLAY_TOP - 6, x2: h.x, y2: this.H };
     }
@@ -249,10 +251,11 @@ window.LDD = window.LDD || {};
         } else {
           gw.lineStyle(2 + t * 1.4, COL.laser, 0.30 + 0.4 * t);
           dashedLine(gw, seg.x1, seg.y1, seg.x2, seg.y2, 13, 10);
-          // motion arrows at the leading edge
-          var ax = h.dir > 0 ? seg.x2 : seg.x1;
-          gw.fillStyle(COL.laser, 0.35 + 0.4 * blink);
-          gw.fillTriangle(ax, h.y, ax - h.dir * 12, h.y - 6, ax - h.dir * 12, h.y + 6);
+          if (h.kind === 'sweep') {
+            var ax = h.dir > 0 ? seg.x2 : seg.x1;
+            gw.fillStyle(COL.laser, 0.35 + 0.4 * blink);
+            gw.fillTriangle(ax, h.y, ax - h.dir * 12, h.y - 6, ax - h.dir * 12, h.y + 6);
+          }
         }
 
         gw.fillStyle(COL.laser, 0.5 + 0.4 * blink);
