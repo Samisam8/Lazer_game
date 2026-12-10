@@ -1,8 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — every input path
- *  Touch: drag to fly, hold FIRE, tap DASH, tap the pause icon. Keyboard:
- *  WASD / arrows, Space fire, Shift dash, M mute, Esc pause, Enter start.
- *  Also pauses the run when the tab loses focus.
+ *  Touch: drag anywhere to fly, tap to fire, hold FIRE, tap DASH, pause.
+ *  Keyboard: WASD / arrows, Space fire, Shift dash, M mute, Esc pause, Enter.
+ *  Losing focus pauses the run.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -63,9 +63,14 @@ window.LDD = window.LDD || {};
     this.input.on('pointerdown', function (p) {
       self.isTouch = self.isTouch || p.wasTouch === true;
       self.audio.unlock();
+      self.paintSettings();
 
       if (self.hitMute(p)) {
         self.toggleMute();
+        return;
+      }
+      if (self.mode === 'menu' && self.hitHelp(p)) {
+        self.showHelp();
         return;
       }
       if (self.hitPause(p) && (self.mode === 'play' || self.mode === 'pause')) {
@@ -91,10 +96,7 @@ window.LDD = window.LDD || {};
           self.tryShoot(0);
           return;
         }
-        self.movePointerId = p.id;
-        self.pointer.active = true;
-        self.pointer.x = p.x;
-        self.pointer.y = p.y;
+        self.dragDown(p);
         return;
       }
 
@@ -104,26 +106,25 @@ window.LDD = window.LDD || {};
       }
 
       if (self.mode === 'menu') {
-        if (self.skinsOpen) self.clickSkins(p);
-        else if (self.levelsOpen) self.clickLevel(p);
-        else self.clickButtons(p, self.uiOff);
+        if (self.helpOpen) {
+          self.clickButtons(p, self.uiOff);
+        } else if (self.skinsOpen) {
+          self.clickSkins(p);
+        } else if (self.levelsOpen) {
+          self.clickLevel(p);
+        } else {
+          self.clickButtons(p, self.uiOff);
+        }
       }
     });
 
     this.input.on('pointermove', function (p) {
       if (self.mode !== 'play') return;
-      if (p.isDown && p.id === self.movePointerId) {
-        self.pointer.x = p.x;
-        self.pointer.y = p.y;
-        self.pointer.active = true;
-      }
+      if (p.isDown) self.dragMove(p);
     });
 
     var release = function (p) {
-      if (p.id === self.movePointerId) {
-        self.movePointerId = -1;
-        self.pointer.active = false;
-      }
+      if (self.mode === 'play') self.dragUp(p);
       if (p.id === self.dashPointerId) self.dashPointerId = -1;
       if (p.id === self.firePointerId) {
         self.firePointerId = -1;
@@ -133,14 +134,12 @@ window.LDD = window.LDD || {};
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
     this.input.on('gameout', function () {
-      self.pointer.active = false;
-      self.movePointerId = -1;
+      self.cancelDrag();
       self.fireHeld = false;
     });
 
     this.game.events.on('blur', function () {
-      self.movePointerId = -1;
-      self.pointer.active = false;
+      self.cancelDrag();
       self.fireHeld = false;
       if (self.mode === 'play') self.pauseGame();
     });
@@ -180,7 +179,7 @@ window.LDD = window.LDD || {};
     this.mode = 'pause';
     this.fireHeld = false;
     this.paused = true;
-    this.pointer.active = false;
+    this.cancelDrag();
     if (this.pauseLayer) this.pauseLayer.setVisible(true);
     LDD.audio.pause();
   };
@@ -199,12 +198,14 @@ window.LDD = window.LDD || {};
     if (Phaser.Input.Keyboard.JustDown(this.keys.esc)) {
       if (this.mode === 'play') this.pauseGame();
       else if (this.mode === 'pause') this.resumeGame();
+      else if (this.helpOpen) this.hideHelp();
     }
 
     if (this.mode === 'play') {
       if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
-      if (!this.skinsOpen && !this.levelsOpen && Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
+      if (!this.skinsOpen && !this.levelsOpen && !this.helpOpen &&
+        Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
         this.startGame(this.mode === 'over' ? this.daily : false);
       }
     }
