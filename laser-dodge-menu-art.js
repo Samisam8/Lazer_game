@@ -249,19 +249,30 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- fonts --- */
 
+  function rerenderText(scene) {
+    if (!scene || !scene.children) return;
+    var list = scene.children.list;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].type === 'Text' && list[i].updateText) {
+        list[i].updateText();
+      }
+    }
+  }
+
   function refreshFonts(scene) {
-    if (!document.fonts || !document.fonts.ready) return;
+    if (!document.fonts) return;
+    var rerun = function () { rerenderText(scene); };
     try {
-      document.fonts.ready.then(function () {
-        if (!scene || !scene.children) return;
-        var list = scene.children.list;
-        for (var i = 0; i < list.length; i++) {
-          if (list[i] && list[i].type === 'Text' && list[i].updateText) {
-            list[i].updateText();
-          }
-        }
-      });
-    } catch (e) { /* fonts are optional */ }
+      if (document.fonts.load) {
+        Promise.all([
+          document.fonts.load('700 20px Orbitron'),
+          document.fonts.load('500 16px Rajdhani')
+        ]).then(rerun, rerun);
+      }
+      if (document.fonts.addEventListener) {
+        document.fonts.addEventListener('loadingdone', rerun);
+      }
+    } catch (e) { /* fonts are optional: the fallback stays */ }
   }
 
   /* --------------------------------------------------------------- layout --- */
