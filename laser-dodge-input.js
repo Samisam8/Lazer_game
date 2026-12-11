@@ -1,6 +1,6 @@
 /* ============================================================================
  *  LASER DODGE & DASH — every input path
- *  Touch: drag anywhere to fly, tap to fire, tap DASH, tap BOMB, pause.
+ *  Touch: drag anywhere to fly, tap to fire, hold FIRE, tap DASH, pause.
  *  Keyboard: WASD / arrows, Space fire, Shift dash, M mute, Esc pause, Enter.
  *  Losing focus pauses the run.
  * ========================================================================== */
@@ -27,6 +27,10 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.hitDash = function (p) {
     return near(p.x, p.y, 62, this.H - 60, 48);
+  };
+
+  GameScene.prototype.hitFire = function (p) {
+    return near(p.x, p.y, W - 62, this.H - 60, 48);
   };
 
   GameScene.prototype.bindInput = function () {
@@ -61,7 +65,7 @@ window.LDD = window.LDD || {};
       self.audio.unlock();
       self.paintSettings();
 
-      if (self.hitMute(p)) {
+      if (self.mode !== 'menu' && self.hitMute(p)) {
         self.toggleMute();
         return;
       }
@@ -102,11 +106,13 @@ window.LDD = window.LDD || {};
       if (self.mode === 'menu') {
         if (self.helpOpen) {
           self.clickButtons(p, self.uiOff);
+        } else if (self.settingsOpen) {
+          self.clickSettings(p);
         } else if (self.skinsOpen) {
           self.clickSkins(p);
         } else if (self.levelsOpen) {
           self.clickLevel(p);
-        } else {
+        } else if (!(self.clickHome && self.clickHome(p))) {
           self.clickButtons(p, self.uiOff);
         }
       }
