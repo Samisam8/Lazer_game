@@ -37,6 +37,9 @@ window.LDD = window.LDD || {};
     this.load.image('bgMenu', 'assets/bg-menu.jpg');
     this.load.image('bgMap', 'assets/bg-map.jpg');
     this.load.image('bgSpace', 'assets/bg-space.jpg');
+    for (var gi = 1; gi <= 10; gi++) {
+      this.load.image('bgGalaxy' + gi, 'assets/bg/galaxy' + gi + '.jpg');
+    }
   };
 
   /* --------------------------------------------------------------- scrim ---- */
@@ -64,6 +67,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.create = function () {
     baseCreate.call(this);
     this.buildSky();
+    this.buildGalaxyBg();
     this.buildHomeArt();
     refreshFonts(this);
   };
@@ -83,9 +87,17 @@ window.LDD = window.LDD || {};
   GameScene.prototype.layoutHomeArt = function () {
     var H = this.H;
     var off = this.uiOff;
+    if (this.galaxyBgA) {
+      var key = 'bgGalaxy' + (this.currentGalaxy || 1);
+      if (this.textures.exists(key)) {
+        var src = this.textures.get(key).getSourceImage();
+        var sc = Math.max(W / src.width, H / src.height);
+        this.galaxyBgA.setScale(sc).setPosition(W / 2, H / 2);
+      }
+    }
     if (this.menuBg) {
-      var sc = Math.max(W / 752, H / 1392);
-      this.menuBg.setScale(sc).setPosition(W / 2, 0);
+      var sc2 = Math.max(W / 752, H / 1392);
+      this.menuBg.setScale(sc2).setPosition(W / 2, 0);
       this.menuScrim.clear();
       scrim(this.menuScrim, H);
     }
@@ -117,6 +129,60 @@ window.LDD = window.LDD || {};
     this.sky = this.add.tileSprite(W / 2, this.H / 2, W, this.H, 'bgSpace')
       .setDepth(-1).setAlpha(0.5).setVisible(false);
     this.skyY = 0;
+  };
+
+  GameScene.prototype.buildGalaxyBg = function () {
+    this.galaxyBgA = null;
+    this.galaxyBgB = null;
+    this.currentGalaxy = 0;
+  };
+
+  function galaxyForLevel(level) {
+    if (!level || level < 1) return 1;
+    if (level <= 20) return 1;
+    var g = Math.floor((level - 21) / 10) + 2;
+    if (g < 2) g = 2;
+    if (g > 10) g = 10;
+    return g;
+  }
+
+  GameScene.prototype.showGalaxyBg = function (galaxy) {
+    if (!galaxy) galaxy = 1;
+    if (galaxy < 1) galaxy = 1;
+    if (galaxy > 10) galaxy = 10;
+    var key = 'bgGalaxy' + galaxy;
+    var hasTex = this.textures.exists(key);
+    // fallback to existing space background if file missing
+    if (!hasTex) {
+      if (this.galaxyBgA) this.galaxyBgA.setVisible(false);
+      if (this.galaxyBgB) this.galaxyBgB.setVisible(false);
+      this.currentGalaxy = galaxy;
+      if (this.sky) this.sky.setVisible(true);
+      return;
+    }
+    if (galaxy === this.currentGalaxy && this.galaxyBgA && this.galaxyBgA.visible) {
+      return;
+    }
+    var img = this.add.image(W / 2, this.H / 2, key).setDepth(-2).setAlpha(0);
+    var tex = this.textures.get(key);
+    var src = tex.getSourceImage();
+    var scale = Math.max(W / src.width, this.H / src.height);
+    img.setScale(scale);
+    var old = this.galaxyBgA;
+    this.galaxyBgA = img;
+    this.currentGalaxy = galaxy;
+    if (old) {
+      this.tweens.add({ targets: img, alpha: 1, duration: 800, ease: 'Sine.easeInOut' });
+      this.tweens.add({ targets: old, alpha: 0, duration: 800, ease: 'Sine.easeInOut', onComplete: function () { old.destroy(); } });
+    } else {
+      img.setAlpha(1);
+    }
+    if (this.sky) this.sky.setVisible(false);
+  };
+
+  GameScene.prototype.hideGalaxyBg = function () {
+    if (this.galaxyBgA) { this.galaxyBgA.setVisible(false); }
+    if (this.galaxyBgB) { this.galaxyBgB.setVisible(false); }
   };
 
   /* ------------------------------------------------------------ menu art ---- */
@@ -172,7 +238,7 @@ window.LDD = window.LDD || {};
         Math.cos(a + 0.12) * (R - 6), Math.sin(a + 0.12) * (R - 6));
     }
     // sweep wedge
-    var sw = t * 0.55;
+    var sw = t * 0.35;
     g.lineStyle(1, C.cyan, 0.16);
     g.lineBetween(0, 0, Math.cos(sw) * R, Math.sin(sw) * R);
     // ship bobs
@@ -292,6 +358,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     baseShow.call(this);
     this.showHomeArt(true);
+    this.hideGalaxyBg();
     this.paintHero();
   };
 
@@ -300,7 +367,11 @@ window.LDD = window.LDD || {};
     baseStart.call(this, daily, level);
     this.showHomeArt(false);
     if (this.paintTopIcons) this.paintTopIcons();
-    if (this.sky) this.sky.setVisible(true);
+    if (this.campaign && level) {
+      this.showGalaxyBg(galaxyForLevel(level));
+    } else {
+      if (this.sky) this.sky.setVisible(true);
+    }
   };
 
   var baseUpdate = GameScene.prototype.update;
