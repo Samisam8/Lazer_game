@@ -170,7 +170,7 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < 7; i++) {
       var day = i + 1;
       var x = SX + i * (CW + GAP);
-      var done = linked && day < upto;
+      var done = linked && (day < upto || (info.claimed && day === st.day));
       var today = !info.claimed && day === info.next;
       var bg = done ? 0x0c2a1c : today ? 0x2a2208 : 0x0a1420;
       var line = done ? COL.orb : today ? COL.gold : 0x1d4a5c;
