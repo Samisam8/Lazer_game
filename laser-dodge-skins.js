@@ -51,30 +51,31 @@ window.LDD = window.LDD || {};
     this.skinCards = [];
 
     var positions = [
-      { x: 104, y: 164 }, { x: 286, y: 164 },
-      { x: 104, y: 222 }, { x: 286, y: 222 },
-      { x: 104, y: 280 }, { x: 286, y: 280 },
-      { x: 104, y: 338 }, { x: 286, y: 338 }
+      { x: 104, y: 158 }, { x: 286, y: 158 },
+      { x: 104, y: 208 }, { x: 286, y: 208 },
+      { x: 104, y: 258 }, { x: 286, y: 258 },
+      { x: 104, y: 308 }, { x: 286, y: 308 }
     ];
+    this.skinPage = 0;
 
     for (var i = 0; i < LDD.SKINS.length; i++) {
       var sk = LDD.SKINS[i];
-      var pos = positions[i] || { x: W / 2, y: 374 };
+      var pos = positions[i % 8];
       var cw = 176;
-      var ch = 56;
+      var ch = 48;
       var x0 = pos.x - cw / 2;
       var y0 = pos.y - ch / 2;
 
       var g = this.add.graphics();
-      var name = this.add.text(x0 + 54, pos.y - 20, sk.name, {
+      var name = this.add.text(x0 + 54, pos.y - 15, sk.name, {
         fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0, 0.5);
 
-      var price = this.add.text(x0 + 54, pos.y + 0, '', {
+      var price = this.add.text(x0 + 54, pos.y + 1, '', {
         fontFamily: MONO, fontSize: '9px', color: '#7ea6bd'
       }).setOrigin(0, 0.5);
 
-      var state = this.add.text(x0 + 54, pos.y + 19, '', {
+      var state = this.add.text(x0 + 54, pos.y + 16, '', {
         fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#9fc0d4'
       }).setOrigin(0, 0.5);
 
@@ -89,12 +90,23 @@ window.LDD = window.LDD || {};
       layer.add([g, swatch, name, price, state]);
 
       this.skinCards.push({
-        id: sk.id, skin: sk, x0: x0, y0: y0, w: cw, h: ch,
-        g: g, name: name, price: price, state: state
+        id: sk.id, skin: sk, page: Math.floor(i / 8), x0: x0, y0: y0, w: cw, h: ch,
+        g: g, name: name, price: price, state: state, swatch: swatch
       });
     }
 
-    var upHead = this.add.text(36, 370, 'UPGRADES', {
+    // page arrows for the 17-ship hangar
+    this.skinPageG = this.add.graphics();
+    this.skinPageText = this.add.text(W / 2, 348, '1 / 3', {
+      fontFamily: MONO, fontSize: '9px', color: '#9fc0d4'
+    }).setOrigin(0.5);
+    layer.add([this.skinPageG, this.skinPageText]);
+    this.skinPageBtns = [
+      { x: 52, y: 336, w: 44, h: 24, dir: -1 },
+      { x: W - 96, y: 336, w: 44, h: 24, dir: 1 }
+    ];
+
+    var upHead = this.add.text(36, 368, 'UPGRADES', {
       fontFamily: MONO, fontSize: '10px', color: '#5f8ba3'
     });
     layer.add(upHead);
@@ -102,7 +114,7 @@ window.LDD = window.LDD || {};
     this.upRows = [];
     for (var u = 0; u < LDD.UPGRADES.length; u++) {
       var up = LDD.UPGRADES[u];
-      var ry = 388 + u * 40;
+      var ry = 386 + u * 40;
       var ug = this.add.graphics();
       var un = this.add.text(44, ry + 8, up.name, {
         fontFamily: MONO, fontSize: '12px', color: '#dff6ff', fontStyle: 'bold'
@@ -122,14 +134,14 @@ window.LDD = window.LDD || {};
       });
     }
 
-    this.shakeBtn = this.addButton(layer, 'SHAKE: ON', W / 2, 528, 176, 26, function () {
+    this.shakeBtn = this.addButton(layer, 'SHAKE: ON', W / 2, 524, 176, 26, function () {
       LDD.safeSet('laserdash.shake.v1', LDD.shakeOn() ? '0' : '1');
       self.shakeBtn.t.setText('SHAKE: ' + (LDD.shakeOn() ? 'ON' : 'OFF'));
       LDD.audio.ui();
     }, { size: 10 });
     this.shakeBtn.group = 'skins';
 
-    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 572, 160, 38, function () {
+    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 568, 160, 38, function () {
       self.closeSkins();
     }, { size: 14 });
     this.skinsBack.group = 'skins';
@@ -140,9 +152,18 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.paintSkins = function () {
     var i;
+    var pages = Math.max(1, Math.ceil(this.skinCards.length / 8));
+    this.skinPage = Math.max(0, Math.min(pages - 1, this.skinPage || 0));
     for (i = 0; i < this.skinCards.length; i++) {
       var c = this.skinCards[i];
       var sk = c.skin;
+      var shown = c.page === this.skinPage;
+      c.g.setVisible(shown);
+      c.name.setVisible(shown);
+      c.price.setVisible(shown);
+      c.state.setVisible(shown);
+      c.swatch.setVisible(shown);
+      if (!shown) continue;
       var isOwned = LDD.skinOwned(sk.id);
       var isOn = LDD.profile.equipped === sk.id;
 
@@ -194,6 +215,27 @@ window.LDD = window.LDD || {};
     }
 
     this.skinsCoinsText.setText('COINS  ' + LDD.profile.coins);
+    if (this.skinPageG) {
+      var pg = this.skinPageG;
+      pg.clear();
+      for (var b = 0; b < this.skinPageBtns.length; b++) {
+        var pb = this.skinPageBtns[b];
+        var on = b === 0 ? this.skinPage > 0 : this.skinPage < pages - 1;
+        pg.fillStyle(0x081a28, 0.9);
+        pg.fillRoundedRect(pb.x, pb.y, pb.w, pb.h, 7);
+        pg.lineStyle(1.2, on ? COL.cyan : 0x1d4a5c, on ? 0.9 : 0.6);
+        pg.strokeRoundedRect(pb.x, pb.y, pb.w, pb.h, 7);
+        pg.lineStyle(2, on ? COL.ice : 0x24566d, 1);
+        var mx = pb.x + pb.w / 2;
+        var my = pb.y + pb.h / 2;
+        pg.beginPath();
+        pg.moveTo(mx + 3 * pb.dir, my - 5);
+        pg.lineTo(mx - 3 * pb.dir, my);
+        pg.lineTo(mx + 3 * pb.dir, my + 5);
+        pg.strokePath();
+      }
+      this.skinPageText.setText((this.skinPage + 1) + ' / ' + pages);
+    }
     if (this.shakeBtn) {
       this.shakeBtn.t.setText('SHAKE: ' + (LDD.shakeOn() ? 'ON' : 'OFF'));
     }
@@ -230,8 +272,19 @@ window.LDD = window.LDD || {};
     var py = p.y - this.uiOff;
     var i;
 
+    for (i = 0; i < this.skinPageBtns.length; i++) {
+      var pb = this.skinPageBtns[i];
+      if (p.x >= pb.x && p.x <= pb.x + pb.w && py >= pb.y && py <= pb.y + pb.h) {
+        this.skinPage += pb.dir;
+        LDD.audio.ui();
+        this.paintSkins();
+        return;
+      }
+    }
+
     for (i = 0; i < this.skinCards.length; i++) {
       var c = this.skinCards[i];
+      if (c.page !== this.skinPage) continue;
       if (p.x >= c.x0 && p.x <= c.x0 + c.w && py >= c.y0 && py <= c.y0 + c.h) {
         this.pickSkin(c.id);
         return;
