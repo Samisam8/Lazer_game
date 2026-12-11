@@ -3,8 +3,8 @@
  *  Two fair laser hazards live on the highway:
  *    lane  : a vertical beam fills one lane for half a second
  *    sweep : a moving horizontal beam slides across part of the track
- *  A third kind (free) carries its own segment and is used by alien lashers.
- *  All show a dotted warning first. Loaded last, so it also holds the boot.
+ *  Both show a dotted warning for about one second first. Loaded last, so it
+ *  also holds the Phaser config and boot.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
