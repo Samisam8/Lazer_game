@@ -18,15 +18,15 @@ window.LDD = window.LDD || {};
   }
 
   GameScene.prototype.hitMute = function (p) {
-    return near(p.x, p.y, W - 62, 26, 22);
+    return near(p.x, p.y, W - 72, 28, 22);
   };
 
   GameScene.prototype.hitPause = function (p) {
-    return near(p.x, p.y, W - 26, 26, 24);
+    return near(p.x, p.y, W - 28, 28, 22);
   };
 
   GameScene.prototype.hitDash = function (p) {
-    return near(p.x, p.y, 62, this.H - 60, 48);
+    return near(p.x, p.y, 62, this.H - 70, 50);
   };
 
   GameScene.prototype.hitFire = function (p) {
@@ -203,17 +203,17 @@ window.LDD = window.LDD || {};
     if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) this.toggleMute();
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.esc)) {
-      if (this.mode === 'play') this.pauseGame();
-      else if (this.mode === 'pause') this.resumeGame();
-      else if (this.helpOpen) this.hideHelp();
+      if (this.mode === 'play') self.pauseGame();
+      else if (this.mode === 'pause') self.resumeGame();
+      else if (this.helpOpen) self.hideHelp();
     }
 
     if (this.mode === 'play') {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
+      if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) self.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
       if (!this.skinsOpen && !this.levelsOpen && !this.helpOpen &&
         Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
-        this.startGame(this.mode === 'over' ? this.daily : false);
+        self.startGame(this.mode === 'over' ? this.daily : false);
       }
     }
   };

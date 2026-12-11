@@ -3,12 +3,9 @@
  *  Turns a level record into a run: countdown, kill target, lives, laser
  *  patterns, enemy mix and boss. Endless and daily runs are not touched.
  * ========================================================================== */
-
 window.LDD = window.LDD || {};
-
 (function (LDD) {
   'use strict';
-
   var W = LDD.W;
   var ROAD = LDD.ROAD;
   var PLAY_TOP = LDD.PLAY_TOP;
@@ -17,52 +14,65 @@ window.LDD = window.LDD || {};
   var clamp = LDD.clamp;
   var laneX = LDD.laneX;
   var GameScene = LDD.GameScene;
-
   function timeText(t) {
     var s = Math.max(0, Math.ceil(t));
     return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
   }
-
   /* ------------------------------------------------------------------ HUD --- */
-
+  var DISPLAY = LDD.DISPLAY || 'Orbitron, Arial, sans-serif';
+  var UI = LDD.UI || 'Rajdhani, Arial, sans-serif';
   GameScene.prototype.buildCampaignHud = function () {
-    this.cTimeText = this.add.text(W / 2, 22, '0:45', {
-      fontFamily: MONO, fontSize: '22px', fontStyle: 'bold', color: '#eafcff'
+    var L = this.hudLayout || {};
+    var mx = L.missionBoxX || ((W - 252) / 2);
+    var my = L.missionBoxY || 62;
+    var mw = L.missionBoxW || 252;
+    var bossY = L.bossY || 148;
+    this.cTimeText = this.add.text(W / 2, 34, 'TIME: 0:45', {
+      fontFamily: DISPLAY, fontSize: '12px', fontStyle: 'bold', color: '#2ff3ff'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
-
-    this.cKillText = this.add.text(W / 2, 50, 'KILLS 0/10', {
-      fontFamily: MONO, fontSize: '12px', fontStyle: 'bold', color: '#dff6ff'
+    this.cKillText = this.add.text(W / 2, my + 40, 'KILLS 0/10', {
+      fontFamily: UI, fontSize: '11px', fontStyle: 'bold', color: '#dff6ff'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
-
+    this.cObjTitle = this.add.text(mx + 14, my + 6, 'MISSION OBJECTIVE', {
+      fontFamily: UI, fontSize: '9px', color: '#5f8ba3', fontStyle: 'bold'
+    }).setDepth(22).setVisible(false);
+    this.cObjLine = this.add.text(W / 2, my + 26, 'ELIMINATE DREADNOUGHT', {
+      fontFamily: UI, fontSize: '11px', color: '#ffb800', align: 'center', wordWrap: { width: mw - 24 }
+    }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
     this.cLifeText = this.add.text(W - 16, 84, 'LIVES 3/3', {
-      fontFamily: MONO, fontSize: '10px', color: '#9fc0d4'
+      fontFamily: UI, fontSize: '10px', color: '#9fc0d4'
     }).setOrigin(1, 0).setDepth(22).setVisible(false);
-
     this.gCamp = this.add.graphics().setDepth(21);
-    this.campItems = [this.cTimeText, this.cKillText, this.cLifeText];
+    this.campItems = [this.cTimeText, this.cKillText, this.cObjTitle, this.cObjLine, this.cLifeText];
   };
-
   GameScene.prototype.placeCampaignHud = function () {
     if (!this.cTimeText) return;
-    this.cTimeText.setPosition(W / 2, 22);
-    this.cKillText.setPosition(W / 2, 50);
+    var L = this.hudLayout || {};
+    var my = L.missionBoxY || 62;
+    var mw = L.missionBoxW || 252;
+    var mx = L.missionBoxX || ((W - 252) / 2);
+    this.cTimeText.setPosition(W / 2, 34);
+    this.cKillText.setPosition(W / 2, my + 40);
+    this.cObjTitle.setPosition(mx + 14, my + 6);
+    this.cObjLine.setPosition(W / 2, my + 26);
     this.cLifeText.setPosition(W - 16, 84);
   };
-
   GameScene.prototype.updateCampaignHud = function () {
     if (!this.cTimeText) return;
     if (this.mode !== 'play' && this.mode !== 'pause') return;
     var d = this.levelDef;
     if (!d) return;
-    this.cTimeText.setText(timeText(this.timeLeft));
-    this.cTimeText.setColor(this.timeLeft <= 10 && this.timeLeft > 0 ? '#ff8aa6' : '#eafcff');
+    this.cTimeText.setText('TIME: ' + timeText(this.timeLeft));
+    this.cTimeText.setColor(this.timeLeft <= 10 && this.timeLeft > 0 ? '#ff8aa6' : '#2ff3ff');
     var k = Math.min(this.kills, this.killTarget);
-    this.cKillText.setText('KILLS ' + k + '/' + this.killTarget);
+    this.cKillText.setText('KILLS ' + k + ' / ' + this.killTarget);
     this.cKillText.setColor(k >= this.killTarget ? '#9dff6b' : '#dff6ff');
+    if (this.cObjLine) {
+      this.cObjLine.setText(d.twist ? d.twist : 'CLEAR THE SECTOR');
+    }
     this.cLifeText.setText('LIVES ' + this.hitsLeft + '/' + d.lives);
     this.cLifeText.setColor(this.hitsLeft <= 1 ? '#ff8aa6' : '#9fc0d4');
   };
-
   var baseRenderHud = GameScene.prototype.renderHud;
   GameScene.prototype.renderHud = function () {
     baseRenderHud.call(this);
@@ -70,42 +80,19 @@ window.LDD = window.LDD || {};
     var g = this.gCamp;
     g.clear();
     if (!this.campaign || !this.hudOn || this.mode === 'over') return;
-
-    var barX = 16;
-    var barW = W - 32;
-
-    // countdown bar
-    var ty = 70;
-    var tr = clamp(this.timeLeft / this.timeMax, 0, 1);
-    g.fillStyle(0x0a1c28, 0.85);
-    g.fillRoundedRect(barX, ty, barW, 6, 3);
-    g.lineStyle(1, 0x24566d, 0.6);
-    g.strokeRoundedRect(barX, ty, barW, 6, 3);
-    var tc = tr > 0.5 ? COL.cyan : tr > 0.25 ? COL.gold : COL.laser;
-    g.fillStyle(tc, 0.95);
-    g.fillRoundedRect(barX, ty, Math.max(2, barW * tr), 6, 3);
-
-    // kill progress
-    var ky = 80;
-    var kr = clamp(this.kills / this.killTarget, 0, 1);
-    g.fillStyle(0x0a1c28, 0.8);
-    g.fillRoundedRect(barX, ky, barW, 3, 1.5);
-    g.fillStyle(kr >= 1 ? COL.orb : COL.magenta, 0.9);
-    g.fillRoundedRect(barX, ky, Math.max(2, barW * kr), 3, 1.5);
+    // extra kill progress bar drawn by base HUD; nothing more here
   };
-
   var baseHudText = GameScene.prototype.updateHudText;
   GameScene.prototype.updateHudText = function () {
     baseHudText.call(this);
     if (!this.campaign || !this.levelDef) return;
-    this.waveText.setFontSize(10);
-    this.waveText.setText('LEVEL ' + this.levelNum + ' \u00B7 ' + this.levelDef.name);
+    this.waveText.setFontSize(14);
+    this.waveText.setText('LEVEL ' + this.levelNum + ': ' + this.levelDef.name);
     this.coinsText.setVisible(false);
     this.missionText.setVisible(false);
     this.modeTag.setVisible(false);
     this.updateCampaignHud();
   };
-
   var baseHudVisible = GameScene.prototype.setHudVisible;
   GameScene.prototype.setHudVisible = function (visible) {
     baseHudVisible.call(this, visible);
@@ -116,20 +103,16 @@ window.LDD = window.LDD || {};
     }
     if (this.gCamp && !visible) this.gCamp.clear();
   };
-
   /* -------------------------------------------------------------- hazards --- */
-
   GameScene.prototype.spawnLevelLaser = function () {
     var d = this.levelDef;
     if (!d) return;
     var pat = d.patterns[Math.floor(this.lrand() * d.patterns.length)];
     var warn = d.warn;
     var self = this;
-
     function lane(i) {
       self.addHazard({ kind: 'lane', x: laneX(i), warn: warn, fire: 470 });
     }
-
     if (pat === 'sweep') {
       var fromLeft = this.lrand() < 0.5;
       var len = ROAD.w * 0.34;
@@ -160,9 +143,7 @@ window.LDD = window.LDD || {};
       lane(Math.floor(this.lrand() * 4));
     }
   };
-
   /* -------------------------------------------------------------- enemies --- */
-
   GameScene.prototype.spawnLevelEnemy = function () {
     var d = this.levelDef;
     if (!d) return null;
@@ -182,9 +163,7 @@ window.LDD = window.LDD || {};
     if (type === 'gunship') e.fireCd = d.fireCd * (0.7 + this.rand() * 0.4);
     return e;
   };
-
   /* ------------------------------------------------------------------ boss -- */
-
   GameScene.prototype.spawnCampaignBoss = function () {
     var d = this.levelDef;
     if (!d || !d.boss) return;
@@ -200,7 +179,6 @@ window.LDD = window.LDD || {};
     this.cameras.main.flash(200, 70, 10, 30);
     this.showPopup(W / 2, this.H * 0.34, d.final ? 'THE QUEEN INBOUND' : 'DREADNOUGHT INBOUND', COL.laser);
   };
-
   var baseBoss = GameScene.prototype.updateBoss;
   GameScene.prototype.updateBoss = function (dt) {
     if (!this.campaign) return baseBoss.call(this, dt);
@@ -209,16 +187,13 @@ window.LDD = window.LDD || {};
     var d = this.levelDef;
     b.t += dt;
     b.flash = Math.max(0, b.flash - dt);
-
     if (b.entering) {
       b.y += (170 - b.y) * Math.min(1, dt * 2.2);
       if (b.y > 162) b.entering = false;
       return;
     }
-
     var phase = b.hp < b.maxHp * 0.4 ? 1.35 : 1;
     b.x = W / 2 + Math.sin(b.t * (b.final ? 0.75 : 0.55) * phase) * (ROAD.w / 2 - 66);
-
     b.shotCd -= dt;
     if (b.shotCd <= 0) {
       b.shotCd = (d.bossShot || 1.5) / phase;
@@ -229,13 +204,11 @@ window.LDD = window.LDD || {};
         this.foeShoot(b.x, b.y + 26, Math.cos(ang) * 250, Math.sin(ang) * 250);
       }
     }
-
     b.sweepCd -= dt;
     if (b.sweepCd <= 0) {
       b.sweepCd = b.final ? 2.4 : 3.2;
       this.spawnLaserSweep();
     }
-
     if (d.bossAliens && this.spawnAlien) {
       b.alienCd -= dt;
       if (b.alienCd <= 0) {
@@ -245,7 +218,6 @@ window.LDD = window.LDD || {};
         this.audio.alienCharge();
       }
     }
-
     if (b.final) {
       b.ringCd -= dt;
       if (b.ringCd <= 0) {
@@ -258,14 +230,12 @@ window.LDD = window.LDD || {};
       }
     }
   };
-
   var baseKillBoss = GameScene.prototype.killBoss;
   GameScene.prototype.killBoss = function () {
     if (!this.campaign) return baseKillBoss.call(this);
     var b = this.boss;
     if (!b) return;
     var d = this.levelDef;
-
     this.score += 1200 + d.kills * 20;
     this.coinsRun += 10 + this.levelNum * 2;
     this.boom.explode(60, b.x, b.y);
@@ -275,30 +245,24 @@ window.LDD = window.LDD || {};
     LDD.shake(this, 380, 0.012);
     this.cameras.main.flash(240, 90, 20, 50);
     this.showPopup(W / 2, this.H * 0.45, 'DREADNOUGHT DOWN', COL.gold);
-
     this.kills += d.bossKills || 10;
     this.boss = null;
     this.bossCleared = true;
-
     if (d.final && LDD.unlockSkin('nova')) {
       this.showPopup(W / 2, this.H * 0.52, 'NOVA SHIP UNLOCKED', COL.violet);
     }
     if (this.kills >= this.killTarget && !this.levelDone) this.campaignWin();
   };
-
   var baseDrop = GameScene.prototype.maybeDropPower;
   GameScene.prototype.maybeDropPower = function (x, y, chance) {
     if (this.campaign && this.levelDef && this.levelDef.powers === false) return;
     return baseDrop.call(this, x, y, chance);
   };
-
   /* --------------------------------------------------------------- damage --- */
-
   var baseDamage = GameScene.prototype.damagePlayer;
   GameScene.prototype.damagePlayer = function (dmg, sx, sy) {
     if (!this.campaign || this.mode !== 'play') return baseDamage.call(this, dmg, sx, sy);
     if (this.invulnMs > 0) return;
-
     if (this.power.shield > 0) {
       this.invulnMs = 500;
       this.ringPulse(this.ship.x, this.ship.y, COL.cyan, 24, 2.6, 320);
@@ -306,7 +270,6 @@ window.LDD = window.LDD || {};
       this.audio.hit();
       return;
     }
-
     this.hitsLeft = Math.max(0, this.hitsLeft - 1);
     this.shield = this.shieldMax * (this.hitsLeft / this.levelDef.lives);
     this.invulnMs = LDD.INVULN * 1000;
@@ -316,24 +279,19 @@ window.LDD = window.LDD || {};
     this.ringPulse(this.ship.x, this.ship.y, COL.laser, 16, 3.4, 360);
     this.audio.hit();
     this.showPopup(this.ship.x, this.ship.y - 34, '-1 LIFE', COL.laser);
-
     if (this.hitsLeft <= 0) this.campaignFail('lives');
   };
-
   var baseDie = GameScene.prototype.die;
   GameScene.prototype.die = function () {
     if (!this.campaign) return baseDie.call(this);
     this.campaignFail('lives');
   };
-
   /* ------------------------------------------------------------ run update -- */
-
   GameScene.prototype.updateCampaign = function (dt) {
     if (!this.campaign || this.mode !== 'play' || this.levelDone) return;
     if (this.introT > 0) return;
     var d = this.levelDef;
     if (!d) return;
-
     this.timeLeft -= dt;
     var secs = Math.ceil(this.timeLeft);
     if (this.timeLeft <= 7 && secs > 0 && secs !== this.lastTick) {
@@ -345,12 +303,10 @@ window.LDD = window.LDD || {};
       this.campaignFail('time');
       return;
     }
-
     // boss arrives at the start of a boss level
     if (d.boss && !this.boss && !this.bossCleared && !this.bossQueued) {
       this.spawnCampaignBoss();
     }
-
     // seeker beams track the ship until they fire
     for (var i = 0; i < this.lasers.length; i++) {
       var h = this.lasers[i];
@@ -359,14 +315,12 @@ window.LDD = window.LDD || {};
         h.x = clamp(h.x, ROAD.x + 8, ROAD.right - 8);
       }
     }
-
     // hazards
     this.campLaserT -= dt;
     if (this.campLaserT <= 0) {
       this.campLaserT = d.interval * (0.85 + this.lrand() * 0.3);
       if (this.lasers.length < d.maxBeams) this.spawnLevelLaser();
     }
-
     // enemies
     this.campSpawnT -= dt;
     if (this.campSpawnT <= 0) {
@@ -375,12 +329,9 @@ window.LDD = window.LDD || {};
         this.spawnLevelEnemy();
       }
     }
-
     if (this.kills >= this.killTarget && !this.levelDone) this.campaignWin();
   };
-
   /* ------------------------------------------------------------ win / fail -- */
-
   GameScene.prototype.campaignWin = function () {
     if (this.levelDone || this.mode !== 'play') return;
     this.levelDone = true;
@@ -389,32 +340,26 @@ window.LDD = window.LDD || {};
     this.fireHeld = false;
     this.movePointerId = -1;
     this.firePointerId = -1;
-
     var d = this.levelDef;
     var margin = this.timeLeft / d.time;
     var lost = d.lives - this.hitsLeft;
     var st = lost === 0 && margin >= 0.25 ? 3 : lost <= 1 && margin >= 0.08 ? 2 : 1;
-
     var first = LDD.recordLevel(this.levelNum, st, this.score, this.timeLeft);
     var reward = 20 + this.levelNum * 4 + st * 10 + (first ? 40 : 0);
     var total = reward + this.coinsRun;
     if (total > 0) LDD.addCoins(total);
-
     this.levelStars = st;
     this.levelReward = total;
     this.levelFirst = first;
-
     this.audio.mission();
     this.audio.bigBoom();
     this.ringPulse(this.ship.x, this.ship.y, COL.gold, 26, 6, 620);
     this.boom.explode(26, this.ship.x, this.ship.y);
     this.cameras.main.flash(200, 70, 60, 20);
-
     this.setHudVisible(false);
     if (typeof this.showLevelResult === 'function') this.showLevelResult(true, '');
     this.drawTop();
   };
-
   GameScene.prototype.campaignFail = function (reason) {
     if (this.levelDone || this.mode === 'over') return;
     this.levelDone = true;
@@ -423,9 +368,7 @@ window.LDD = window.LDD || {};
     this.fireHeld = false;
     this.movePointerId = -1;
     this.firePointerId = -1;
-
     if (this.coinsRun > 0) LDD.addCoins(this.coinsRun);
-
     var px = this.ship.x;
     var py = this.ship.y;
     this.deathBurst.explode(70, px, py);
@@ -434,11 +377,9 @@ window.LDD = window.LDD || {};
     LDD.shake(this, 360, 0.016);
     this.cameras.main.flash(220, 90, 12, 40);
     this.audio.death();
-
     this.setHudVisible(false);
     if (typeof this.showLevelResult === 'function') this.showLevelResult(false, reason || 'lives');
     this.drawTop();
   };
-
   LDD.campaignTimeText = timeText;
 })(window.LDD);
