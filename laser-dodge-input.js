@@ -79,6 +79,11 @@ window.LDD = window.LDD || {};
         return;
       }
 
+      if (self.introCard || self.gateLayer) {
+        self.clickGate(p);
+        return;
+      }
+
       if (self.mode === 'pause') {
         self.resumeGame();
         return;

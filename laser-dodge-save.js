@@ -46,7 +46,17 @@ window.LDD = window.LDD || {};
     { id: 'nova', name: 'NOVA', price: 0, boss: true, body: COL.violet, core: 0xe7d7ff, trim: 0x2d1450 },
     { id: 'void', name: 'VOID', price: 0, prestige: 1, body: 0x2b2b3d, core: 0xb9b9ff, trim: 0x08080f },
     { id: 'rift', name: 'RIFT', price: 0, prestige: 3, body: 0x00c2a8, core: 0xc8fff2, trim: 0x053b34 },
-    { id: 'eclipse', name: 'ECLIPSE', price: 0, prestige: 6, body: 0xff5a1f, core: 0xffe0b8, trim: 0x3d1405 }
+    { id: 'eclipse', name: 'ECLIPSE', price: 0, prestige: 6, body: 0xff5a1f, core: 0xffe0b8, trim: 0x3d1405 },
+    // Galaxy Gate ships, one per galaxy 2..10. Price rises with the galaxy.
+    { id: 'comet', name: 'COMET', price: 250, hull: 20, body: 0x7dd3fc, core: 0xe8f8ff, trim: 0x0c3a52 },
+    { id: 'lance', name: 'LANCE', price: 450, fire: 0.10, body: 0x86efac, core: 0xf0fff4, trim: 0x0f3d22 },
+    { id: 'ghost', name: 'GHOST', price: 700, hull: 15, fire: 0.05, body: 0xc4b5fd, core: 0xf6f0ff, trim: 0x2b1a52 },
+    { id: 'aegis', name: 'AEGIS', price: 1000, hull: 30, body: 0xfca5a5, core: 0xfff0f0, trim: 0x4a1414 },
+    { id: 'vector', name: 'VECTOR', price: 1400, fire: 0.15, body: 0xfde68a, core: 0xfffbe6, trim: 0x4a3a06 },
+    { id: 'raven', name: 'RAVEN', price: 1900, hull: 25, fire: 0.08, body: 0x94a3b8, core: 0xe9eef5, trim: 0x1e293b },
+    { id: 'titan', name: 'TITAN', price: 2500, hull: 40, body: 0xfb923c, core: 0xfff2e6, trim: 0x4a1f06 },
+    { id: 'zenith', name: 'ZENITH', price: 3200, fire: 0.20, body: 0x67e8f9, core: 0xf0feff, trim: 0x0a3d4a },
+    { id: 'abyss', name: 'ABYSS', price: 4000, hull: 35, fire: 0.20, body: 0xa855f7, core: 0xf6e8ff, trim: 0x2e0a4a }
   ];
 
   var UPGRADES = [
@@ -185,12 +195,19 @@ window.LDD = window.LDD || {};
     return true;
   }
 
+  /** Real gameplay bonus of the equipped ship: { hull: +points, fire: 0..1 } */
+  function skinBonus() {
+    var sk = getSkin(profile.equipped);
+    return { hull: sk.hull || 0, fire: sk.fire || 0 };
+  }
+
   function shieldMax() {
-    return 100 + upgLevel('shield') * 20;
+    return 100 + upgLevel('shield') * 20 + skinBonus().hull;
   }
 
   function fireCooldown() {
-    return LDD.FIRE_CD * Math.pow(0.82, upgLevel('fire'));
+    return LDD.FIRE_CD * Math.pow(0.82, upgLevel('fire')) *
+      (1 - skinBonus().fire);
   }
 
   function magnetRadius() {
@@ -335,6 +352,7 @@ window.LDD = window.LDD || {};
   LDD.upgLevel = upgLevel;
   LDD.upgPrice = upgPrice;
   LDD.buyUpgrade = buyUpgrade;
+  LDD.skinBonus = skinBonus;
   LDD.shieldMax = shieldMax;
   LDD.fireCooldown = fireCooldown;
   LDD.magnetRadius = magnetRadius;
