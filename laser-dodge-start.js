@@ -182,7 +182,9 @@ window.LDD = window.LDD || {};
     }
 
     this.homeCardSub.setText('LEVEL ' + lv + '  \u00B7  ' + (def ? def.name : ''));
-    this.homeStarText.setText('STARS ' + stars + '/' + total + '   \u00B7   ' + cleared + '/' + LDD.LEVELS.length + ' CLEARED');
+    var gnum = LDD.levelGalaxy ? LDD.levelGalaxy(lv) : 1;
+    var gname = LDD.galaxyDef ? LDD.galaxyDef(gnum).name : '';
+    this.homeStarText.setText('GALAXY ' + gnum + ' ' + gname + '   \u00B7   STARS ' + stars + '/' + total);
 
     var bar = this.homeBar;
     bar.clear();
