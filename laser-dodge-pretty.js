@@ -48,9 +48,9 @@ window.LDD = window.LDD || {};
     if (!this.nebLayers) {
       this.nebLayers = [];
       var specs = [
-        { x: 0.22, y: 0.18, s: 6.2, c: COL.violet, a: 0.07, sp: 9 },
-        { x: 0.82, y: 0.52, s: 7.0, c: COL.magenta, a: 0.05, sp: 5 },
-        { x: 0.36, y: 0.82, s: 6.6, c: COL.cyan, a: 0.045, sp: 13 }
+        { x: 0.22, y: 0.18, s: 6.2, c: COL.violet, a: 0.07 },
+        { x: 0.82, y: 0.52, s: 7.0, c: COL.magenta, a: 0.05 },
+        { x: 0.36, y: 0.82, s: 6.6, c: COL.cyan, a: 0.045 }
       ];
       for (var i = 0; i < specs.length; i++) {
         var s = specs[i];
@@ -149,4 +149,88 @@ window.LDD = window.LDD || {};
     g.fillStyle(0x000000, 0.30);
     g.fillTriangle(0, 12, -3, 9, 3, 9);
     g.lineStyle(1, sk.body, 0.55);
-    g.lineBetween(-6.6, 12.5,!¬¹½É”°€À¸ÄØ€¨™±¥¬¤ì(€€€œ¹™¥±±¥É±”¡Ñ¡¥Ì¹Í¡¥À¹à€´€ÄÀ°ä°€ÄÀ€¨‰½½ÍÐ¤ì(€€€œ¹™¥±±¥É±”¡Ñ¡¥Ì¹Í¡¥À¹à€¬€ÄÀ°ä°€ÄÀ€¨‰½½ÍÐ¤ì(€€€œ¹™¥±±MÑå±”¡Í¬¹‰½‘ä°€À¸ÐÔ€¨™±¥¬¤ì(€€€œ¹™¥±±¥É±”¡Ñ¡¥Ì¹Í¡¥À¹à€´€ÄÀ°ä°€Ð¸Ø€¨‰½½ÍÐ¤ì(€€€œ¹™¥±±¥É±”¡Ñ¡¥Ì¹Í¡¥À¹à€¬€ÄÀ°ä°€Ð¸Ø€¨‰½½ÍÐ¤ì(€€€œ¹™¥±±MÑå±” Áá™™™™™˜°€À¸ÔÔ€¨™±¥¬¤ì(€€€œ¹™¥±±¥É±”¡Ñ¡¥Ì¹Í¡¥À¹à°ä€´€Ä°€È¸È¤ì(€ôì((€€¼¨€´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´™••‘‰…¬€´´€¨¼((€Ù…È‰…Í•…µ…”€ô…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹‘…µ…•A±…å•Èì(€…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹‘…µ…•A±…å•È€ô™Õ¹Ñ¥½¸€¡‘µœ°Íà°Íä¤ì(€€€Ù…È‰•™½É”€ôÑ¡¥Ì¹…µÁ…¥¸€üÑ¡¥Ì¹¡¥ÑÍ1•™Ð€èÑ¡¥Ì¹Í¡¥•±ì(€€€Ù…È¥¹Ø€ôÑ¡¥Ì¹¥¹ÙÕ±¹5Ìì(€€€‰…Í•…µ…”¹…±°¡Ñ¡¥Ì°‘µœ°Íà°Íä¤ì(€€€Ù…È…™Ñ•È€ôÑ¡¥Ì¹…µÁ…¥¸€üÑ¡¥Ì¹¡¥ÑÍ1•™Ð€èÑ¡¥Ì¹Í¡¥•±ì(€€€¥˜€¡…™Ñ•È€„ôô‰•™½É”€˜˜Ñ¡¥Ì¹¥¹ÙÕ±¹5Ì€„ôô¥¹Ø¤ì(€€€€€Ñ¡¥Ì¹…µ•É…Ì¹µ…¥¸¹™±…Í  ÄÄÀ°€ÄÈÀ°€ÄÐ°€ÌÐ¤ì(€€€€€Ñ¡¥Ì¹Í¡½­Ý…Ù”¡Ñ¡¥Ì¹Í¡¥À¹à°Ñ¡¥Ì¹Í¡¥À¹ä°=0¹±…Í•È°€ÔÈ¤ì(€€€ô(€ôì((€Ù…È‰…Í•=Éˆ€ô…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹½±±•Ñ=Éˆì(€…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹½±±•Ñ=Éˆ€ô™Õ¹Ñ¥½¸€¡½Éˆ¤ì(€€€‰…Í•=Éˆ¹…±°¡Ñ¡¥Ì°½Éˆ¤ì(€€€¥˜€¡Ñ¡¥Ì¹Á½Ý•È¹µ…¹•Ð€ø€À¤ì(€€€€€Ñ¡¥Ì¹É¥¹AÕ±Í”¡Ñ¡¥Ì¹Í¡¥À¹à°Ñ¡¥Ì¹Í¡¥À¹ä°=0¹½±°€ÈØ°€È¸à°€ÌÈÀ¤ì(€€€ô(€ôì((€Ù…È‰…Í•]…Ù•Ì€ô…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹ÕÁ‘…Ñ•]…Ù•Ìì(€…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹ÕÁ‘…Ñ•]…Ù•Ì€ô™Õ¹Ñ¥½¸€¡‘Ð¤ì(€€€Ù…È‰•™½É”€ôÑ¡¥Ì¹Ý…Ù”ì(€€€‰…Í•]…Ù•Ì¹…±°¡Ñ¡¥Ì°‘Ð¤ì(€€€¥˜€¡Ñ¡¥Ì¹Ý…Ù”€ø‰•™½É”€˜˜€…Ñ¡¥Ì¹‰½ÍÌ¤ì(€€€€€Ñ¡¥Ì¹Í½É”€¬ô€ÄÈÀì(€€€€€Ñ¡¥Ì¹É¥¹AÕ±Í”¡Ñ¡¥Ì¹Í¡¥À¹à°Ñ¡¥Ì¹Í¡¥À¹ä°=0¹¥”°€ÄØ°€Ô°€ÐÐÀ¤ì(€€€€€Ñ¡¥Ì¹Í¡½­Ý…Ù”¡Ñ¡¥Ì¹Í¡¥À¹à°Ñ¡¥Ì¹Í¡¥À¹ä°=0¹å…¸°€ÔØ¤ì(€€€€€Ñ¡¥Ì¹Í¡½ÝA½ÁÕÀ¡Ñ¡¥Ì¹Í¡¥À¹à°Ñ¡¥Ì¹Í¡¥À¹ä€´€ÐØ°€]Y1H€€¬ÄÈÀœ°=0¹½±¤ì(€€€ô(€ôì((€Ù…È‰…Í•I•¹‘•É!Õ€ô…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹É•¹‘•É!Õì(€…µ•M•¹”¹ÁÉ½Ñ½ÑåÁ”¹É•¹‘•É!Õ€ô™Õ¹Ñ¥½¸€ ¤ì(€€€‰…Í•I•¹‘•É!Õ¹…±°¡Ñ¡¥Ì¤ì(€€€Ù…Èœ€ôÑ¡¥Ì¹A…¹•°ì(€€€¥˜€ …œ¤É•ÑÕÉ¸ì(€€€œ¹±•…È ¤ì(€€€¥˜€ …Ñ¡¥Ì¹¡Õ‘=¸ñðÑ¡¥Ì¹µ½‘”€ôôô€½Ù•ÈœñðÑ¡¥Ì¹µ½‘”€ôôô€µ•¹Ôœ¤É•ÑÕÉ¸ì((€€€€¼¼Í±¥´™É…µ•Ì¥Ù”Ñ¡”!U„±•…È¡¥•É…É¡ä(€€€œ¹™¥±±MÑå±” ÁàÀÈÀÌÁ„°€À¸Ô¤ì(€€€œ¹™¥±±I½Õ¹‘•‘I•Ð ä°€Ô°€ÄÌà°€ØÈ°€ä¤ì(€€€œ¹±¥¹•MÑå±” Ä°=0¹å…¸°€À¸ÈÈ¤ì(€€€œ¹ÍÑÉ½­•I½Õ¹‘•‘I•Ð ä°€Ô°€ÄÌà°€ØÈ°€ä¤ì(€€€œ¹™¥±±MÑå±”¡=0¹å…¸°€À¸Ü¤ì(€€€œ¹™¥±±I•Ð ä°€Ô°€È°€ØÈ¤ì((€€€œ¹±¥¹•MÑå±” Ä°=0¹å…¸°€À¸Äà¤ì(€€€œ¹ÍÑÉ½­•I½Õ¹‘•‘I•Ð¡\€´€ÄÈÐ°€Ô°€ÄÄÔ°€ÌÀ°€ä¤ì(€€€œ¹™¥±±MÑå±” ÁàÀÈÀÌÁ„°€À¸ÐÔ¤ì(€€€œ¹™¥±±I½Õ¹‘•‘I•Ð¡\€´€ÄÈÐ°€Ô°€ÄÄÔ°€ÌÀ°€ä¤ì(€€€œ¹±¥¹•MÑå±” Ä°=0¹½±°€À¸ÌÔ¤ì(€€€œ¹±¥¹•	•ÑÝ••¸¡\€´€ÄÄØ°€Ô°\€´€ÈÈ°€Ô¤ì(€ôì)ô¤¡Ý¥¹‘½Ü¹1¤ì(
+    g.lineBetween(-6.6, 12.5, -2.6, 12.5);
+    g.lineBetween(2.6, 12.5, 6.6, 12.5);
+  };
+
+  var baseRenderShip = GameScene.prototype.renderShip;
+  GameScene.prototype.renderShip = function () {
+    baseRenderShip.call(this);
+    var g = this.gEngine;
+    if (!g) return;
+    g.clear();
+    if (!this.ship.visible || this.mode === 'over') return;
+
+    var sk = this.skin || LDD.equippedSkin();
+    var flick = 0.65 + 0.35 * Math.abs(Math.sin(this.now / 90));
+    var boost = this.dashT > 0 ? 1.7 : 1;
+    var y = this.ship.y + 18;
+
+    g.fillStyle(sk.core, 0.16 * flick);
+    g.fillCircle(this.ship.x - 10, y, 10 * boost);
+    g.fillCircle(this.ship.x + 10, y, 10 * boost);
+    g.fillStyle(sk.body, 0.45 * flick);
+    g.fillCircle(this.ship.x - 10, y, 4.6 * boost);
+    g.fillCircle(this.ship.x + 10, y, 4.6 * boost);
+    g.fillStyle(0xffffff, 0.55 * flick);
+    g.fillCircle(this.ship.x, y - 1, 2.2);
+  };
+
+  /* ------------------------------------------------------------- feedback -- */
+
+  var baseDamage = GameScene.prototype.damagePlayer;
+  GameScene.prototype.damagePlayer = function (dmg, sx, sy) {
+    var before = this.campaign ? this.hitsLeft : this.shield;
+    var inv = this.invulnMs;
+    baseDamage.call(this, dmg, sx, sy);
+    var after = this.campaign ? this.hitsLeft : this.shield;
+    if (after !== before && this.invulnMs !== inv) {
+      this.cameras.main.flash(110, 120, 14, 34);
+      this.shockwave(this.ship.x, this.ship.y, COL.laser, 52);
+    }
+  };
+
+  var baseOrb = GameScene.prototype.collectOrb;
+  GameScene.prototype.collectOrb = function (orb) {
+    baseOrb.call(this, orb);
+    if (this.power.magnet > 0) {
+      this.ringPulse(this.ship.x, this.ship.y, COL.gold, 26, 2.8, 320);
+    }
+  };
+
+  var baseWaves = GameScene.prototype.updateWaves;
+  GameScene.prototype.updateWaves = function (dt) {
+    var before = this.wave;
+    baseWaves.call(this, dt);
+    if (this.wave > before && !this.boss) {
+      this.score += 120;
+      this.ringPulse(this.ship.x, this.ship.y, COL.ice, 16, 5, 440);
+      this.shockwave(this.ship.x, this.ship.y, COL.cyan, 56);
+      this.showPopup(this.ship.x, this.ship.y - 46, 'WAVE CLEAR  +120', COL.gold);
+    }
+  };
+
+  var baseRenderHud = GameScene.prototype.renderHud;
+  GameScene.prototype.renderHud = function () {
+    baseRenderHud.call(this);
+    var g = this.gPanel;
+    if (!g) return;
+    g.clear();
+    if (!this.hudOn || this.mode === 'over' || this.mode === 'menu') return;
+
+    // slim frames give the HUD a clear hierarchy
+    g.fillStyle(0x02030a, 0.5);
+    g.fillRoundedRect(9, 5, 138, 62, 9);
+    g.lineStyle(1, COL.cyan, 0.22);
+    g.strokeRoundedRect(9, 5, 138, 62, 9);
+    g.fillStyle(COL.cyan, 0.7);
+    g.fillRect(9, 5, 2, 62);
+
+    g.lineStyle(1, COL.cyan, 0.18);
+    g.strokeRoundedRect(W - 124, 5, 115, 30, 9);
+    g.fillStyle(0x02030a, 0.45);
+    g.fillRoundedRect(W - 124, 5, 115, 30, 9);
+    g.lineStyle(1, COL.gold, 0.35);
+    g.lineBetween(W - 116, 5, W - 22, 5);
+  };
+})(window.LDD);

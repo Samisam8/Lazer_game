@@ -36,18 +36,12 @@ window.LDD = window.LDD || {};
     var y = this.ship.y - 22;
     var spd = LDD.BULLET_SPD;
 
-    var mkShot = function (x, y, vx, vy) {
-      var s = self.shotPool.length ? self.shotPool.pop() : {};
-      s.x = x; s.y = y; s.vx = vx; s.vy = vy;
-      self.shots.push(s);
-    };
-    var self = this;
     if (this.power.triple > 0) {
-      mkShot(this.ship.x - 10, y, -110, -spd);
-      mkShot(this.ship.x, y - 6, 0, -spd * 1.05);
-      mkShot(this.ship.x + 10, y, 110, -spd);
+      this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd });
+      this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05 });
+      this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd });
     } else {
-      mkShot(this.ship.x, y, 0, -spd);
+      this.shots.push({ x: this.ship.x, y: y, vx: 0, vy: -spd });
     }
 
     this.sparkBurst.explode(2, this.ship.x, y);
@@ -59,7 +53,7 @@ window.LDD = window.LDD || {};
       var s = this.shots[i];
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      if (s.y < -20) { this.shotPool.push(s); this.shots.splice(i, 1); }
+      if (s.y < -20) this.shots.splice(i, 1);
     }
   };
 

@@ -3,6 +3,7 @@
  *  The scoring layer: energy orbs (with a rare golden one), the combo
  *  multiplier, kill rewards, mission progress, wave escalation with a boss
  *  every fifth wave, close-call bonuses and the end-of-run payout.
+ *  Kills and boss hits also feed the feel layer (score text, shake, hit-stop).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -146,7 +147,254 @@ window.LDD = window.LDD || {};
     this.laserTimer -= dt;
     if (this.laserTimer <= 0) {
       this.laserTimer = this.spawnInterval * this.randBetween(0.9, 1.3);
-     -eŠw¬×N;ñÈZ®Ç.µ8^¶Š%jZÞiÜ«jtè­æ¶¦­æ¶Š%¢ëiºØdóòCšð§Ò‰é]²×hºÚ~Ç­ëŽ|lnMs > 0) return;
+      if (this.lasers.length < this.maxLasers) this.spawnLaserPattern();
+    }
+
+    // ---- orbs ------------------------------------------------------------
+    this.orbTimer -= dt;
+    if (this.orbTimer <= 0) {
+      if (this.orbs.length < 4) {
+        this.spawnOrb();
+        this.orbTimer = this.randBetween(0.9, 1.6);
+      } else {
+        this.orbTimer = 0.5;
+      }
+    }
+  };
+
+  GameScene.prototype.pickEnemyType = function () {
+    if (this.wave <= 1 || this.runTime < 25) return 'scout';
+    var r = this.rand();
+    if (this.wave >= 4) {
+      if (this.wave >= 6 && r < 0.14) return 'brute';
+      if (r < 0.32) return 'lasher';
+      if (r < 0.52) return 'drone';
+    }
+    if (this.wave < 3) return r < 0.68 ? 'scout' : 'dodger';
+    if (r < 0.45) return 'scout';
+    if (r < 0.78) return 'dodger';
+    return 'gunship';
+  };
+
+  /* ------------------------------------------------------------ MISSIONS --- */
+
+  GameScene.prototype.addMissionProgress = function (kind, amount) {
+    var m = this.mission;
+    if (!m || m.prog >= m.target || m.type !== kind) return;
+    m.prog = Math.min(m.target, m.prog + amount);
+    this.updateMissionText();
+  };
+
+  GameScene.prototype.updateMissions = function () {
+    var m = this.mission;
+    if (!m) return;
+    if (m.type === 'score') m.prog = Math.min(m.target, this.score);
+    if (m.type === 'wave') m.prog = Math.min(m.target, this.wave);
+    if (m.prog >= m.target) this.completeMission();
+    else this.updateMissionText();
+  };
+
+  GameScene.prototype.completeMission = function () {
+    var m = this.mission;
+    if (!m || m.prog < m.target) return;
+
+    this.missionDone++;
+    this.score += 250;
+    LDD.addCoins(m.coins);
+    this.audio.mission();
+    this.borderFlash = 1;
+    this.ringPulse(this.ship.x, this.ship.y, COL.gold, 22, 5, 520);
+    this.showPopup(W / 2, this.H * 0.42, 'MISSION DONE  +250  +' + m.coins + 'c', COL.gold);
+    this.cameras.main.flash(150, 70, 60, 10);
+
+    if (this.missionDone < LDD.MISSION_MAX) {
+      this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, m.type);
+      this.lastMission = this.mission.type;
+      this.updateMissionText();
+    } else {
+      this.mission = null;
+      this.missionText.setText('ALL MISSIONS DONE  +' + m.coins + ' COINS');
+      this.missionText.setColor('#9dff6b');
+    }
+  };
+
+  /* ---------------------------------------------------------------- WAVES --- */
+
+  GameScene.prototype.updateWaves = function (dt) {
+    if (this.campaign || this.boss) return;
+
+    this.waveTimer -= dt;
+    if (this.waveTimer > 0) return;
+
+    this.waveTimer = LDD.WAVE_TIME;
+    this.wave++;
+    if (this.wave % 5 === 0) {
+      this.spawnBoss();
+    } else {
+      this.showWaveBanner(this.wave, false);
+      this.audio.wave();
+      this.borderFlash = 1;
+      this.cameras.main.flash(140, 24, 50, 80);
+    }
+  };
+
+  /* ----------------------------------------------------------- COLLISIONS --- */
+
+  GameScene.prototype.hitEnemy = function (e, dmg) {
+    e.hp -= dmg;
+    e.flash = 0.12;
+    this.sparkBurst.explode(3, e.x, e.y);
+    if (e.hp <= 0) this.onKill(e);
+  };
+
+  GameScene.prototype.onKill = function (e) {
+    var i = this.enemies.indexOf(e);
+    if (i >= 0) this.enemies.splice(i, 1);
+
+    var gain = Math.round(e.points * this.multiplier);
+    this.score += gain;
+    this.kills++;
+    this.addCombo();
+    this.addMissionProgress('kills', 1);
+
+    var coins = Math.floor(e.coin);
+    if (this.rand() < e.coin - coins) coins++;
+    this.coinsRun += coins;
+
+    this.boom.explode(e.type === 'gunship' ? 20 : 11, e.x, e.y);
+    this.ringPulse(e.x, e.y, e.type === 'gunship' ? COL.laser : COL.magenta, 10, 3, 320);
+    this.showScore(e.x, e.y - 12, gain);
+    this.audio.boom();
+    this.maybeDropPower(e.x, e.y, e.drop);
+
+    if (this.kills > 0 && this.kills % 10 === 0) {
+      this.showPopup(W / 2, this.H * 0.55, '\u00D7' + this.multiplier + '  STREAK', COL.gold);
+      LDD.shake(this, 130, 0.004);
+      this.audio.fever();
+    }
+  };
+
+  GameScene.prototype.killBoss = function () {
+    var b = this.boss;
+    if (!b) return;
+
+    var gain = Math.round(1500 * this.multiplier);
+    this.score += gain;
+    var coins = 25 + this.wave * 3;
+    this.coinsRun += coins;
+
+    this.boom.explode(60, b.x, b.y);
+    this.ringPulse(b.x, b.y, COL.ice, 12, 9, 620);
+    this.ringPulse(b.x, b.y, COL.gold, 8, 13, 760);
+    this.audio.bigBoom();
+    LDD.shake(this, 380, 0.012);
+    this.cameras.main.flash(240, 90, 20, 50);
+    this.showPopup(W / 2, this.H * 0.45, 'DREADNOUGHT DOWN  +' + gain, COL.gold);
+
+    this.maybeDropPower(b.x - 30, b.y, 1);
+    this.maybeDropPower(b.x + 30, b.y, 1);
+    this.boss = null;
+
+    if (LDD.unlockSkin('nova')) {
+      this.showPopup(W / 2, this.H * 0.5, 'NOVA SHIP UNLOCKED', COL.violet);
+    }
+    this.pausedSpawn = 1.2;
+  };
+
+  GameScene.prototype.checkHits = function () {
+    var i, j;
+    var px = this.ship.x;
+    var py = this.ship.y;
+
+    // ---- player shots vs enemies and boss --------------------------------
+    for (i = this.shots.length - 1; i >= 0; i--) {
+      var s = this.shots[i];
+      var hit = false;
+
+      for (j = this.enemies.length - 1; j >= 0; j--) {
+        var e = this.enemies[j];
+        if (Math.hypot(s.x - e.x, s.y - e.y) < e.r + 6) {
+          this.hitEnemy(e, 1);
+          hit = true;
+          break;
+        }
+      }
+
+      if (!hit && this.boss && this.boss.hp > 0) {
+        var b = this.boss;
+        if (Math.abs(s.x - b.x) < 40 && Math.abs(s.y - b.y) < 42) {
+          b.hp -= 1;
+          b.flash = 0.1;
+          if (this.bossPhaseBreak) this.bossPhaseBreak();
+          if (b.hp > 0) LDD.shake(this, 70, 0.004);
+          if (this.hitStop) this.hitStop(34);
+          this.sparkBurst.explode(3, s.x, s.y);
+          if (b.hp <= 0) this.killBoss();
+          hit = true;
+        }
+      }
+
+      if (hit) this.shots.splice(i, 1);
+    }
+
+    // ---- enemy body vs ship ----------------------------------------------
+    for (j = this.enemies.length - 1; j >= 0; j--) {
+      var en = this.enemies[j];
+      if (Math.hypot(px - en.x, py - en.y) < en.r + HIT_R) {
+        this.hitEnemy(en, 99);
+        this.damagePlayer(LDD.HIT_DMG, en.x, en.y);
+        break;
+      }
+    }
+
+    // ---- enemy shots ------------------------------------------------------
+    for (i = this.foeShots.length - 1; i >= 0; i--) {
+      var f = this.foeShots[i];
+      if (Math.hypot(px - f.x, py - f.y) < f.r + HIT_R + 2) {
+        this.foeShots.splice(i, 1);
+        this.damagePlayer(LDD.HIT_DMG, f.x, f.y);
+        break;
+      }
+    }
+
+    if (this.invulnMs > 0) return;
+
+    // ---- live lasers ------------------------------------------------------
+    for (i = 0; i < this.lasers.length; i++) {
+      var h = this.lasers[i];
+      if (!h.fired || h.fire <= 0) continue;
+
+      var seg = this.hazardSeg(h);
+      var d = distToSegment(px, py, seg.x1, seg.y1, seg.x2, seg.y2);
+      var hitDist = HIT_R + BEAM_HALF;
+
+      if (d < hitDist) {
+        this.damagePlayer(LDD.HIT_DMG, px, py);
+        return;
+      }
+      if (d < hitDist + LDD.NEAR_MARGIN && !h.near && this.nearCd <= 0) {
+        h.near = true;
+        this.nearMiss();
+      }
+    }
+  };
+
+  GameScene.prototype.nearMiss = function () {
+    this.nearCd = LDD.NEAR_CD;
+    var pts = LDD.NEAR_POINTS * this.multiplier;
+    this.score += pts;
+    this.coinsRun += 1;
+
+    this.showPopup(this.ship.x, this.ship.y - 30, 'CLOSE! +' + pts, COL.ice);
+    this.ringPulse(this.ship.x, this.ship.y, COL.ice, 12, 2.2, 300);
+    this.sparkBurst.explode(5, this.ship.x, this.ship.y);
+    this.borderFlash = Math.max(this.borderFlash, 0.45);
+    this.audio.close();
+    this.addMissionProgress('near', 1);
+  };
+
+  GameScene.prototype.damagePlayer = function (dmg, sx, sy) {
+    if (this.mode !== 'play' || this.invulnMs > 0) return;
 
     if (this.power.shield > 0) {
       this.invulnMs = 500;

@@ -72,9 +72,6 @@ window.LDD = window.LDD || {};
     this.isTouch = !!(this.sys.game.device.input.touch);
     this.borderFlash = 0;
     this.popIndex = 0;
-    this.enemyPool = [];
-    this.shotPool = [];
-    this.foeShotPool = [];
 
     this.runTime = 0;
     this.wave = 1;

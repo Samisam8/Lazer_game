@@ -37,24 +37,6 @@
     <div id="noscript">This game needs JavaScript enabled.</div>
   </noscript>
 
-  <!-- Official Poki SDK. Async and guarded: a block or a missing file is silent. -->
-  <script
-    async
-    src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"
-    onerror="window.__pokiBlocked = true;"
-  ></script>
-  <!-- Keep the render buffer at most 2x, whatever the phone reports. -->
-  <script>
-    (function () {
-      try {
-        var raw = window.devicePixelRatio || 1;
-        if (raw > 2) {
-          var cap = 2;
-          Object.defineProperty(window, 'devicePixelRatio', { get: function () { return cap; } });
-        }
-      } catch (e) { /* older browsers keep their value */ }
-    })();
-  </script>
   <script
     src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"
     onerror="document.getElementById('fallback').hidden = false;"
@@ -96,13 +78,9 @@
   <script src="laser-dodge-missions.js"></script>
   <script src="laser-dodge-achievements.js"></script>
   <script src="laser-dodge-board.js"></script>
+  <script src="laser-dodge-poki-stub.js"></script>
   <script src="laser-dodge-galaxy-map.js"></script>
   <script src="laser-dodge-gate.js"></script>
   <script src="laser-dodge-lasers.js"></script>
-  <script src="laser-dodge-poki-stub.js"></script>
-  <script src="laser-dodge-poki.js"></script>
-  <script src="laser-dodge-i18n.js"></script>
-  <script src="laser-dodge-perf.js"></script>
-  <script src="laser-dodge-share.js"></script>
 </body>
 </html>

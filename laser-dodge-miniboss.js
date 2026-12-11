@@ -93,7 +93,7 @@ window.LDD = window.LDD || {};
         m.hp -= 1;
         m.flash = 0.1;
         this.sparkBurst.explode(3, s.x, s.y);
-        this.shotPool.push(s); this.shots.splice(i, 1);
+        this.shots.splice(i, 1);
         if (m.hp <= 0) this.killMini();
       }
     }
