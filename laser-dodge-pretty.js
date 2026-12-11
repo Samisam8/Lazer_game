@@ -48,9 +48,9 @@ window.LDD = window.LDD || {};
     if (!this.nebLayers) {
       this.nebLayers = [];
       var specs = [
-        { x: 0.22, y: 0.18, s: 6.2, c: COL.violet, a: 0.07 },
-        { x: 0.82, y: 0.52, s: 7.0, c: COL.magenta, a: 0.05 },
-        { x: 0.36, y: 0.82, s: 6.6, c: COL.cyan, a: 0.045 }
+        { x: 0.22, y: 0.18, s: 6.2, c: COL.violet, a: 0.07, sp: 9 },
+        { x: 0.82, y: 0.52, s: 7.0, c: COL.magenta, a: 0.05, sp: 5 },
+        { x: 0.36, y: 0.82, s: 6.6, c: COL.cyan, a: 0.045, sp: 13 }
       ];
       for (var i = 0; i < specs.length; i++) {
         var s = specs[i];
@@ -216,21 +216,5 @@ window.LDD = window.LDD || {};
     var g = this.gPanel;
     if (!g) return;
     g.clear();
-    if (!this.hudOn || this.mode === 'over' || this.mode === 'menu') return;
-
-    // slim frames give the HUD a clear hierarchy
-    g.fillStyle(0x02030a, 0.5);
-    g.fillRoundedRect(9, 5, 138, 62, 9);
-    g.lineStyle(1, COL.cyan, 0.22);
-    g.strokeRoundedRect(9, 5, 138, 62, 9);
-    g.fillStyle(COL.cyan, 0.7);
-    g.fillRect(9, 5, 2, 62);
-
-    g.lineStyle(1, COL.cyan, 0.18);
-    g.strokeRoundedRect(W - 124, 5, 115, 30, 9);
-    g.fillStyle(0x02030a, 0.45);
-    g.fillRoundedRect(W - 124, 5, 115, 30, 9);
-    g.lineStyle(1, COL.gold, 0.35);
-    g.lineBetween(W - 116, 5, W - 22, 5);
   };
 })(window.LDD);

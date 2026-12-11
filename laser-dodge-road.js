@@ -151,7 +151,12 @@ window.LDD = window.LDD || {};
     g.fillStyle(0x02030a, 1);
     g.fillRect(0, 0, W, H);
 
-    // ---- distant planet ---------------------------------------------------
+    // ---- faint cyan grid --------------------------------------------------
+    g.lineStyle(1, 0x2ff3ff, 0.06);
+    for (var gx = 0; gx <= W; gx += 40) g.lineBetween(gx, 0, gx, H);
+    for (var gy = 0; gy <= H; gy += 40) g.lineBetween(0, gy, W, gy);
+
+    // ---- distant planet with rings ---------------------------------------
     var p = this.planet;
     g.fillStyle(p.hue, 0.10);
     g.fillCircle(p.x, p.y, p.rad * 1.25);
@@ -159,10 +164,53 @@ window.LDD = window.LDD || {};
     g.fillCircle(p.x, p.y, p.rad);
     g.lineStyle(1.5, p.hue, 0.28);
     g.strokeCircle(p.x, p.y, p.rad);
-    g.lineStyle(2, p.hue, 0.10);
-    g.beginPath();
-    g.arc(p.x, p.y, p.rad * 1.18, 0.5, 2.4);
-    g.strokePath();
+    // rings
+    g.lineStyle(2, p.hue, 0.35);
+    g.strokeEllipse(p.x, p.y, p.rad * 3.4, p.rad * 0.9);
+    g.lineStyle(1, p.hue, 0.2);
+    g.strokeEllipse(p.x, p.y, p.rad * 4.0, p.rad * 1.1);
+
+    // ---- small moon -------------------------------------------------------
+    var mx = W * 0.82;
+    var my = H * 0.16;
+    g.fillStyle(0xcfd8e3, 0.18);
+    g.fillCircle(mx, my, 11);
+    g.fillStyle(0x8a96a6, 0.25);
+    g.fillCircle(mx - 3, my - 2, 3);
+    g.fillCircle(mx + 4, my + 2, 2);
+
+    // ---- corner brackets --------------------------------------------------
+    g.lineStyle(1.4, 0x2ff3ff, 0.5);
+    var cb = 18;
+    // top left
+    g.lineBetween(6, 6, 6 + cb, 6);
+    g.lineBetween(6, 6, 6, 6 + cb);
+    // top right
+    g.lineBetween(W - 6, 6, W - 6 - cb, 6);
+    g.lineBetween(W - 6, 6, W - 6, 6 + cb);
+    // bottom left
+    g.lineBetween(6, H - 6, 6 + cb, H - 6);
+    g.lineBetween(6, H - 6, 6, H - 6 - cb);
+    // bottom right
+    g.lineBetween(W - 6, H - 6, W - 6 - cb, H - 6);
+    g.lineBetween(W - 6, H - 6, W - 6, H - 6 - cb);
+
+    // ---- small hexagons ---------------------------------------------------
+    function hex(cx, cy, r) {
+      g.beginPath();
+      for (var i = 0; i < 6; i++) {
+        var a = (i / 6) * Math.PI * 2;
+        var x = cx + Math.cos(a) * r;
+        var y = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
+      g.strokePath();
+    }
+    g.lineStyle(1, 0x2ff3ff, 0.25);
+    hex(W * 0.18, H * 0.3, 9);
+    hex(W * 0.78, H * 0.55, 7);
+    hex(W * 0.25, H * 0.75, 6);
 
     // ---- starfield --------------------------------------------------------
     for (i = 0; i < this.stars.length; i++) {

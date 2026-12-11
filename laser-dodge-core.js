@@ -398,7 +398,9 @@ window.LDD = window.LDD || {};
     if (!visible) {
       if (this.gHud) this.gHud.clear();
       if (this.gPowers) this.gPowers.clear();
-      if (this.bossBar) this.bossBar.clear();
+      if (this.gBoss) this.gBoss.clear();
+      if (this.gHealth) this.gHealth.clear();
+      if (this.gBottom) this.gBottom.clear();
       if (this.bossText) this.bossText.setVisible(false);
     }
   };

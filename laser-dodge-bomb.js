@@ -37,9 +37,9 @@ window.LDD = window.LDD || {};
     baseCreate.call(this);
     if (!this.resetBomb) this.resetBomb();
     if (!this.bombLabel) {
-      this.bombLabel = this.add.text(W - 62, this.H - 60, 'BOMB', {
+      this.bombLabel = this.add.text(W - 62, this.H - 48, 'BOMB [1]', {
         fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#ffd9e4'
-      }).setOrigin(0.5).setDepth(22).setVisible(false);
+      }).setOrigin(0.5).setDepth(30).setVisible(false);
     }
   };
 
@@ -91,11 +91,11 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.hitBomb = function (p) {
-    return Math.hypot(p.x - (W - 62), p.y - (this.H - 60)) <= 52;
+    return Math.hypot(p.x - (W - 62), p.y - (this.H - 70)) <= 52;
   };
 
   GameScene.prototype.placeBomb = function () {
-    if (this.bombLabel) this.bombLabel.setPosition(W - 62, this.H - 60);
+    if (this.bombLabel) this.bombLabel.setPosition(W - 62, this.H - 48);
   };
 
   var baseLayout = GameScene.prototype.layout;
@@ -112,21 +112,21 @@ window.LDD = window.LDD || {};
     g.clear();
     var show = this.isTouch && this.mode === 'play' && this.hudOn;
     if (this.bombLabel) {
-      this.bombLabel.setPosition(W - 62, this.H - 46)
+      this.bombLabel.setPosition(W - 62, this.H - 48)
         .setDepth(30)
-        .setText(this.bombReady ? 'BOMB' : this.bombKills + '/' + this.bombNeed)
+        .setText(this.bombReady ? 'BOMB [1]' : 'BOMB [' + Math.max(0, this.bombNeed - this.bombKills) + ']')
         .setVisible(show);
     }
     if (!show) return;
 
     var cx = W - 62;
-    var cy = this.H - 60;
+    var cy = this.H - 70;
     var ready = this.bombReady;
 
     g.fillStyle(ready ? 0x1b0a20 : 0x12070f, ready ? 0.72 : 0.5);
-    g.fillCircle(cx, cy, 40);
-    g.lineStyle(ready ? 2.6 : 2, ready ? COL.magenta : 0x6b3345, ready ? 0.95 : 0.7);
-    g.strokeCircle(cx, cy, 40);
+    g.fillCircle(cx, cy, 44);
+    g.lineStyle(ready ? 2.8 : 2, ready ? COL.magenta : 0x6b3345, ready ? 0.95 : 0.7);
+    g.strokeCircle(cx, cy, 44);
 
     if (!ready) {
       var p = Math.min(1, this.bombKills / this.bombNeed);
