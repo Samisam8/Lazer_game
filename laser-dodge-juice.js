@@ -3,7 +3,7 @@
  *  Capped shake, hit-stop on big kills, floating scores that grow with the
  *  combo, colour bursts per enemy type, bullet and golden-orb trails, a red
  *  vignette on damage and a short white blink on a dying enemy.
- *  Six shared emitters, one fixed text pool and a 300-particle cap.
+ *  Five shared emitters and one fixed text pool: no per-frame allocation.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -41,6 +41,7 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.buildJuice = function () {
+    var self = this;
     this.fxBursts = {};
 
     for (var key in FXCOL) {
@@ -115,7 +116,7 @@ window.LDD = window.LDD || {};
     });
   };
 
-  /* --------------------------------------------------------------- damage -- */
+  /* ----------------------------------------------------------------- damage -- */
 
   var baseDamage = GameScene.prototype.damagePlayer;
   GameScene.prototype.damagePlayer = function (dmg, sx, sy) {
@@ -123,7 +124,7 @@ window.LDD = window.LDD || {};
     var inv = this.invulnMs;
     baseDamage.call(this, dmg, sx, sy);
     var after = this.campaign ? this.hitsLeft : this.shield;
-    if (after !== before && this.invulnMs !== inv && this.redVig) {
+    if (after !== before && this.invulnMs != inv && this.redVig) {
       this.tweens.killTweensOf(this.redVig);
       this.redVig.setAlpha(0.55);
       this.tweens.add({
@@ -133,7 +134,7 @@ window.LDD = window.LDD || {};
     }
   };
 
-  /* ----------------------------------------------------------------- kills -- */
+  /* ---------------------------------------------------------------- kills -- */
 
   /** Live particles in the shared bursts; keeps the total under about 300. */
   GameScene.prototype.fxCount = function () {
@@ -148,16 +149,18 @@ window.LDD = window.LDD || {};
 
   var baseKill = GameScene.prototype.onKill;
   GameScene.prototype.onKill = function (e) {
-    if (e) {
-      var col = FXCOL[e.type] || COL.magenta;
-      var big = e.type === 'brute';
-      if (this.fxBursts && this.fxBursts[e.type] && this.fxCount() < 280) {
-        this.fxBursts[e.type].explode(big ? 26 : 12, e.x, e.y);
-      }
-      LDD.shake(this, big ? 150 : 90, big ? 0.007 : 0.003);
-      if (big) this.hitStop(60);
-      if (this.audio.comboHit) this.audio.comboHit(this.multiplier);
-      this.lastKillColor = col;
+    var el = (e && e.type)? e.type : 'scout';
+    var col = FXCOL[el] || COL.ice;
+    var burst = this.fxBursts[el];
+    if (burst) {
+      var cap = 300 - this.fxCount();
+      var alt = Math.min(18, cap);
+      burst.particleEmitAtCount(e.x, e.y, alt);
+    }
+    var mult = Math.min(8, this.multiplier || 1);
+    if (mult >= 3 && this.sparkBurst) this.sparkBurst.explode(12 + mult, e.x, e.y);
+    this.showScore(e.x, e.y, LDD.killReward(e), col);
+    this.lastKillColor = col;
     }
     baseKill.call(this, e);
   };
@@ -225,6 +228,8 @@ window.LDD = window.LDD || {};
     this.hitStop(80);
     baseDie.call(this);
   };
+
+  /* ---------------------------------------------------------------- reset -- */
 
   var baseRenderShip = GameScene.prototype.renderShip;
   GameScene.prototype.renderShip = function () {
