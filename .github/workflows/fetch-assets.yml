@@ -1,0 +1,29 @@
+name: fetch-assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fetch-assets.yml
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download backgrounds
+        run: |
+          mkdir -p assets
+          curl -fsSL -o assets/bg-menu.jpg "https://www.codebuff.com/api/v1/generate-image/4365250d-5338-4f87-9a49-799752d832fa.jpg"
+          curl -fsSL -o assets/bg-map.jpg "https://www.codebuff.com/api/v1/generate-image/cb23b4e6-2c2f-4cbe-8a21-06b0de2a2ed2.jpg"
+          curl -fsSL -o assets/bg-space.jpg "https://www.codebuff.com/api/v1/generate-image/a2613fd5-8f00-45a0-ac87-ffd35675cf0a.jpg"
+          ls -l assets
+      - name: Commit images
+        run: |
+          git config user.name "Samisam8"
+          git config user.email "96650432+Samisam8@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet || git commit -m "Add three background images"
+          git push
