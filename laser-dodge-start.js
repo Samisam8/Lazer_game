@@ -87,11 +87,11 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
 
     this.homeCardSub = this.add.text(W / 2, 354, '', {
-      fontFamily: UI, fontSize: '10px', fontStyle: 'bold', color: '#fcd34d'
+      fontFamily: UI, fontSize: '11px', fontStyle: 'bold', color: '#fcd34d'
     }).setOrigin(0.5);
 
-    this.homeStarText = this.add.text(W / 2, 370, '', {
-      fontFamily: DISPLAY, fontSize: '9px', color: '#ffffff'
+    this.homeStarText = this.add.text(W / 2, 371, '', {
+      fontFamily: UI, fontSize: '10.5px', color: '#ffffff'
     }).setOrigin(0.5);
     layer.add([this.homeCardTitle, this.homeCardSub, this.homeStarText]);
 
@@ -128,7 +128,7 @@ window.LDD = window.LDD || {};
         fontFamily: MONO, fontSize: '7px', color: '#94a3b8'
       }).setOrigin(0.5);
       var v = self.add.text(x, 559, '0', {
-        fontFamily: DISPLAY, fontSize: '12px', fontStyle: 'bold', color: colour
+        fontFamily: DISPLAY, fontSize: '13px', fontStyle: 'bold', color: colour
       }).setOrigin(0.5);
       layer.add([l, v]);
       return v;
