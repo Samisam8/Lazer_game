@@ -43,7 +43,10 @@ window.LDD = window.LDD || {};
     { id: 'pulse', name: 'PULSE', price: 150, body: COL.magenta, core: 0xffb3d4, trim: 0x4d0d2d },
     { id: 'toxic', name: 'TOXIC', price: 300, body: COL.orb, core: 0xe6ffd2, trim: 0x1f4d0d },
     { id: 'solar', name: 'SOLAR', price: 600, body: COL.gold, core: 0xfff3c4, trim: 0x4d3b0d },
-    { id: 'nova', name: 'NOVA', price: 0, boss: true, body: COL.violet, core: 0xe7d7ff, trim: 0x2d1450 }
+    { id: 'nova', name: 'NOVA', price: 0, boss: true, body: COL.violet, core: 0xe7d7ff, trim: 0x2d1450 },
+    { id: 'void', name: 'VOID', price: 0, prestige: 1, body: 0x2b2b3d, core: 0xb9b9ff, trim: 0x08080f },
+    { id: 'rift', name: 'RIFT', price: 0, prestige: 3, body: 0x00c2a8, core: 0xc8fff2, trim: 0x053b34 },
+    { id: 'eclipse', name: 'ECLIPSE', price: 0, prestige: 6, body: 0xff5a1f, core: 0xffe0b8, trim: 0x3d1405 }
   ];
 
   var UPGRADES = [
