@@ -246,7 +246,7 @@ window.LDD = window.LDD || {};
     this.setHudVisible(true);
     this.applySkin();
     this.resetShipPos();
-    this.ship.setVisible(true).setAlpha(1).setScale(0.4);
+    this.ship.setVisible(true).setAlpha(1).setScale(0.4).setDepth(8);
 
     this.tweens.add({
       targets: this.ship,
@@ -270,6 +270,7 @@ window.LDD = window.LDD || {};
     this.ship.setRotation(0);
     this.pointer.active = false;
     this.movePointerId = -1;
+    if (this.cancelDrag) this.cancelDrag();
   };
 
   /** Wipe every per-run value. Profile, coins and upgrades are preserved. */
@@ -376,8 +377,8 @@ window.LDD = window.LDD || {};
       this.hitsLeft = d.lives;
       this.killTarget = d.kills;
       this.introT = 2.0;
-      this.shieldMax = 100;
-      this.shield = 100;
+      this.shieldMax = LDD.shieldMax();
+      this.shield = this.shieldMax;
       this.spawnTimer = 1e9;
       this.laserTimer = 1e9;
       this.orbTimer = 1.2;
