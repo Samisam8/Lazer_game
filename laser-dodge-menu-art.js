@@ -249,14 +249,18 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- fonts --- */
 
+  function rerenderList(list) {
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      if (!o) continue;
+      if (o.type === 'Text' && o.updateText) o.updateText();
+      if (o.list) rerenderList(o.list);
+    }
+  }
+
   function rerenderText(scene) {
     if (!scene || !scene.children) return;
-    var list = scene.children.list;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].type === 'Text' && list[i].updateText) {
-        list[i].updateText();
-      }
-    }
+    rerenderList(scene.children.list);
   }
 
   function refreshFonts(scene) {
