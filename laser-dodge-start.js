@@ -20,14 +20,14 @@ window.LDD = window.LDD || {};
 
   var HELP_KEY = 'laserdash.help.v1';
 
-  var CARD = { x: 20, y: 306, w: 350, h: 132 };
-  var CONT = { x: 32, y: 388, w: 326, h: 38 };
+  var CARD = { x: 20, y: 284, w: 350, h: 132 };
+  var CONT = { x: 32, y: 366, w: 326, h: 38 };
   var TILES = [
     { id: 'endless', label: 'ENDLESS', sub: 'SURVIVE', x: 20, colour: C.cyan },
     { id: 'daily', label: 'DAILY', sub: 'ONE RUN', x: 140, colour: C.pink },
     { id: 'hangar', label: 'HANGAR', sub: 'SHIPS', x: 260, colour: C.purple }
   ];
-  var TILE_Y = 452;
+  var TILE_Y = 420;
   var TILE_W = 110;
   var TILE_H = 72;
 
@@ -81,16 +81,16 @@ window.LDD = window.LDD || {};
       this.homeStars.push(st);
     }
 
-    this.homeCardTitle = this.add.text(W / 2, 336, 'LEVELS', {
+    this.homeCardTitle = this.add.text(W / 2, 314, 'LEVELS', {
       fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#fff8e7',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
     }).setOrigin(0.5);
 
-    this.homeCardSub = this.add.text(W / 2, 354, '', {
+    this.homeCardSub = this.add.text(W / 2, 332, '', {
       fontFamily: UI, fontSize: '11px', fontStyle: 'bold', color: '#fcd34d'
     }).setOrigin(0.5);
 
-    this.homeStarText = this.add.text(W / 2, 371, '', {
+    this.homeStarText = this.add.text(W / 2, 349, '', {
       fontFamily: UI, fontSize: '10.5px', color: '#ffffff'
     }).setOrigin(0.5);
     layer.add([this.homeCardTitle, this.homeCardSub, this.homeStarText]);
@@ -124,10 +124,10 @@ window.LDD = window.LDD || {};
     this.statBar = this.add.graphics();
     layer.add(this.statBar);
     var mkStat = function (x, label, colour) {
-      var l = self.add.text(x, 546, label, {
+      var l = self.add.text(x, 557, label, {
         fontFamily: MONO, fontSize: '7px', color: '#94a3b8'
       }).setOrigin(0.5);
-      var v = self.add.text(x, 559, '0', {
+      var v = self.add.text(x, 570, '0', {
         fontFamily: DISPLAY, fontSize: '13px', fontStyle: 'bold', color: colour
       }).setOrigin(0.5);
       layer.add([l, v]);
@@ -137,7 +137,7 @@ window.LDD = window.LDD || {};
     this.statCoins = mkStat(195, 'COINS', '#ffb800');
     this.statStars = mkStat(302, 'STARS', '#9dff6b');
 
-    var hint = this.add.text(W / 2, 594, 'DRAG TO FLY  \u00B7  AUTO-FIRE ON', {
+    var hint = this.add.text(W / 2, 626, 'DRAG TO FLY  \u00B7  AUTO-FIRE ON', {
       fontFamily: MONO, fontSize: '8px', color: '#94a3b8'
     }).setOrigin(0.5);
     layer.add(hint);
@@ -154,6 +154,8 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.paintHome = function () {
     if (!this.homeCard) return;
+    var st = LDD.streakInfo ? null : null;
+    void st;
     var stars = LDD.levelTotalStars();
     var total = LDD.LEVELS.length * 3;
     var lv = level();
@@ -173,7 +175,7 @@ window.LDD = window.LDD || {};
     for (var s = 0; s < 3; s++) {
       var sg = this.homeStars[s];
       sg.clear();
-      starPath(sg, W / 2 + (s - 1) * 18, 318, 6);
+      starPath(sg, W / 2 + (s - 1) * 18, 296, 6);
       var on = s < LDD.levelStars(lv);
       if (on) { sg.fillStyle(C.gold, 1); sg.fillPath(); }
       else { sg.lineStyle(1, 0x6b5a2a, 1); sg.strokePath(); }
@@ -185,13 +187,13 @@ window.LDD = window.LDD || {};
     var bar = this.homeBar;
     bar.clear();
     bar.fillStyle(0x000000, 0.55);
-    bar.fillRoundedRect(36, 380, W - 72, 6, 3);
+    bar.fillRoundedRect(36, 358, W - 72, 6, 3);
     bar.lineStyle(1, C.gold, 0.35);
-    bar.strokeRoundedRect(36, 380, W - 72, 6, 3);
+    bar.strokeRoundedRect(36, 358, W - 72, 6, 3);
     var r = total ? stars / total : 0;
     if (r > 0) {
       bar.fillStyle(C.gold, 0.95);
-      bar.fillRoundedRect(36, 380, Math.max(3, (W - 72) * r), 6, 3);
+      bar.fillRoundedRect(36, 358, Math.max(3, (W - 72) * r), 6, 3);
     }
 
     var cg = this.homeTileG;
@@ -243,12 +245,12 @@ window.LDD = window.LDD || {};
     var sb = this.statBar;
     sb.clear();
     sb.fillStyle(0x0f172a, 0.85);
-    sb.fillRoundedRect(24, 536, W - 48, 32, 10);
+    sb.fillRoundedRect(24, 547, W - 48, 32, 10);
     sb.lineStyle(1, C.cyan, 0.35);
-    sb.strokeRoundedRect(24, 536, W - 48, 32, 10);
+    sb.strokeRoundedRect(24, 547, W - 48, 32, 10);
     sb.lineStyle(1, 0xffffff, 0.14);
-    sb.lineBetween(141, 543, 141, 561);
-    sb.lineBetween(252, 543, 252, 561);
+    sb.lineBetween(141, 554, 141, 572);
+    sb.lineBetween(252, 554, 252, 572);
   };
 
   /* ------------------------------------------------------------- top icons --- */
@@ -339,6 +341,7 @@ window.LDD = window.LDD || {};
     if (this.helpLayer) this.helpLayer.setVisible(false);
     this.helpOpen = false;
     if (this.settingsOpen) this.closeSettings();
+    if (this.nebLayers) this.setButtons(true);
     this.refreshMenu();
     this.paintTopIcons();
     this.maybeFirstHelp();
