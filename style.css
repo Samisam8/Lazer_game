@@ -1,12 +1,6 @@
-/* ==========================================================================
-   Laser Dodge & Dash — full-screen phone shell
-   The canvas fills the safe area edge to edge, so the notch and the home
-   bar never cover the HUD. No bars, no scrollbars, no pinch zoom.
-   ========================================================================== */
-
 :root {
   color-scheme: dark;
-  --bg: #02030a;
+  --bg: #070b14;
 }
 
 * {
