@@ -1,1 +1,301 @@
-$(cat)
+/* ============================================================================
+ *  LASER DODGE & DASH — menu art, background images and fonts
+ *  Rahal's look: deep space photo, dark top/bottom scrim, animated perspective
+ *  cyber grid, two laser beams, a dashed radar ring and a hovering ship.
+ *  Also loads the three local backgrounds and the dim parallax sky used in
+ *  play. Fonts come from Google Fonts with a system fallback; if they fail,
+ *  the canvas still draws with the fallback stack.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var W = LDD.W;
+  var BASE_H = LDD.BASE_H;
+  var GameScene = LDD.GameScene;
+
+  var C = {
+    bg: 0x070b14,
+    cyan: 0x00f0ff,
+    pink: 0xff2a7a,
+    gold: 0xffb800,
+    purple: 0x9d4edd,
+    text: 0xffffff,
+    muted: 0x94a3b8
+  };
+  LDD.HOME = C;
+  LDD.DISPLAY = 'Orbitron, Arial, "Helvetica Neue", Helvetica, sans-serif';
+  LDD.UI = 'Rajdhani, Arial, "Helvetica Neue", Helvetica, sans-serif';
+
+  var HERO_Y = 224;
+
+  /* -------------------------------------------------------------- preload --- */
+
+  GameScene.prototype.preload = function () {
+    this.load.image('bgMenu', 'assets/bg-menu.jpg');
+    this.load.image('bgMap', 'assets/bg-map.jpg');
+    this.load.image('bgSpace', 'assets/bg-space.jpg');
+  };
+
+  /* --------------------------------------------------------------- scrim ---- */
+
+  function scrim(g, H) {
+    var i;
+    g.fillStyle(C.bg, 0.2);
+    g.fillRect(0, 0, W, H);
+    var steps = 40;
+    for (i = 0; i < steps; i++) {
+      var t = i / steps;
+      g.fillStyle(C.bg, 0.92 * (1 - t) * (1 - t));
+      g.fillRect(0, t * 300, W, 300 / steps + 1);
+    }
+    for (i = 0; i < steps; i++) {
+      var b = i / steps;
+      g.fillStyle(C.bg, 0.1 + 0.8 * b);
+      g.fillRect(0, H * 0.4 + b * H * 0.6, W, (H * 0.6) / steps + 1);
+    }
+  }
+
+  /* ---------------------------------------------------------------- build --- */
+
+  var baseCreate = GameScene.prototype.create;
+  GameScene.prototype.create = function () {
+    baseCreate.call(this);
+    this.buildSky();
+    this.buildHomeArt();
+    refreshFonts(this);
+  };
+
+  GameScene.prototype.buildHomeArt = function () {
+    this.menuBg = this.add.image(W / 2, 0, 'bgMenu').setOrigin(0.5, 0).setDepth(50).setVisible(false);
+    this.menuScrim = this.add.graphics().setDepth(51).setVisible(false);
+    this.menuFx = this.add.graphics().setDepth(52).setVisible(false);
+    this.radarG = this.add.graphics().setDepth(53).setVisible(false);
+    this.heroG = this.add.graphics().setDepth(54).setVisible(false);
+    this.menuBgT = 0;
+    this.layoutHomeArt();
+    this.paintHero();
+    this.showHomeArt(this.mode === 'menu');
+  };
+
+  GameScene.prototype.layoutHomeArt = function () {
+    var H = this.H;
+    var off = this.uiOff;
+    if (this.menuBg) {
+      var sc = Math.max(W / 752, H / 1392);
+      this.menuBg.setScale(sc).setPosition(W / 2, 0);
+      this.menuScrim.clear();
+      scrim(this.menuScrim, H);
+    }
+    if (this.radarG) this.radarG.setPosition(W / 2, off + HERO_Y);
+    if (this.heroG) {
+      this.heroBaseY = off + HERO_Y;
+      this.heroG.setPosition(W / 2, this.heroBaseY);
+    }
+    if (this.sky) {
+      this.sky.setPosition(W / 2, H / 2).setSize(W, H);
+      this.sky.setTileScale(W / 752, W / 752);
+    }
+  };
+
+  GameScene.prototype.showHomeArt = function (on) {
+    if (this.menuBg) {
+      this.menuBg.setVisible(on);
+      this.menuScrim.setVisible(on);
+      this.menuFx.setVisible(on);
+      this.radarG.setVisible(on);
+      this.heroG.setVisible(on);
+    }
+    if (this.sky) this.sky.setVisible(!on);
+  };
+
+  /* ------------------------------------------------------------------ sky --- */
+
+  GameScene.prototype.buildSky = function () {
+    this.sky = this.add.tileSprite(W / 2, this.H / 2, W, this.H, 'bgSpace')
+      .setDepth(-1).setAlpha(0.5).setVisible(false);
+    this.skyY = 0;
+  };
+
+  /* ------------------------------------------------------------ menu art ---- */
+
+  GameScene.prototype.paintHomeFx = function () {
+    if (!this.menuFx || this.mode !== 'menu') return;
+    var g = this.menuFx;
+    var t = this.now || 0;
+    var H = this.H;
+    var off = this.uiOff;
+    var bottom = off + BASE_H;
+    var horizon = off + 470;
+    var scroll = (t / 38) % 34;
+    g.clear();
+
+    // perspective grid
+    g.lineStyle(1, C.cyan, 0.13);
+    var i;
+    for (i = -12; i <= 12; i++) {
+      g.lineBetween(W / 2 + i * 6, horizon, W / 2 + i * 92, bottom + 40);
+    }
+    for (i = 0; i < 9; i++) {
+      var p = i / 9;
+      var y = horizon + Math.pow(p + scroll / 320, 1.9) * (bottom - horizon + 40);
+      if (y < horizon) continue;
+      g.lineBetween(0, y, W, y);
+    }
+
+    // two laser beams
+    var cy = off + 300;
+    g.lineStyle(2, C.cyan, 0.55 + 0.2 * Math.sin(t / 420));
+    g.lineBetween(-24, cy + 56, 150, cy - 38);
+    g.lineStyle(2, C.pink, 0.55 + 0.2 * Math.sin(t / 380 + 2));
+    g.lineBetween(W + 24, cy + 66, W - 150, cy - 28);
+  };
+
+  GameScene.prototype.paintHomeRadar = function () {
+    if (!this.radarG || this.mode !== 'menu') return;
+    var g = this.radarG;
+    var t = (this.now || 0) / 1000;
+    var R = 74;
+    g.clear();
+    g.lineStyle(1, C.cyan, 0.18);
+    g.strokeCircle(0, 0, R);
+    g.lineStyle(1, C.cyan, 0.10);
+    g.strokeCircle(0, 0, R - 12);
+    g.lineStyle(1, C.cyan, 0.10);
+    g.strokeCircle(0, 0, 30);
+    for (var i = 0; i < 24; i++) {
+      var a = t * 0.35 + (Math.PI * 2 * i) / 24;
+      g.lineStyle(1.6, C.cyan, 0.4);
+      g.lineBetween(Math.cos(a) * (R - 6), Math.sin(a) * (R - 6),
+        Math.cos(a + 0.12) * (R - 6), Math.sin(a + 0.12) * (R - 6));
+    }
+    // sweep wedge
+    var sw = t * 0.55;
+    g.lineStyle(1, C.cyan, 0.16);
+    g.lineBetween(0, 0, Math.cos(sw) * R, Math.sin(sw) * R);
+    // ship bobs
+    this.heroG.y = this.heroBaseY + Math.sin(t * 3.4) * 6;
+  };
+
+  /** Draw the equipped ship, centred on 0,0 in a 74 wide box. */
+  LDD.drawHeroShip = function (g, skin) {
+    var s = 0.78;
+    var body = skin.body;
+    var core = skin.core;
+    var trim = skin.trim;
+    g.clear();
+    g.fillStyle(body, 0.06);
+    g.fillCircle(0, 0, 46);
+    g.lineStyle(1, body, 0.25);
+    g.strokeCircle(0, 0, 40);
+
+    g.fillStyle(trim, 0.95);
+    g.fillTriangle(-26 * s, 20 * s, -10 * s, -2 * s, -10 * s, 18 * s);
+    g.fillTriangle(26 * s, 20 * s, 10 * s, -2 * s, 10 * s, 18 * s);
+    g.fillStyle(trim, 1);
+    g.fillRoundedRect(-19 * s, 10 * s, 9 * s, 15 * s, 2);
+    g.fillRoundedRect(10 * s, 10 * s, 9 * s, 15 * s, 2);
+
+    g.fillStyle(0x07131d, 1);
+    g.beginPath();
+    g.moveTo(0, -30 * s);
+    g.lineTo(-8 * s, -11 * s);
+    g.lineTo(-12 * s, 6 * s);
+    g.lineTo(-10 * s, 19 * s);
+    g.lineTo(-4 * s, 13 * s);
+    g.lineTo(0, 18 * s);
+    g.lineTo(4 * s, 13 * s);
+    g.lineTo(10 * s, 19 * s);
+    g.lineTo(12 * s, 6 * s);
+    g.lineTo(8 * s, -11 * s);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(2.4, body, 1);
+    g.strokePath();
+
+    g.fillStyle(core, 0.95);
+    g.fillEllipse(0, -6 * s, 10 * s, 17 * s);
+    g.fillStyle(0xffffff, 0.85);
+    g.fillEllipse(-1.6 * s, -9 * s, 3.4 * s, 6 * s);
+
+    g.fillStyle(core, 0.9);
+    g.fillCircle(-22 * s, 18 * s, 2);
+    g.fillCircle(22 * s, 18 * s, 2);
+    g.fillStyle(body, 0.5);
+    g.fillTriangle(-12 * s, 26 * s, -8 * s, 26 * s, -10 * s, 38 * s);
+    g.fillTriangle(12 * s, 26 * s, 8 * s, 26 * s, 10 * s, 38 * s);
+  };
+
+  GameScene.prototype.paintHero = function () {
+    if (!this.heroG) return;
+    LDD.drawHeroShip(this.heroG, LDD.equippedSkin());
+  };
+
+  /* ------------------------------------------------------------- icon art --- */
+
+  LDD.drawGear = function (g, x, y, r, colour) {
+    var i;
+    g.lineStyle(2, colour, 0.95);
+    g.strokeCircle(x, y, r * 0.42);
+    g.fillStyle(colour, 0.95);
+    g.fillCircle(x, y, r * 0.2);
+    for (i = 0; i < 8; i++) {
+      var a = (Math.PI * 2 * i) / 8;
+      g.fillRect(x + Math.cos(a) * r * 0.62 - 1.4, y + Math.sin(a) * r * 0.62 - 1.4, 2.8, 2.8);
+    }
+  };
+
+  /* ---------------------------------------------------------------- fonts --- */
+
+  function refreshFonts(scene) {
+    if (!document.fonts || !document.fonts.ready) return;
+    try {
+      document.fonts.ready.then(function () {
+        if (!scene || !scene.children) return;
+        var list = scene.children.list;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].type === 'Text' && list[i].updateText) {
+            list[i].updateText();
+          }
+        }
+      });
+    } catch (e) { /* fonts are optional */ }
+  }
+
+  /* --------------------------------------------------------------- layout --- */
+
+  var baseLayout = GameScene.prototype.layout;
+  GameScene.prototype.layout = function () {
+    baseLayout.call(this);
+    this.layoutHomeArt();
+    this.paintHero();
+  };
+
+  var baseShow = GameScene.prototype.showMenu;
+  GameScene.prototype.showMenu = function () {
+    baseShow.call(this);
+    this.showHomeArt(true);
+    this.paintHero();
+  };
+
+  var baseStart = GameScene.prototype.startGame;
+  GameScene.prototype.startGame = function (daily, level) {
+    baseStart.call(this, daily, level);
+    this.showHomeArt(false);
+    if (this.paintTopIcons) this.paintTopIcons();
+    if (this.sky) this.sky.setVisible(true);
+  };
+
+  var baseUpdate = GameScene.prototype.update;
+  GameScene.prototype.update = function (time, delta) {
+    baseUpdate.call(this, time, delta);
+    if (this.mode === 'menu') {
+      this.paintHomeFx();
+      this.paintHomeRadar();
+    } else if (this.sky && this.sky.visible) {
+      this.sky.tilePositionY -= delta * 0.006;
+    }
+  };
+})(window.LDD);
