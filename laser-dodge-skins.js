@@ -51,16 +51,17 @@ window.LDD = window.LDD || {};
     this.skinCards = [];
 
     var positions = [
-      { x: 104, y: 190 }, { x: 286, y: 190 },
-      { x: 104, y: 278 }, { x: 286, y: 278 },
-      { x: 195, y: 366 }
+      { x: 104, y: 164 }, { x: 286, y: 164 },
+      { x: 104, y: 222 }, { x: 286, y: 222 },
+      { x: 104, y: 280 }, { x: 286, y: 280 },
+      { x: 104, y: 338 }, { x: 286, y: 338 }
     ];
 
     for (var i = 0; i < LDD.SKINS.length; i++) {
       var sk = LDD.SKINS[i];
       var pos = positions[i] || { x: W / 2, y: 374 };
       var cw = 176;
-      var ch = 78;
+      var ch = 56;
       var x0 = pos.x - cw / 2;
       var y0 = pos.y - ch / 2;
 
@@ -93,7 +94,7 @@ window.LDD = window.LDD || {};
       });
     }
 
-    var upHead = this.add.text(36, 412, 'UPGRADES', {
+    var upHead = this.add.text(36, 370, 'UPGRADES', {
       fontFamily: MONO, fontSize: '10px', color: '#5f8ba3'
     });
     layer.add(upHead);
@@ -101,7 +102,7 @@ window.LDD = window.LDD || {};
     this.upRows = [];
     for (var u = 0; u < LDD.UPGRADES.length; u++) {
       var up = LDD.UPGRADES[u];
-      var ry = 434 + u * 42;
+      var ry = 388 + u * 40;
       var ug = this.add.graphics();
       var un = this.add.text(44, ry + 8, up.name, {
         fontFamily: MONO, fontSize: '12px', color: '#dff6ff', fontStyle: 'bold'
@@ -121,14 +122,14 @@ window.LDD = window.LDD || {};
       });
     }
 
-    this.shakeBtn = this.addButton(layer, 'SHAKE: ON', W / 2, 562, 176, 26, function () {
+    this.shakeBtn = this.addButton(layer, 'SHAKE: ON', W / 2, 528, 176, 26, function () {
       LDD.safeSet('laserdash.shake.v1', LDD.shakeOn() ? '0' : '1');
       self.shakeBtn.t.setText('SHAKE: ' + (LDD.shakeOn() ? 'ON' : 'OFF'));
       LDD.audio.ui();
     }, { size: 10 });
     this.shakeBtn.group = 'skins';
 
-    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 602, 160, 38, function () {
+    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 572, 160, 38, function () {
       self.closeSkins();
     }, { size: 14 });
     this.skinsBack.group = 'skins';
@@ -162,7 +163,8 @@ window.LDD = window.LDD || {};
       }
 
       c.price.setText(
-        sk.price === 0 ? (sk.boss ? 'BEAT WAVE 5' : 'STARTER SHIP') :
+        sk.prestige ? 'PRESTIGE ' + sk.prestige :
+          sk.price === 0 ? (sk.boss ? 'BEAT WAVE 5' : 'STARTER SHIP') :
           isOwned ? 'OWNED' : sk.price + ' COINS'
       ).setColor(isOwned || sk.price === 0 ? '#7ea6bd' : '#e0b44d');
     }
