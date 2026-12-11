@@ -148,7 +148,8 @@ window.LDD = window.LDD || {};
     var i;
 
     g.clear();
-    g.fillStyle(0x02030a, 1);
+    // keep the galaxy background visible behind the play field
+    g.fillStyle(0x02030a, 0.35);
     g.fillRect(0, 0, W, H);
 
     // ---- faint cyan grid --------------------------------------------------
@@ -220,11 +221,11 @@ window.LDD = window.LDD || {};
     }
 
     // ---- ground under the track ------------------------------------------
-    g.fillStyle(0x050b16, 1);
+    g.fillStyle(0x050b16, 0.5);
     g.fillRect(0, 0, ROAD.x, H);
     g.fillRect(ROAD.right, 0, W - ROAD.right, H);
 
-    g.fillStyle(0x07101d, 1);
+    g.fillStyle(0x07101d, 0.45);
     g.fillRect(ROAD.x, 0, ROAD.w, H);
 
     // scrolling plates give the road its forward motion
