@@ -38,7 +38,7 @@ window.LDD = window.LDD || {};
     this.load.image('bgMap', 'assets/bg-map.jpg');
     this.load.image('bgSpace', 'assets/bg-space.jpg');
     for (var gi = 1; gi <= 10; gi++) {
-      this.load.image('bgGalaxy' + gi, 'assets/bg/galaxy' + gi + '.jpg');
+      this.load.image('bgGalaxy' + gi, 'assets/bg/galaxy' + gi + '.webp');
     }
   };
 
