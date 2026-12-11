@@ -112,6 +112,8 @@ window.LDD = window.LDD || {};
           self.clickSkins(p);
         } else if (self.levelsOpen) {
           self.clickLevel(p);
+        } else if (self.retClick && self.retClick(p)) {
+          /* handled by streak, missions, achievements, board or prestige */
         } else if (!(self.clickHome && self.clickHome(p))) {
           self.clickButtons(p, self.uiOff);
         }
