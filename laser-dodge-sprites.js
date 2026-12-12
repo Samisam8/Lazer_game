@@ -201,6 +201,13 @@ window.LDD = window.LDD || {};
   GameScene.prototype.renderEnemies = function () {
     baseRenderEnemies.call(this);
     if (this.syncEnemyArt) this.syncEnemyArt();
+    if (!this.boss && this.bossArt) this.bossArt.setVisible(false);
+  };
+
+  var baseShowMenuArt = GameScene.prototype.showMenu;
+  GameScene.prototype.showMenu = function () {
+    if (this.bossArt) this.bossArt.setVisible(false);
+    baseShowMenuArt.call(this);
   };
 
   /* ---------------------------------------------------------------- bosses --- */
