@@ -1,8 +1,5 @@
 name: Assemble galaxy backgrounds
 on:
-  push:
-    paths:
-      - 'assets/bg/_parts/**'
   workflow_dispatch:
 permissions:
   contents: write
