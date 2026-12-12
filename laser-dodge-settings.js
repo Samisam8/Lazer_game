@@ -1,7 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — settings modal, auto-fire and haptics
- *  Four real saved switches in a modal: CONTROL MODE, AUTO-FIRE, SHAKE, SOUND.
- *  New keys only: laserdash.auto.v1 (sound and shake keep their old keys).
+ *  Saved switches: CONTROL MODE, AUTO-FIRE, SHAKE, SOUND, LANGUAGE, VOLUME
+ *  and CLEAR PROGRESS. Keys: laserdash.auto.v1, laserdash.lang.v1,
+ *  laserdash.vol.v1 (sound and shake keep their old keys).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -11,7 +12,7 @@ window.LDD = window.LDD || {};
 
   var W = LDD.W;
   var COL = LDD.COL;
-  var C = { bg: 0x070b14, cyan: 0x00f0ff, pink: 0xff2a7a, gold: 0xffb800, purple: 0x9d4edd };
+  var C = { bg: 0x070b14, cyan: 0x00f0ff, pink: 0xff2a7a, gold: 0xffb800, purple: 0x9d4edd, laser: 0xff2d55 };
   var MONO = LDD.MONO;
   var DISPLAY = 'Orbitron, Arial, "Helvetica Neue", Helvetica, sans-serif';
   var GameScene = LDD.GameScene;
@@ -41,7 +42,7 @@ window.LDD = window.LDD || {};
     this.paintSettings();
   };
 
-  var ROWS = [190, 250, 310, 370];
+  var ROWS = [152, 206, 260, 314, 368, 422, 476];
 
   /* -------------------------------------------------------------- settings --- */
 
@@ -56,22 +57,23 @@ window.LDD = window.LDD || {};
     dim.fillRect(0, -1400, W, 3400);
     var panel = this.add.graphics();
     panel.fillStyle(C.bg, 0.98);
-    panel.fillRoundedRect(20, 78, W - 40, 500, 18);
+    panel.fillRoundedRect(20, 70, W - 40, 516, 18);
     panel.lineStyle(1.6, C.cyan, 0.65);
-    panel.strokeRoundedRect(20, 78, W - 40, 500, 18);
-    var head = this.add.text(42, 104, 'SETTINGS', {
+    panel.strokeRoundedRect(20, 70, W - 40, 516, 18);
+    var head = this.add.text(42, 96, 'SETTINGS', {
       fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#ffb800',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
     });
-    var closeX = this.add.text(W - 44, 104, '\u00d7', {
+    var closeX = this.add.text(W - 44, 96, '\u00d7', {
       fontFamily: DISPLAY, fontSize: '22px', fontStyle: 'bold', color: '#ffffff'
     }).setOrigin(1, 0);
     var rule = this.add.graphics();
     rule.lineStyle(1, 0xffffff, 0.16);
-    rule.lineBetween(42, 132, W - 42, 132);
+    rule.lineBetween(42, 124, W - 42, 124);
     layer.add([dim, panel, head, closeX, rule]);
 
-    var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'SOUND FX'];
+    var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'SOUND FX',
+      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS'];
     for (var i = 0; i < labels.length; i++) {
       var y = ROWS[i];
       var lab = this.add.text(42, y - 7, labels[i], {
@@ -120,7 +122,35 @@ window.LDD = window.LDD || {};
       LDD.audio.ui();
     });
 
-    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 536, 200, 40, function () {
+    this.menuLangBtn = mk('ENGLISH', ROWS[4], C.cyan, function () {
+      LDD.toggleLang();
+      self.paintSettings();
+      LDD.audio.ui();
+    });
+
+    this.menuVolBtn = mk('100%', ROWS[5], COL.orb, function () {
+      var steps = [0.25, 0.5, 0.75, 1];
+      var cur = self.audio.getVolume ? self.audio.getVolume() : 1;
+      var i = 0;
+      for (var s = 0; s < steps.length; s++) if (Math.abs(steps[s] - cur) < 0.02) i = s;
+      self.audio.setVolume(steps[(i + 1) % steps.length]);
+      self.paintSettings();
+      LDD.audio.ui();
+    });
+
+    this.menuClearBtn = mk('CLEAR', ROWS[6], C.laser, function () {
+      var now = Date.now();
+      if (!self._clearArm || now - self._clearArm > 4000) {
+        self._clearArm = now;
+        self.paintSettings();
+        LDD.audio.ui();
+        return;
+      }
+      self._clearArm = 0;
+      LDD.clearProgress();
+    });
+
+    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 554, 200, 40, function () {
       self.closeSettings();
     }, { size: 12, color: C.cyan });
     this.settingsCloseBtn.group = 'settings';
@@ -146,11 +176,25 @@ window.LDD = window.LDD || {};
     if (this.mode === 'menu' && !this.skinsOpen && !this.levelsOpen && !this.helpOpen) {
       this.setButtons(true);
     }
+    if (this.paintPause) this.paintPause();
     this.refreshMenu();
   };
 
   GameScene.prototype.clickSettings = function (p) {
-    this.clickButtons(p, this.uiOff);
+    // the settings layer is not shifted like the menu layer
+    this.clickButtons(p, 0);
+  };
+
+  LDD.clearProgress = function () {
+    try {
+      var keys = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var k = window.localStorage.key(i);
+        if (k && k.indexOf('laserdash.') === 0) keys.push(k);
+      }
+      for (var j = 0; j < keys.length; j++) window.localStorage.removeItem(keys[j]);
+    } catch (e) { /* storage blocked: nothing to clear */ }
+    window.location.reload();
   };
 
   GameScene.prototype.paintSettings = function () {
@@ -169,6 +213,18 @@ window.LDD = window.LDD || {};
       var off = this.audio.isMuted();
       this.menuSoundBtn.t.setText(off ? 'OFF' : 'ON');
       this.menuSoundBtn.t.setColor(off ? '#94a3b8' : '#9dff6b');
+    }
+    if (this.menuLangBtn) {
+      this.menuLangBtn.t.setText(LDD.lang() === 'ar' ? 'ARABIC' : 'ENGLISH');
+    }
+    if (this.menuVolBtn) {
+      var vol = this.audio.getVolume ? this.audio.getVolume() : 1;
+      this.menuVolBtn.t.setText(Math.round(vol * 100) + '%');
+    }
+    if (this.menuClearBtn) {
+      var armed = this._clearArm && Date.now() - this._clearArm <= 4000;
+      this.menuClearBtn.t.setText(armed ? 'TAP AGAIN' : 'CLEAR');
+      this.menuClearBtn.t.setColor(armed ? '#ff8aa6' : '#eafcff');
     }
   };
 
