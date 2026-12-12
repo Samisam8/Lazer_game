@@ -255,4 +255,24 @@ window.LDD = window.LDD || {};
     var s = LDD.galaxySave();
     return !!g && !s.intro[g] && LDD.galaxyUnlocked(g);
   };
+
+  /* ------------------------------------------------------------- themes --- */
+  // Visual identity per galaxy (code-drawn, no images). Used by the galaxy map.
+  var THEMES = [
+    { g: 1, name: 'ORION GATE', accent: 0x2ff3ff, ink: 0x0a2a3a, soft: 0xbdfbff, detail: 'stars' },
+    { g: 2, name: 'CYGNUS VEIL', accent: 0xff5a3c, ink: 0x2a0a08, soft: 0xffb09a, detail: 'lava' },
+    { g: 3, name: 'ANDROMEDA RIFT', accent: 0x3cff9a, ink: 0x0a2a18, soft: 0xbfffe0, detail: 'organic' },
+    { g: 4, name: 'SIRIUS BURN', accent: 0xffd257, ink: 0x2a2008, soft: 0xfff0b0, detail: 'sun' },
+    { g: 5, name: 'VEGA DRIFT', accent: 0xb47bff, ink: 0x1a0a2a, soft: 0xe0c8ff, detail: 'vortex' },
+    { g: 6, name: 'LYRA HALO', accent: 0x9fd8ff, ink: 0x0a1a2a, soft: 0xd8f0ff, detail: 'crystal' },
+    { g: 7, name: 'TAURUS MAW', accent: 0xff2a7a, ink: 0x2a0a1a, soft: 0xffa0c8, detail: 'pulsar' },
+    { g: 8, name: 'DRACO COIL', accent: 0xff9a3c, ink: 0x0a0a08, soft: 0xffc090, detail: 'hole' },
+    { g: 9, name: 'PHOENIX CORE', accent: 0x4ade80, ink: 0x0a1a0a, soft: 0xb0ffc0, detail: 'ruins' },
+    { g: 10, name: "QUEEN'S ABYSS", accent: 0xff2d55, ink: 0x1a0408, soft: 0xff9ab0, detail: 'eclipse' }
+  ];
+
+  LDD.galaxyTheme = function (g) {
+    g = Math.max(1, Math.min(10, g || 1));
+    return THEMES[g - 1];
+  };
 })(window.LDD);
