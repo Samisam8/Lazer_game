@@ -1,6 +1,6 @@
 /* ============================================================================
  *  LASER DODGE & DASH — galaxy tower maps
- *  One galaxy at a time. Each galaxy draws a different tower shape from
+ *  One galaxy at a time. Each galaxy draws its own tower from
  *  laser-dodge-towers.js: the levels climb the tower from the bottom node to
  *  the boss at the top. Locked galaxies show only a padlock.
  * ========================================================================== */
@@ -141,6 +141,8 @@ window.LDD = window.LDD || {};
     this.gTower = this.add.graphics();
     this.gNodes = this.add.graphics();
     layer.add([this.gTower, this.gNodes]);
+    this.towerArt = null;
+    this.towerUpdate = null;
 
     this.towerNodes = [];
     this.towerNums = [];
@@ -175,6 +177,22 @@ window.LDD = window.LDD || {};
   };
 
   /* ---------------------------------------------------------------- paint --- */
+
+  /** Build the tower art once and keep its update callback for the frame loop. */
+  GameScene.prototype.setTowerArt = function (tower, lay, acc, soft) {
+    if (this.towerArt) {
+      this.towerArt.destroy();
+      this.towerArt = null;
+      this.towerUpdate = null;
+    }
+    var art = LDD.createTower(this, tower, lay, acc, soft);
+    if (this.levelsLayer && this.gTower) {
+      var at = this.levelsLayer.list.indexOf(this.gTower);
+      this.levelsLayer.addAt(art.container, at < 0 ? this.levelsLayer.length : at);
+    }
+    this.towerArt = art.container;
+    this.towerUpdate = art.update;
+  };
 
   GameScene.prototype.mapGalaxyList = function () {
     var g = this.mapGalaxy;
@@ -252,14 +270,14 @@ window.LDD = window.LDD || {};
     this.bossLabel.setVisible(false);
 
     if (!open) {
-      LDD.drawTowerArt(gt, tower, lay, 0x36505f, 0x54707f);
+      this.setTowerArt(tower, lay, 0x36505f, 0x54707f);
       padlock(gn, W / 2, 370, 0x55707f, 3.2);
       this.mapHint.setText('FINISH GALAXY ' + (gsel - 1));
       return;
     }
     this.mapHint.setText('TAP A NODE TO LAUNCH');
 
-    LDD.drawTowerArt(gt, tower, lay, acc, soft);
+    this.setTowerArt(tower, lay, acc, soft);
 
     var nodes = lay.nodes;
     var self = this;
@@ -402,7 +420,7 @@ window.LDD = window.LDD || {};
     if (this.towerNodes) {
       for (var i = 0; i < this.towerNodes.length; i++) {
         var c = this.towerNodes[i];
-        if (Math.hypot(p.x - c.x, py - c.y) <= c.r + 9) {
+            if (Math.hypot(p.x - c.x, py - c.y) <= c.r + 9) {
           if (!LDD.levelOpen(c.n)) {
             LDD.audio.close();
             this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
@@ -432,5 +450,11 @@ window.LDD = window.LDD || {};
   GameScene.prototype.layout = function () {
     baseLayout.call(this);
     if (this.levelsLayer) this.levelsLayer.y = this.uiOff;
+  };
+
+  var baseUpdateMap = GameScene.prototype.update;
+  GameScene.prototype.update = function (time, delta) {
+    baseUpdateMap.call(this, time, delta);
+    if (this.levelsOpen && this.towerUpdate) this.towerUpdate(time);
   };
 })(window.LDD);
