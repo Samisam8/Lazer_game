@@ -41,7 +41,17 @@ window.LDD = window.LDD || {};
       this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05 });
       this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd });
     } else {
-      this.shots.push({ x: this.ship.x, y: y, vx: 0, vy: -spd });
+      var n = (LDD.shotCount ? LDD.shotCount() : 1) || 1;
+      if (n <= 1) {
+        this.shots.push({ x: this.ship.x, y: y, vx: 0, vy: -spd });
+      } else if (n === 2) {
+        this.shots.push({ x: this.ship.x - 7, y: y, vx: -60, vy: -spd });
+        this.shots.push({ x: this.ship.x + 7, y: y, vx: 60, vy: -spd });
+      } else {
+        this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd });
+        this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05 });
+        this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd });
+      }
     }
 
     this.sparkBurst.explode(2, this.ship.x, y);
