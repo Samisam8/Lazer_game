@@ -60,6 +60,7 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < LDD.SKINS.length; i++) {
       var sk = LDD.SKINS[i];
+      if (sk.showroom) continue;
       var pos = positions[i % 8];
       var cw = 176;
       var ch = 48;
@@ -67,15 +68,15 @@ window.LDD = window.LDD || {};
       var y0 = pos.y - ch / 2;
 
       var g = this.add.graphics();
-      var name = this.add.text(x0 + 54, pos.y - 15, sk.name, {
-        fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#eafcff'
+      var name = this.add.text(x0 + 54, pos.y - 16, (sk.tier ? 'T' + sk.tier + ' ' : '') + sk.name, {
+        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0, 0.5);
 
-      var price = this.add.text(x0 + 54, pos.y + 1, '', {
-        fontFamily: MONO, fontSize: '9px', color: '#7ea6bd'
+      var stats = this.add.text(x0 + 54, pos.y + 0, '', {
+        fontFamily: MONO, fontSize: '8px', color: '#7ea6bd'
       }).setOrigin(0, 0.5);
 
-      var state = this.add.text(x0 + 54, pos.y + 16, '', {
+      var state = this.add.text(x0 + 54, pos.y + 14, '', {
         fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#9fc0d4'
       }).setOrigin(0, 0.5);
 
@@ -87,11 +88,11 @@ window.LDD = window.LDD || {};
       swatch.lineStyle(2, sk.core, 1);
       swatch.strokeCircle(x0 + 27, pos.y, 14);
 
-      layer.add([g, swatch, name, price, state]);
+      layer.add([g, swatch, name, stats, state]);
 
       this.skinCards.push({
         id: sk.id, skin: sk, page: Math.floor(i / 8), x0: x0, y0: y0, w: cw, h: ch,
-        g: g, name: name, price: price, state: state, swatch: swatch
+        g: g, name: name, stats: stats, state: state, swatch: swatch
       });
     }
 
@@ -141,12 +142,19 @@ window.LDD = window.LDD || {};
     }, { size: 10 });
     this.shakeBtn.group = 'skins';
 
-    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 568, 160, 38, function () {
+    this.skinsBack = this.addButton(layer, 'BACK', W / 2, 560, 160, 38, function () {
       self.closeSkins();
     }, { size: 14 });
     this.skinsBack.group = 'skins';
+
+    this.showroomBtn = this.addButton(layer, 'SHOWROOM', W / 2, 606, 160, 30, function () {
+      self.openShowroom();
+    }, { size: 11, color: COL.violet });
+    this.showroomBtn.group = 'skins';
+
     this.setGroup('skins', false);
 
+    this.buildShowroom();
     this.paintSkins();
   };
 
@@ -160,7 +168,7 @@ window.LDD = window.LDD || {};
       var shown = c.page === this.skinPage;
       c.g.setVisible(shown);
       c.name.setVisible(shown);
-      c.price.setVisible(shown);
+      c.stats.setVisible(shown);
       c.state.setVisible(shown);
       c.swatch.setVisible(shown);
       if (!shown) continue;
@@ -183,11 +191,10 @@ window.LDD = window.LDD || {};
         c.state.setText('BUY').setColor('#e0b44d');
       }
 
-      c.price.setText(
-        sk.prestige ? 'PRESTIGE ' + sk.prestige :
-          sk.price === 0 ? (sk.boss ? 'BEAT WAVE 5' : 'STARTER SHIP') :
-          isOwned ? 'OWNED' : sk.price + ' COINS'
-      ).setColor(isOwned || sk.price === 0 ? '#7ea6bd' : '#e0b44d');
+      c.stats.setText(
+        'HP +' + (sk.hull || 0) + '  SHD ' + (100 + (sk.hull || 0)) + '  WPN x' + (sk.shots || 1) +
+        (sk.price ? ('   ' + sk.price + ' C') : '')
+      ).setColor('#7ea6bd');
     }
 
     for (i = 0; i < this.upRows.length; i++) {
@@ -355,4 +362,188 @@ window.LDD = window.LDD || {};
     LDD.audio.close();
     this.showPopup(W / 2, 520 + this.uiOff, 'NEED ' + (price - LDD.profile.coins) + ' MORE', COL.laser);
   };
+  /* ------------------------------------------------------------- showroom -- */
+
+  GameScene.prototype.buildShowroom = function () {
+    var self = this;
+    var layer = this.add.container(0, 0).setDepth(66).setVisible(false);
+
+    var dim = this.add.graphics();
+    dim.fillStyle(COL.ink, 0.95);
+    dim.fillRect(0, -1200, W, 3000);
+    layer.add(dim);
+
+    var panel = this.add.graphics();
+    panel.fillStyle(COL.panel, 0.98);
+    panel.fillRoundedRect(16, 16, W - 32, 628, 20);
+    panel.lineStyle(2, COL.violet, 0.45);
+    panel.strokeRoundedRect(16, 16, W - 32, 628, 20);
+    layer.add(panel);
+
+    var title = this.add.text(W / 2, 40, 'SHOWROOM', {
+      fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#eafcff',
+      shadow: { offsetX: 0, offsetY: 0, color: '#9d4edd', blur: 16, fill: true }
+    }).setOrigin(0.5);
+    var coins = this.add.text(W / 2, 68, 'COINS  0', {
+      fontFamily: MONO, fontSize: '14px', color: '#e0b44d'
+    }).setOrigin(0.5);
+    layer.add([title, coins]);
+    this.showroomCoinsText = coins;
+
+    this.showroomCards = [];
+    var positions = [
+      { x: 104, y: 150 }, { x: 286, y: 150 },
+      { x: 104, y: 260 }, { x: 286, y: 260 },
+      { x: 104, y: 370 }, { x: 286, y: 370 }
+    ];
+
+    var showroomSkins = [];
+    for (var i = 0; i < LDD.SKINS.length; i++) if (LDD.SKINS[i].showroom) showroomSkins.push(LDD.SKINS[i]);
+
+    for (var j = 0; j < showroomSkins.length; j++) {
+      var sk = showroomSkins[j];
+      var pos = positions[j % positions.length];
+      var cw = 176, ch = 96;
+      var x0 = pos.x - cw / 2, y0 = pos.y - ch / 2;
+      var g = this.add.graphics();
+      var name = this.add.text(x0 + 8, pos.y - 30, sk.name, {
+        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#eafcff'
+      }).setOrigin(0, 0.5);
+      var stats = this.add.text(x0 + 8, pos.y - 10, '', {
+        fontFamily: MONO, fontSize: '8px', color: '#7ea6bd'
+      }).setOrigin(0, 0.5);
+      var cond = this.add.text(x0 + 8, pos.y + 6, '', {
+        fontFamily: MONO, fontSize: '8px', color: '#9fc0d4'
+      }).setOrigin(0, 0.5);
+      var state = this.add.text(pos.x, pos.y + 34, '', {
+        fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#e0b44d'
+      }).setOrigin(0.5);
+      var swatch = this.add.graphics();
+      swatch.fillStyle(sk.body, 0.16);
+      swatch.fillCircle(x0 + 27, pos.y - 30, 16);
+      swatch.fillStyle(sk.body, 0.95);
+      swatch.fillCircle(x0 + 27, pos.y - 30, 7);
+      swatch.lineStyle(2, sk.core, 1);
+      swatch.strokeCircle(x0 + 27, pos.y - 30, 11);
+
+      layer.add([g, swatch, name, stats, cond, state]);
+      this.showroomCards.push({
+        id: sk.id, skin: sk, x0: x0, y0: y0, w: cw, h: ch,
+        g: g, name: name, stats: stats, cond: cond, state: state, swatch: swatch
+      });
+    }
+
+    this.showroomBack = this.addButton(layer, 'BACK', W / 2, 560, 160, 38, function () {
+      self.closeShowroom();
+    }, { size: 14 });
+    this.showroomBack.group = 'showroom';
+    this.setGroup('showroom', false);
+
+    this.showroomLayer = layer;
+    this.paintShowroom();
+  };
+
+  GameScene.prototype.paintShowroom = function () {
+    var i;
+    if (this.showroomCoinsText) this.showroomCoinsText.setText('COINS  ' + LDD.profile.coins);
+    for (i = 0; i < this.showroomCards.length; i++) {
+      var c = this.showroomCards[i];
+      var sk = c.skin;
+      var reached = (LDD.levelsGot().unlocked || 1) >= (sk.unlockLevel || 1);
+      var owned = LDD.skinOwned(sk.id);
+      var equipped = LDD.profile.equipped === sk.id;
+
+      c.g.clear();
+      c.g.fillStyle(equipped ? sk.body : 0x081a28, equipped ? 0.14 : 0.85);
+      c.g.fillRoundedRect(c.x0, c.y0, c.w, c.h, 14);
+      c.g.lineStyle(equipped ? 2.5 : 1.2, equipped ? sk.body : 0x1d4a5c, equipped ? 1 : 0.85);
+      c.g.strokeRoundedRect(c.x0, c.y0, c.w, c.h, 14);
+
+      c.stats.setText('HP +' + (sk.hull || 0) + '  SHD ' + (100 + (sk.hull || 0)) + '  WPN x' + (sk.shots || 1)).setColor('#7ea6bd');
+      c.cond.setText(reached ? 'UNLOCKED AT LVL ' + sk.unlockLevel : 'REACH LEVEL ' + sk.unlockLevel).setColor(reached ? '#9dff6b' : '#ff8aa6');
+
+      if (equipped) {
+        c.state.setText('EQUIPPED').setColor('#eafcff');
+      } else if (owned) {
+        c.state.setText('TAP TO USE').setColor('#9fc0d4');
+      } else if (reached) {
+        c.state.setText('WATCH AD TO UNLOCK').setColor('#ffb800');
+      } else {
+        c.state.setText('LOCKED').setColor('#ff2d55');
+      }
+    }
+  };
+
+  GameScene.prototype.setShowroomVisible = function (on) {
+    if (this.showroomLayer) this.showroomLayer.setVisible(on);
+    this.setGroup('showroom', on);
+  };
+
+  GameScene.prototype.openShowroom = function () {
+    this.showroomOpen = true;
+    this.skinsOpen = false;
+    if (this.skinsLayer) this.setSkinsVisible(false);
+    this.paintShowroom();
+    this.setShowroomVisible(true);
+  };
+
+  GameScene.prototype.closeShowroom = function () {
+    this.showroomOpen = false;
+    if (this.showroomLayer) this.setShowroomVisible(false);
+    if (this.skinsLayer) this.setSkinsVisible(true);
+    this.paintSkins();
+  };
+
+  GameScene.prototype.placeShowroom = function () {
+    if (this.showroomLayer) this.showroomLayer.y = this.uiOff;
+  };
+
+  var basePlaceSkins = GameScene.prototype.placeSkins;
+  GameScene.prototype.placeSkins = function () {
+    basePlaceSkins.call(this);
+    if (typeof this.placeShowroom === 'function') this.placeShowroom();
+  };
+
+  GameScene.prototype.clickShowroom = function (p) {
+    var py = p.y - this.uiOff;
+    for (var i = 0; i < this.showroomCards.length; i++) {
+      var c = this.showroomCards[i];
+      if (p.x >= c.x0 && p.x <= c.x0 + c.w && py >= c.y0 && py <= c.y0 + c.h) {
+        this.pickShowroom(c.id);
+        return;
+      }
+    }
+    this.clickButtons(p, this.uiOff);
+  };
+
+  GameScene.prototype.pickShowroom = function (id) {
+    var sk = LDD.getSkin(id);
+    if (!sk) return;
+    var reached = (LDD.levelsGot().unlocked || 1) >= (sk.unlockLevel || 1);
+    if (LDD.profile.equipped === id) { LDD.audio.ui(); return; }
+    if (LDD.skinOwned(id)) {
+      LDD.equipSkin(id);
+      this.applySkin();
+      LDD.audio.ui();
+      this.paintShowroom();
+      this.showPopup(W / 2, 520 + this.uiOff, sk.name + ' READY', sk.body);
+      return;
+    }
+    if (!reached) {
+      LDD.audio.close();
+      this.showPopup(W / 2, 520 + this.uiOff, 'REACH LEVEL ' + sk.unlockLevel, COL.laser);
+      return;
+    }
+    // fake ad unlock
+    if (LDD.unlockSkin(id)) {
+      LDD.equipSkin(id);
+      this.applySkin();
+      LDD.audio.coin();
+      this.paintShowroom();
+      this.showPopup(W / 2, 520 + this.uiOff, sk.name + ' UNLOCKED', sk.body);
+      return;
+    }
+    LDD.audio.close();
+  };
+
 })(window.LDD);
