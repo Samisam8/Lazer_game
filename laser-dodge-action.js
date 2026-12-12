@@ -31,6 +31,8 @@ window.LDD = window.LDD || {};
     this.boss = null;
   };
 
+  /* ---------------------------------------------------------------- ORBS --- */
+
   GameScene.prototype.spawnOrb = function () {
     var gold = this.goldCount < 1 && this.rand() < LDD.GOLD_CHANCE;
     var lane = Math.floor(this.rand() * 4);
@@ -92,13 +94,15 @@ window.LDD = window.LDD || {};
     } else {
       this.pickBurst.explode(8, orb.x, orb.y);
       this.ringPulse(orb.x, orb.y, COL.orb, 10, 3, 340);
-      this.showPopup(orb.x, orb.y - 16, '+' + gain, COL.orb);
+      this.showPopup(orb.x, orb.y - 14, '+' + gain, COL.orb);
       this.borderFlash = Math.max(this.borderFlash, 0.3);
     }
 
     this.audio.orb(this.combo, !!orb.gold);
     this.addMissionProgress('orbs', 1);
   };
+
+  /* --------------------------------------------------------------- COMBO --- */
 
   GameScene.prototype.addCombo = function () {
     var before = this.multiplier;
@@ -124,9 +128,12 @@ window.LDD = window.LDD || {};
     }
   };
 
+  /* ------------------------------------------------------------- SPAWNING --- */
+
   GameScene.prototype.updateSpawning = function (dt) {
     if (this.pausedSpawn > 0) this.pausedSpawn -= dt;
 
+    // ---- enemies ---------------------------------------------------------
     if (!this.boss && this.pausedSpawn <= 0) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
@@ -136,12 +143,14 @@ window.LDD = window.LDD || {};
       }
     }
 
+    // ---- lasers ----------------------------------------------------------
     this.laserTimer -= dt;
     if (this.laserTimer <= 0) {
       this.laserTimer = this.spawnInterval * this.randBetween(0.9, 1.3);
       if (this.lasers.length < this.maxLasers) this.spawnLaserPattern();
     }
 
+    // ---- orbs ------------------------------------------------------------
     this.orbTimer -= dt;
     if (this.orbTimer <= 0) {
       if (this.orbs.length < 4) {
@@ -166,6 +175,8 @@ window.LDD = window.LDD || {};
     if (r < 0.78) return 'stinger';
     return 'mantis';
   };
+
+  /* ------------------------------------------------------------ MISSIONS --- */
 
   GameScene.prototype.addMissionProgress = function (kind, amount) {
     var m = this.mission;
@@ -207,6 +218,8 @@ window.LDD = window.LDD || {};
     }
   };
 
+  /* ---------------------------------------------------------------- WAVES --- */
+
   GameScene.prototype.updateWaves = function (dt) {
     if (this.campaign || this.boss) return;
 
@@ -224,6 +237,8 @@ window.LDD = window.LDD || {};
       this.cameras.main.flash(140, 24, 50, 80);
     }
   };
+
+  /* ----------------------------------------------------------- COLLISIONS --- */
 
   GameScene.prototype.hitEnemy = function (e, dmg) {
     e.hp -= dmg;
@@ -270,7 +285,7 @@ window.LDD = window.LDD || {};
 
     this.boom.explode(60, b.x, b.y);
     this.ringPulse(b.x, b.y, COL.ice, 12, 9, 620);
-    this.ringPulse(b.x, b.y, COL.gold, 8, 13, 700);
+    this.ringPulse(b.x, b.y, COL.gold, 8, 13, 760);
     this.audio.bigBoom();
     LDD.shake(this, 380, 0.012);
     this.cameras.main.flash(240, 90, 20, 50);
@@ -291,6 +306,7 @@ window.LDD = window.LDD || {};
     var px = this.ship.x;
     var py = this.ship.y;
 
+    // ---- player shots vs enemies and boss --------------------------------
     for (i = this.shots.length - 1; i >= 0; i--) {
       var s = this.shots[i];
       var hit = false;
@@ -328,6 +344,7 @@ window.LDD = window.LDD || {};
       if (hit) this.shots.splice(i, 1);
     }
 
+    // ---- enemy body vs ship ----------------------------------------------
     for (j = this.enemies.length - 1; j >= 0; j--) {
       var en = this.enemies[j];
       if (en.attached) continue;
@@ -343,6 +360,7 @@ window.LDD = window.LDD || {};
       }
     }
 
+    // ---- enemy shots ------------------------------------------------------
     for (i = this.foeShots.length - 1; i >= 0; i--) {
       var f = this.foeShots[i];
       if (Math.hypot(px - f.x, py - f.y) < f.r + HIT_R + 2) {
@@ -356,6 +374,7 @@ window.LDD = window.LDD || {};
 
     if (this.invulnMs > 0) return;
 
+    // ---- live lasers ------------------------------------------------------
     for (i = 0; i < this.lasers.length; i++) {
       var h = this.lasers[i];
       if (!h.fired || h.fire <= 0) continue;
@@ -414,6 +433,8 @@ window.LDD = window.LDD || {};
       this.die();
     }
   };
+
+  /* ----------------------------------------------------------------- DEATH -- */
 
   GameScene.prototype.die = function () {
     if (this.mode !== 'play') return;
