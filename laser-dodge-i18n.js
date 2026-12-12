@@ -1,0 +1,198 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — language (Arabic / English)
+ *  One saved key, laserdash.lang.v1, drives every canvas text. Static labels
+ *  come from the dictionary; labels with numbers use the rules below.
+ *  English stays the source text, so a missing entry is still readable.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var KEY = 'laserdash.lang.v1';
+  var GameScene = LDD.GameScene;
+  var current = 'en';
+
+  var DICT = {
+    // menu
+    'LASER': 'ليزر',
+    'DODGE & DASH': 'دودج آند داش',
+    'One thumb. A highway of lasers.': 'إصبع واحد. طريق من الليزر.',
+    'LEVELS': 'المراحل',
+    'CONTINUE': 'متابعة',
+    'ENDLESS': 'بلا نهاية',
+    'SURVIVE': 'انجُ',
+    'DAILY': 'اليومي',
+    'ONE RUN': 'محاولة واحدة',
+    'HANGAR': 'المرآب',
+    'SHIPS': 'المركبات',
+    'BEST': 'الأفضل',
+    'COINS': 'العملات',
+    'STARS': 'النجوم',
+    'DRAG TO FLY  \u00B7  AUTO-FIRE ON': 'اسحب للطيران  \u00B7  الرمي التلقائي شغال',
+    'DRAG TO FLY  \u00B7  AUTO-FIRE OFF': 'اسحب للطيران  \u00B7  الرمي التلقائي طافي',
+    'RETURN': 'رجوع',
+    'HANGAR & SHIPS': 'المرآب والمركبات',
+    'SHOWROOM': 'المعرض',
+    // settings
+    'SETTINGS': 'الإعدادات',
+    'CLOSE': 'إغلاق',
+    'CONTROL MODE': 'طريقة التحكم',
+    'AUTO-FIRE': 'الرمي التلقائي',
+    'SCREEN SHAKE': 'اهتزاز الشاشة',
+    'SOUND FX': 'الصوت',
+    'LANGUAGE': 'اللغة',
+    'VOLUME': 'مستوى الصوت',
+    'CLEAR PROGRESS': 'مسح التقدّم',
+    'RELATIVE': 'نسبي',
+    'ON SHIP': 'على المركبة',
+    'ON': 'شغال',
+    'OFF': 'طافي',
+    'ARABIC': 'العربية',
+    'ENGLISH': 'الإنجليزية',
+    'TAP AGAIN': 'اضغط مرة أخرى',
+    'ERASED': 'تم المسح',
+    // pause
+    'PAUSED': 'متوقف',
+    'RESUME': 'متابعة',
+    'RESTART': 'إعادة المرحلة',
+    'MAP': 'الخريطة',
+    'MAIN MENU': 'القائمة',
+    'TAP TO RESUME': 'اضغط للمتابعة',
+    'SOUND  ON': 'الصوت شغال',
+    'SOUND  OFF': 'الصوت طافي',
+    'CLEAR': 'مسح',
+    // hud
+    'SCORE': 'النقاط',
+    'PLAYER HEALTH': 'صحة اللاعب',
+    'LIVES': 'الأرواح',
+    'SHIELD': 'الدرع',
+    'DASH': 'اندفاع',
+    'FIRE': 'رمي',
+    'BOSS': 'الزعيم',
+    'WAVE': 'الموجة',
+    'TIME': 'الوقت',
+    'KILLS': 'القتلات',
+    'COMBO': 'كومبو',
+    'MISSION OBJECTIVE': 'هدف المهمة',
+    'PAUSE': 'إيقاف',
+    // map
+    'GALAXY': 'المجرة',
+    'LEVEL': 'المرحلة',
+    'BACK': 'رجوع'
+  };
+
+  // Texts that carry numbers or names.
+  var RULES = [
+    [/^SCORE$/, 'النقاط'],
+    [/^COINS (\d+)$/, 'العملات $1'],
+    [/^STARS (\d+)\/(\d+)$/, 'النجوم $1/$2'],
+    [/^LIVES: (\d+) \/ (\d+)$/, 'الأرواح: $1 / $2'],
+    [/^SHIELD: (\d+)%$/, 'الدرع: $1%'],
+    [/^HP: (.+)$/, 'الصحة: $1'],
+    [/^WAVE (\d+)$/, 'الموجة $1'],
+    [/^WAVE  (\d+)$/, 'الموجة $1'],
+    [/^BOSS  WAVE (\d+)$/, 'موجة الزعيم $1'],
+    [/^BOSS: (.+?)\s+HP (\d+)%$/, 'الزعيم: $1  HP $2%'],
+    [/^LEVEL (\d+)\s+\\u00B7\s+(.+)$/, 'المرحلة $1 · $2'],
+    [/^LEVEL (\d+): (.+)$/, 'المرحلة $1: $2'],
+    [/^TIME: (.+)$/, 'الوقت: $1'],
+    [/^KILLS (\d+) \/ (\d+)$/, 'القتلات $1 / $2'],
+    [/^LIVES (\d+) \/ (\d+)$/, 'الأرواح $1 / $2'],
+    [/^LIVES (\d+)\/(\d+)$/, 'الأرواح $1/$2'],
+    [/^LEVEL (\d+)$/, 'المرحلة $1'],
+    [/^GALAXY (\d+) (.+)   \\u00B7   STARS (\d+)\/(\d+)$/, 'المجرة $1 $2   ·   النجوم $3/$4'],
+    [/^GALAXY (\d+)$/, 'المجرة $1'],
+    [/^L(\d+) \\u00B7 BOSS$/, 'L$1 · زعيم'],
+    [/^COLLECT (\d+) ORBS(\s+(\d+)\/\d+)?$/, 'اجمع $1 كرات$2'],
+    [/^DESTROY (\d+) FOES(\s+(\d+)\/\d+)?$/, 'دمّر $1 أعداء$2'],
+    [/^REACH ([\d,]+)(\s+([\d,]+\/[\d,]+))?$/, 'اوصل $1$2'],
+    [/^(\d+) CLOSE CALLS(\s+(\d+)\/\d+)?$/, '$1 اقتراب خطير$2'],
+    [/^DASH (\d+) TIMES(\s+(\d+)\/\d+)?$/, 'اندفع $1 مرات$2'],
+    [/^SURVIVE WAVE (\d+)(\s+(\d+)\/\d+)?$/, 'انجُ من الموجة $1$2'],
+    [/^\\u00D7(\d+)  COMBO  (\d+)$/, '×$1  كومبو  $2'],
+    [/^BOSS: (.+)$/, 'الزعيم: $1']
+  ];
+
+  function translate(s) {
+    if (current !== 'ar' || typeof s !== 'string' || !s) return s;
+    if (DICT[s] !== undefined) return DICT[s];
+    for (var i = 0; i < RULES.length; i++) {
+      if (RULES[i][0].test(s)) return s.replace(RULES[i][0], RULES[i][1]);
+    }
+    return s;
+  }
+
+  LDD.t = translate;
+  LDD.lang = function () { return current; };
+  LDD.LANG_KEY = KEY;
+
+  function stored() {
+    var v = 'en';
+    try { v = LDD.safeGet(KEY, 'en'); } catch (e) { v = 'en'; }
+    return v === 'ar' ? 'ar' : 'en';
+  }
+
+  current = stored();
+
+  /* --------------------------------------------------------------- text --- */
+
+  function patchText(o) {
+    if (!o || o._i18n) return;
+    o._i18n = true;
+    o._en = String(o.text == null ? '' : o.text);
+    o._setText = o.setText;
+    o.setText = function (v) {
+      this._en = String(v == null ? '' : v);
+      return this._setText(translate(this._en));
+    };
+    if (current === 'ar') o._setText(translate(o._en));
+  }
+
+  function patchFactory(scene) {
+    if (scene._i18nAdd) return;
+    scene._i18nAdd = true;
+    var add = scene.add;
+    var baseText = add.text;
+    add.text = function (x, y, text, style) {
+      var o = baseText.call(add, x, y, text, style);
+      patchText(o);
+      return o;
+    };
+  }
+
+  function refreshAll(scene) {
+    var list = scene.children.list;
+    for (var i = 0; i < list.length; i++) walk(list[i]);
+  }
+
+  function walk(o) {
+    if (!o) return;
+    if (o._i18n && o._setText) {
+      o._setText(translate(o._en));
+    }
+    if (o.list) {
+      for (var i = 0; i < o.list.length; i++) walk(o.list[i]);
+    }
+  }
+
+  LDD.setLang = function (lang) {
+    current = lang === 'ar' ? 'ar' : 'en';
+    LDD.safeSet(KEY, current);
+    var game = LDD.game || window.__lddGame;
+    var scenes = (game && game.scene && game.scene.scenes) || [];
+    for (var i = 0; i < scenes.length; i++) refreshAll(scenes[i]);
+    return current;
+  };
+
+  LDD.toggleLang = function () {
+    return LDD.setLang(current === 'ar' ? 'en' : 'ar');
+  };
+
+  var baseCreate = GameScene.prototype.create;
+  GameScene.prototype.create = function () {
+    patchFactory(this);
+    baseCreate.call(this);
+  };
+})(window.LDD);
