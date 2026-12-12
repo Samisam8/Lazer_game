@@ -22,7 +22,8 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.hitPause = function (p) {
-    return near(p.x, p.y, W - 28, 28, 22);
+    // 26 px radius so a thumb that lands just beside the icon still counts
+    return near(p.x, p.y, W - 28, 28, 26);
   };
 
   GameScene.prototype.hitDash = function (p) {
@@ -65,6 +66,10 @@ window.LDD = window.LDD || {};
       self.audio.unlock();
       self.paintSettings();
 
+      if (self.settingsOpen) {
+        self.clickSettings(p);
+        return;
+      }
       if (self.mode !== 'menu' && self.hitMute(p)) {
         self.toggleMute();
         return;
@@ -85,7 +90,7 @@ window.LDD = window.LDD || {};
       }
 
       if (self.mode === 'pause') {
-        self.resumeGame();
+        if (self.clickPause) self.clickPause(p);
         return;
       }
 
@@ -204,13 +209,15 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.pauseGame = function () {
-    if (self.mode !== 'play') return;
+    if (this.mode !== 'play') return;
     this.mode = 'pause';
     this.fireHeld = false;
     this.paused = true;
     this.cancelDrag();
+    if (this.layoutPause) this.layoutPause();
+    if (this.paintPause) this.paintPause();
     if (this.pauseLayer) this.pauseLayer.setVisible(true);
-    LDD.audio.pause();
+    this.audio.pause();
   };
 
   GameScene.prototype.resumeGame = function () {
@@ -218,24 +225,88 @@ window.LDD = window.LDD || {};
     this.mode = 'play';
     this.paused = false;
     if (this.pauseLayer) this.pauseLayer.setVisible(false);
+    LDD.audio.unlock();
+    this.audio.ui();
+  };
+
+  GameScene.prototype.paintPause = function () {
+    if (!this.pauseBtns) return;
+    var off = this.audio.isMuted();
+    for (var i = 0; i < this.pauseBtns.length; i++) {
+      var b = this.pauseBtns[i];
+      if (b.id === 'sound') {
+        var label = off ? 'SOUND  OFF' : 'SOUND  ON';
+        if (b.text._en !== label) b.text.setText(label);
+        b.text.setColor(off ? '#94a3b8' : '#ff8aa6');
+      }
+    }
+  };
+
+  /** Pause overlay buttons: resume, restart, map, sound, plus the gear. */
+  GameScene.prototype.clickPause = function (p) {
+    var g = this.pauseGear;
+    if (g && Math.hypot(p.x - g.x, p.y - g.y) <= g.r + 8) {
+      this.openSettings();
+      return true;
+    }
+    var list = this.pauseBtns || [];
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
+        if (b.id === 'resume') {
+          this.resumeGame();
+        } else if (b.id === 'restart') {
+          this.restartLevel();
+        } else if (b.id === 'map') {
+          this.exitToMap();
+        } else if (b.id === 'sound') {
+          this.toggleMute();
+          this.paintPause();
+        }
+        return true;
+      }
+    }
+    return true;
+  };
+
+  GameScene.prototype.restartLevel = function () {
+    if (this.pauseLayer) this.pauseLayer.setVisible(false);
+    this.paused = false;
+    this.settingsOpen = false;
+    if (this.settingsLayer) this.settingsLayer.setVisible(false);
     LDD.audio.ui();
+    if (this.campaign && this.levelNum) this.startLevel(this.levelNum);
+    else this.startGame(this.daily);
+  };
+
+  GameScene.prototype.exitToMap = function () {
+    if (this.pauseLayer) this.pauseLayer.setVisible(false);
+    this.paused = false;
+    this.settingsOpen = false;
+    if (this.settingsLayer) this.settingsLayer.setVisible(false);
+    LDD.audio.ui();
+    var wasCampaign = !!this.campaign;
+    this.mode = 'menu';
+    this.showMenu();
+    if (wasCampaign && typeof this.openLevels === 'function') this.openLevels();
   };
 
   GameScene.prototype.handleActions = function () {
     if (Phaser.Input.Keyboard.JustDown(this.keys.mute)) this.toggleMute();
 
     if (Phaser.Input.Keyboard.JustDown(this.keys.esc)) {
-      if (this.mode === 'play') self.pauseGame();
-      else if (this.mode === 'pause') self.resumeGame();
-      else if (this.helpOpen) self.hideHelp();
+      if (this.settingsOpen) this.closeSettings();
+      else if (this.mode === 'play') this.pauseGame();
+      else if (this.mode === 'pause') this.resumeGame();
+      else if (this.helpOpen) this.hideHelp();
     }
 
     if (this.mode === 'play') {
-      if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) self.tryDash();
+      if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
       if (!this.skinsOpen && !this.levelsOpen && !this.helpOpen &&
         Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
-        self.startGame(this.mode === 'over' ? this.daily : false);
+        this.startGame(this.mode === 'over' ? this.daily : false);
       }
     }
   };
