@@ -27,6 +27,7 @@ window.LDD = window.LDD || {};
     hexer: { r: 16, hp: 2, speed: 86, points: 115, coin: 1.1, drop: 0.22 }
   };
 
+  /** Build one enemy of `type` at a lane or a given x. */
   GameScene.prototype.spawnEnemy = function (type, x) {
     if (type === 'drone' || type === 'lasher' || type === 'brute' ||
         !(type in TYPES)) {
@@ -280,12 +281,18 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.drawBoss = function (g, b) {
     var flash = b.flash > 0;
+    var key = (b && b.key) ? b.key : 'dread';
+    if (key !== 'dread') {
+      this.drawV10Boss(g, b, flash);
+      return;
+    }
     var main = flash ? 0xffffff : COL.laser;
     var t = b.t;
 
     g.fillStyle(COL.laser, 0.10);
     g.fillCircle(b.x, b.y, 92);
 
+    // wings
     g.fillStyle(0x1c0710, 1);
     g.beginPath();
     g.moveTo(b.x - 72, b.y - 12);
@@ -304,6 +311,7 @@ window.LDD = window.LDD || {};
     g.lineStyle(2.5, main, 0.95);
     g.strokePath();
 
+    // hull
     g.fillStyle(0x12040b, 1);
     g.beginPath();
     g.moveTo(b.x, b.y + 42);
@@ -316,6 +324,7 @@ window.LDD = window.LDD || {};
     g.lineStyle(3, main, 1);
     g.strokePath();
 
+    // core
     var pulse = 0.6 + 0.4 * Math.sin(t * 5);
     g.fillStyle(COL.gold, 0.3 * pulse);
     g.fillCircle(b.x, b.y, 20);
@@ -324,11 +333,122 @@ window.LDD = window.LDD || {};
     g.fillStyle(0xffffff, 1);
     g.fillCircle(b.x, b.y, 3.5);
 
+    // cannons
     g.fillStyle(main, 0.9);
     g.fillRoundedRect(b.x - 30, b.y + 18, 7, 20, 3);
     g.fillRoundedRect(b.x + 23, b.y + 18, 7, 20, 3);
     g.fillStyle(COL.laserSoft, 0.8);
     g.fillCircle(b.x - 26.5, b.y + 39, 4);
     g.fillCircle(b.x + 26.5, b.y + 39, 4);
+  };
+
+  GameScene.prototype.drawV10Boss = function (g, b, flash) {
+    var main = flash ? 0xffffff : (b.color || 0xff2d55);
+    var t = b.t;
+    g.fillStyle(b.color || 0xff2d55, 0.08);
+    g.fillCircle(b.x, b.y, 96);
+    switch (b.key) {
+      case 'ignis':
+        g.fillStyle(0x1a0804, 1); g.fillCircle(b.x, b.y, 40);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 40);
+        for (var i = 0; i < 8; i++) {
+          var a = t * 2 + i * Math.PI / 4;
+          g.fillStyle(main, 0.9); g.fillTriangle(b.x + Math.cos(a) * 46, b.y + Math.sin(a) * 46, b.x + Math.cos(a + 0.3) * 30, b.y + Math.sin(a + 0.3) * 30, b.x + Math.cos(a - 0.3) * 30, b.y + Math.sin(a - 0.3) * 30);
+        }
+        g.fillStyle(0xffffff, 0.95); g.fillCircle(b.x, b.y, 8);
+        break;
+      case 'cryo':
+        g.fillStyle(0x04131a, 1);
+        for (var ci = 0; ci < 6; ci++) {
+          var ca = ci * Math.PI / 3 + t * 0.6;
+          if (ci === 0) g.beginPath();
+        }
+        g.fillCircle(b.x, b.y, 42);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 42);
+        for (var cj = 0; cj < 6; cj++) {
+          var cb = cj * Math.PI / 3;
+          g.lineStyle(2, main, 0.8); g.lineBetween(b.x + Math.cos(cb) * 18, b.y + Math.sin(cb) * 18, b.x + Math.cos(cb) * 40, b.y + Math.sin(cb) * 40);
+        }
+        g.fillStyle(main, 0.9); g.fillCircle(b.x, b.y, 10);
+        break;
+      case 'bio':
+        g.fillStyle(0x0a1a06, 1); g.fillCircle(b.x, b.y, 44);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 44);
+        for (var bi = 0; bi < 5; bi++) {
+          var ba = bi * Math.PI * 2 / 5 + t;
+          g.fillStyle(main, 0.7); g.fillCircle(b.x + Math.cos(ba) * 52, b.y + Math.sin(ba) * 52, 9);
+          g.lineStyle(1.5, main, 0.6); g.lineBetween(b.x + Math.cos(ba) * 40, b.y + Math.sin(ba) * 40, b.x + Math.cos(ba) * 52, b.y + Math.sin(ba) * 52);
+        }
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y, 12);
+        break;
+      case 'volt':
+        g.fillStyle(0x1a1604, 1); g.fillRect(b.x - 40, b.y - 40, 80, 80);
+        g.lineStyle(3, main, 1); g.strokeRect(b.x - 40, b.y - 40, 80, 80);
+        for (var vi = 0; vi < 4; vi++) {
+          var vx = b.x - 30 + vi * 20;
+          g.lineStyle(2, main, 0.9); g.lineBetween(vx, b.y - 38, vx + (vi % 2 ? 8 : -8), b.y + 38);
+        }
+        g.fillStyle(main, 0.95); g.fillCircle(b.x, b.y, 9);
+        break;
+      case 'void':
+        g.fillStyle(0x0a0414, 1); g.fillCircle(b.x, b.y, 46);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 46);
+        for (var ri = 0; ri < 3; ri++) {
+          g.lineStyle(2, main, 0.6 - ri * 0.15); g.strokeCircle(b.x, b.y, 24 + ri * 12 + Math.sin(t * 3) * 4);
+        }
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y, 6);
+        break;
+      case 'medusa':
+        g.fillStyle(0x1a0414, 1); g.fillCircle(b.x, b.y, 38);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 38);
+        for (var mi = 0; mi < 6; mi++) {
+          var ma = mi * Math.PI / 3 + Math.sin(t + mi) * 0.2;
+          g.lineStyle(2, main, 0.8); g.lineBetween(b.x + Math.cos(ma) * 34, b.y + Math.sin(ma) * 34, b.x + Math.cos(ma) * 60, b.y + Math.sin(ma) * 60);
+          g.fillStyle(main, 0.9); g.fillCircle(b.x + Math.cos(ma) * 62, b.y + Math.sin(ma) * 62, 7);
+        }
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y, 8);
+        break;
+      case 'chrono':
+        g.fillStyle(0x1a1404, 1); g.fillCircle(b.x, b.y, 42);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 42);
+        g.lineStyle(2, main, 0.9);
+        g.lineBetween(b.x, b.y, b.x + Math.cos(t * 1.5) * 30, b.y + Math.sin(t * 1.5) * 30);
+        g.lineBetween(b.x, b.y, b.x + Math.cos(t * 0.5) * 22, b.y + Math.sin(t * 0.5) * 22);
+        g.fillStyle(main, 0.9); g.fillCircle(b.x, b.y, 6);
+        break;
+      case 'kraken':
+        g.fillStyle(0x041a16, 1); g.fillCircle(b.x, b.y, 40);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 40);
+        for (var ki = 0; ki < 4; ki++) {
+          var ka = Math.PI / 4 + ki * Math.PI / 2 + Math.sin(t + ki) * 0.3;
+          g.lineStyle(3, main, 0.8); g.lineBetween(b.x + Math.cos(ka) * 36, b.y + Math.sin(ka) * 36, b.x + Math.cos(ka) * 70, b.y + Math.sin(ka) * 70);
+        }
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y, 8);
+        break;
+      case 'fortress':
+        g.fillStyle(0x0a1016, 1); g.fillRect(b.x - 46, b.y - 40, 92, 80);
+        g.lineStyle(3, main, 1); g.strokeRect(b.x - 46, b.y - 40, 92, 80);
+        g.fillStyle(main, 0.3); g.fillRect(b.x - 38, b.y - 30, 76, 16);
+        g.fillStyle(main, 0.9); g.fillRect(b.x - 20, b.y - 8, 40, 24);
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y + 4, 6);
+        break;
+      case 'omega':
+        g.fillStyle(0x140a1a, 1); g.fillCircle(b.x, b.y, 46);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 46);
+        // wings
+        g.fillStyle(main, 0.25);
+        g.beginPath(); g.moveTo(b.x - 46, b.y); g.lineTo(b.x - 80, b.y - 30); g.lineTo(b.x - 60, b.y + 20); g.closePath(); g.fillPath();
+        g.beginPath(); g.moveTo(b.x + 46, b.y); g.lineTo(b.x + 80, b.y - 30); g.lineTo(b.x + 60, b.y + 20); g.closePath(); g.fillPath();
+        for (var oi = 0; oi < 6; oi++) {
+          var oa = oi * Math.PI / 3 + t * 1.2;
+          g.fillStyle(main, 0.9); g.fillCircle(b.x + Math.cos(oa) * 30, b.y + Math.sin(oa) * 30, 6);
+        }
+        g.fillStyle(0xffffff, 1); g.fillCircle(b.x, b.y, 10);
+        break;
+      default:
+        g.fillStyle(0x12040b, 1); g.fillCircle(b.x, b.y, 40);
+        g.lineStyle(3, main, 1); g.strokeCircle(b.x, b.y, 40);
+        g.fillStyle(0xffffff, 0.9); g.fillCircle(b.x, b.y, 8);
+    }
   };
 })(window.LDD);
