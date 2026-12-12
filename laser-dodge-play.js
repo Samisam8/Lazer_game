@@ -36,7 +36,7 @@ window.LDD = window.LDD || {};
         if (typeof this.hideIntro === 'function') this.hideIntro();
       }
     } else if (this.mode === 'play') {
-      var sdt = dt * (this.power.slow > 0 ? 0.55 : 1);
+      var sdt = dt * (this.power.slow > 0 ? 0.55 : 1) * (this.hitSlowT > 0 ? 0.55 : 1);
       this.updateTimers(dt);
       this.updateWaves(dt);
       this.updatePlayer(dt);
@@ -67,6 +67,8 @@ window.LDD = window.LDD || {};
   GameScene.prototype.updateTimers = function (dt) {
     this.dashCd = Math.max(0, this.dashCd - dt);
     this.invulnMs = Math.max(0, this.invulnMs - dt * 1000);
+    this.hitSlowT = Math.max(0, this.hitSlowT - dt);
+    this.webT = Math.max(0, this.webT - dt);
     this.borderFlash = Math.max(0, this.borderFlash - dt * 2.2);
     this.nearCd = Math.max(0, this.nearCd - dt);
     this.fireCd = Math.max(0, this.fireCd - dt);
@@ -94,6 +96,8 @@ window.LDD = window.LDD || {};
     }
 
     var dragging = !!(this.drag && this.drag.active);
+    var immobilized = this.webT > 0;
+    if (immobilized) { keyed = false; dragging = false; }
 
     if (this.dashT > 0) {
       this.dashT -= dt;

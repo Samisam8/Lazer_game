@@ -337,6 +337,8 @@ window.LDD = window.LDD || {};
     this.missionDone = 0;
     this.goldCount = 0;
     this.slowScale = 1;
+    this.hitSlowT = 0;
+    this.webT = 0;
 
     this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, this.lastMission);
     this.lastMission = this.mission.type;

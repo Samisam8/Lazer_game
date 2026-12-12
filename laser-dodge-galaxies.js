@@ -112,14 +112,27 @@ window.LDD = window.LDD || {};
     return p;
   }
 
-  function mixFor(u) {
+  function mixFor(n, g, u) {
     var m = {};
-    m.scout = Math.max(1, 3 - Math.round(u * 2));
-    m.dodger = 1 + Math.round(u * 2);
-    m.gunship = 1 + Math.round(u * 2);
-    if (u > 0.18) m.drone = 1 + Math.round(u * 2);
-    if (u > 0.34) m.lasher = 1 + Math.round(u * 1.5);
-    if (u > 0.48) m.brute = 1 + Math.round(u * 2);
+    m.viper = Math.max(1, 3 - Math.round(u * 2));
+    m.stinger = 1 + Math.round(u * 1.5);
+    m.hornet = u > 0.12 ? 1 + Math.round(u * 2) : 0;
+    if (u > 0.18) m.mantis = 1 + Math.round(u * 1.5);
+    if (u > 0.28) m.phantom = 1 + Math.round(u * 1.2);
+    if (u > 0.34) m.swarmer = 1 + Math.round(u * 1.0);
+    if (u > 0.42) m.cruiser = 1 + Math.round((u - 0.42) * 2);
+    if (u > 0.50) m.aegis = 1 + Math.round((u - 0.50) * 2);
+    if (u > 0.58) m.arachnid = 1 + Math.round((u - 0.58) * 2);
+    if (u > 0.66) m.golem = 1 + Math.round((u - 0.66) * 2);
+    if (u > 0.72) m.voidray = 1 + Math.round((u - 0.72) * 2);
+    if (u > 0.78) m.eye = 1;
+    if (u > 0.84) m.slime = 1;
+    if (u > 0.90) m.scarab = 1;
+    if (u > 0.94) m.hydra = 1;
+    if (g >= 9) m.wraith = 1 + Math.floor((g - 8) * 0.5);
+    if (g >= 10) m.leech = 1 + Math.floor((g - 9) * 0.5);
+    for (var k in m) if (m[k] <= 0) delete m[k];
+    if (Object.keys(m).length === 0) m.viper = 1;
     return m;
   }
 
@@ -152,7 +165,7 @@ window.LDD = window.LDD || {};
       interval: Math.max(0.72, 1.68 - 0.82 * u),
       maxBeams: u > 0.6 ? 4 : u > 0.15 ? 3 : 2,
       patterns: patternsFor(u),
-      mix: mixFor(u),
+      mix: mixFor(n, g, u),
       spawnEvery: Math.max(0.55, 1.28 - 0.6 * u),
       maxFoes: Math.min(9, 5 + Math.floor(u * 5)),
       fireCd: Math.max(0.55, 1.8 - 1.15 * u),
