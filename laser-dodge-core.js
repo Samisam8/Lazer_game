@@ -211,10 +211,12 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     this.mode = 'menu';
     this.skinsOpen = false;
+    this.showroomOpen = false;
     this.paused = false;
 
     if (this.menuLayer) this.menuLayer.setVisible(true).setAlpha(1);
     if (this.skinsLayer) this.skinsLayer.setVisible(false);
+    if (this.showroomLayer) this.showroomLayer.setVisible(false);
     if (this.overLayer) this.overLayer.setVisible(false).setAlpha(0);
     if (this.pauseLayer) this.pauseLayer.setVisible(false);
 
@@ -238,6 +240,7 @@ window.LDD = window.LDD || {};
     if (this.menuLayer) this.menuLayer.setVisible(false);
     if (this.overLayer) this.overLayer.setVisible(false).setAlpha(0);
     if (this.skinsLayer) this.skinsLayer.setVisible(false);
+    if (this.showroomLayer) this.showroomLayer.setVisible(false);
     if (this.pauseLayer) this.pauseLayer.setVisible(false);
 
     this.skinsOpen = false;

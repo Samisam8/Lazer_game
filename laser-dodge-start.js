@@ -261,7 +261,7 @@ window.LDD = window.LDD || {};
     if (!this.topIcons) return;
     var g = this.topIcons;
     g.clear();
-    this.topIcons.setVisible(this.mode === 'menu' && !this.levelsOpen && !this.skinsOpen);
+    this.topIcons.setVisible(this.mode === 'menu' && !this.levelsOpen && !this.skinsOpen && !this.showroomOpen);
     if (this.mode !== 'menu' || this.levelsOpen || this.skinsOpen) return;
     g.fillStyle(0x0b1120, 0.94);
     g.fillCircle(W - 62, 26, 15);
@@ -343,6 +343,7 @@ window.LDD = window.LDD || {};
     if (this.helpLayer) this.helpLayer.setVisible(false);
     this.helpOpen = false;
     if (this.settingsOpen) this.closeSettings();
+    if (this.showroomOpen) { this.showroomOpen = false; if (this.showroomLayer) this.setShowroomVisible(false); }
     if (this.nebLayers) this.setButtons(true);
     this.refreshMenu();
     this.paintTopIcons();
