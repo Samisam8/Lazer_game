@@ -150,7 +150,104 @@ window.LDD = window.LDD || {};
 
     g.clear();
 
-    // wings behind the hull
+    var shape = sk.shape;
+    if (shape) {
+      // distinct vehicle silhouettes
+      g.fillStyle(sk.trim, 0.95);
+      if (shape === 'interceptor') {
+        g.fillTriangle(-14, 16, -5, -2, -5, 14);
+        g.fillTriangle(14, 16, 5, -2, 5, 14);
+      } else if (shape === 'racer') {
+        g.fillRect(-20, 8, 40, 6);
+        g.fillTriangle(-22, 8, -8, -6, -8, 8);
+        g.fillTriangle(22, 8, 8, -6, 8, 8);
+      } else if (shape === 'drone') {
+        g.fillCircle(0, 0, 12);
+      } else if (shape === 'dreadnought') {
+        g.fillRect(-18, -10, 36, 24);
+      } else if (shape === 'gunship') {
+        g.fillRect(-16, -4, 32, 14);
+        g.fillRect(10, -14, 6, 10);
+      } else if (shape === 'triwing') {
+        g.fillTriangle(-18, 14, -6, -10, -6, 14);
+        g.fillTriangle(18, 14, 6, -10, 6, 14);
+        g.fillTriangle(0, -18, -4, -6, 4, -6);
+      } else if (shape === 'crescent') {
+        g.beginPath(); g.arc(0, 0, 15, 0.3, 2.2, false); g.lineTo(0, -4); g.closePath(); g.fillPath();
+      } else if (shape === 'ring') {
+        g.fillCircle(0, 0, 16); g.fillStyle(0x07131d,1); g.fillCircle(0,0,9);
+      } else if (shape === 'scorpion') {
+        g.fillRect(-10, -8, 20, 16); g.fillRect(6, 8, 4, 10); g.fillRect(-10, 8, 4, 10);
+      } else if (shape === 'hammerhead') {
+        g.fillRect(-20, -4, 40, 10);
+      } else if (shape === 'needle') {
+        g.fillTriangle(0, -24, -3, 14, 3, 14);
+      } else if (shape === 'scrapper') {
+        g.fillRect(-16, -12, 32, 26);
+      } else if (shape === 'hourglass') {
+        g.fillTriangle(-12, -16, 12, -16, 0, 0);
+        g.fillTriangle(-12, 16, 12, 16, 0, 0);
+      } else if (shape === 'trident') {
+        g.fillTriangle(0, -22, -4, 12, 4, 12);
+        g.fillTriangle(-12, -10, -8, 12, -4, 12);
+        g.fillTriangle(12, -10, 8, 12, 4, 12);
+      } else if (shape === 'prism') {
+        g.fillTriangle(0, -20, -14, 12, 14, 12);
+      } else if (shape === 'bomber') {
+        g.fillRect(-18, -6, 36, 16);
+        g.fillRect(-6, -14, 12, 8);
+      } else if (shape === 'manta') {
+        g.fillTriangle(-22, 12, 0, -10, 22, 12);
+        g.fillTriangle(-10, 4, 0, -18, 10, 4);
+      } else if (shape === 'turret') {
+        g.fillCircle(0, 4, 13);
+        g.fillRect(-3, -20, 6, 16);
+      } else if (shape === 'scarab') {
+        g.fillEllipse(0, 2, 18, 12);
+        g.fillTriangle(0, -16, -8, -4, 8, -4);
+      } else if (shape === 'snowflake') {
+        for (var a = 0; a < 6; a++) {
+          g.save();
+          g.rotateCanvas(a * Math.PI / 3);
+          g.fillRect(-1.5, -16, 3, 32);
+          g.fillRect(-6, -10, 12, 2);
+          g.fillRect(-6, 6, 12, 2);
+          g.restore();
+        }
+      } else if (shape === 'oni') {
+        g.fillCircle(0, 0, 13);
+        g.fillStyle(0x07131d,1); g.fillTriangle(-6,-2,0,6,6,-2);
+      } else if (shape === 'hydra') {
+        g.fillCircle(-8, 2, 9); g.fillCircle(8, 2, 9); g.fillCircle(0, -6, 9);
+      } else if (shape === 'cube') {
+        g.fillRect(-13, -13, 26, 26);
+      } else if (shape === 'sail') {
+        g.fillRect(-2, -18, 4, 30);
+        g.fillTriangle(2, -18, 18, -4, 2, 6);
+      }
+      // hull overlay
+      g.fillStyle(0x07131d, 1);
+      if (shape !== 'ring' && shape !== 'drone' && shape !== 'cube') {
+        g.fillEllipse(0, 0, 10, 16);
+      }
+      g.lineStyle(2.1, sk.body, 1);
+      g.strokePath ? g.strokePath() : 0;
+      // cockpit
+      g.fillStyle(sk.core, 0.92);
+      g.fillEllipse(0, -4, 7, 10);
+      g.fillStyle(0xffffff, 0.8);
+      g.fillEllipse(-1.5, -6, 2, 3.5);
+      // tip lights
+      g.fillStyle(sk.core, 0.95);
+      g.fillCircle(-12, 10, 1.5);
+      g.fillCircle(12, 10, 1.5);
+
+      this.shipGlow.setTint(sk.body);
+      try { this.trail.setParticleTint(sk.body); } catch (e) { }
+      return;
+    }
+
+    // default original hull for old skins
     g.fillStyle(sk.trim, 0.95);
     g.fillTriangle(-18, 15, -7, -1, -7, 13);
     g.fillTriangle(18, 15, 7, -1, 7, 13);
@@ -162,7 +259,6 @@ window.LDD = window.LDD || {};
     g.lineTo(7, -1);
     g.strokePath();
 
-    // engine housings
     g.fillStyle(sk.trim, 1);
     g.fillRoundedRect(-13.5, 7, 6.5, 11, 2);
     g.fillRoundedRect(7, 7, 6.5, 11, 2);
@@ -170,7 +266,6 @@ window.LDD = window.LDD || {};
     g.strokeRoundedRect(-13.5, 7, 6.5, 11, 2);
     g.strokeRoundedRect(7, 7, 6.5, 11, 2);
 
-    // main hull
     g.fillStyle(0x07131d, 1);
     g.beginPath();
     g.moveTo(0, -21);
@@ -188,17 +283,14 @@ window.LDD = window.LDD || {};
     g.lineStyle(2.1, sk.body, 1);
     g.strokePath();
 
-    // spine highlight
     g.lineStyle(1, sk.core, 0.45);
     g.lineBetween(0, -17, 0, 10);
 
-    // cockpit
     g.fillStyle(sk.core, 0.92);
     g.fillEllipse(0, -4.5, 8.5, 14);
     g.fillStyle(0xffffff, 0.8);
     g.fillEllipse(-1.5, -7, 2.6, 4.5);
 
-    // wing tip lights
     g.fillStyle(sk.core, 0.95);
     g.fillCircle(-16.5, 13.5, 1.7);
     g.fillCircle(16.5, 13.5, 1.7);
