@@ -145,6 +145,16 @@ window.LDD = window.LDD || {};
     else if ((this.vx || 0) < -40) frame = 1;
     else if ((this.vx || 0) > 40) frame = 2;
     this.shipArt.setFrame(frame);
+
+    // the plume graphics are hidden with the art, so keep the shield ring
+    if (!this.shipShield) {
+      this.shipShield = this.add.circle(0, 0, 27)
+        .setStrokeStyle(2, 0x00f0ff, 0.65);
+      this.ship.add(this.shipShield);
+    }
+    var on = this.power && this.power.shield > 0;
+    this.shipShield.setVisible(on);
+    if (on) this.shipShield.setAlpha(0.4 + 0.35 * Math.sin((this.now || 0) / 140));
   };
 
   /* -------------------------------------------------------------- enemies --- */
@@ -195,6 +205,17 @@ window.LDD = window.LDD || {};
     for (i = list.length; i < this.enemyArt.length; i++) {
       if (this.enemyArt[i]) this.enemyArt[i].setVisible(false);
     }
+  };
+
+  /** True when a sheet is loaded, so the code drawing can stay off. */
+  GameScene.prototype.foeArtReady = function (e) {
+    return !!e && has(this, artKey('enemy', e.type));
+  };
+
+  var baseDrawAlien = GameScene.prototype.drawAlien;
+  GameScene.prototype.drawAlien = function (g, e) {
+    if (this.foeArtReady(e)) return;
+    baseDrawAlien.call(this, g, e);
   };
 
   var baseRenderEnemies = GameScene.prototype.renderEnemies;
