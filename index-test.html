@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="description" content="Laser Dodge &amp; Dash — fly the space highway with one thumb. Shoot machines and aliens, dodge lane and sweep lasers, chain combos, cross ten galaxies and 110 levels, and run the daily seed." />
+  <title>Laser Dodge &amp; Dash</title>
+  <!-- Inline empty icon: keeps the console clean without any external asset. -->
+  <link rel="icon" href="data:," />
+  <!-- UI fonts are optional; the canvas falls back to system fonts if they fail. -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Phaser mounts its canvas inside this element. -->
+  <main id="app">
+    <div id="game" role="application" aria-label="Laser Dodge and Dash"></div>
+  </main>
+
+  <!-- Shown only if the local engine script can't be fetched. -->
+  <div id="fallback" hidden>
+    <h1>Could not load the game engine</h1>
+    <p>This game loads Phaser 3 from the local files.</p>
+    <p>Reload the page.</p>
+  </div>
+
+  <noscript>
+    <div id="noscript">This game needs JavaScript enabled.</div>
+  </noscript>
+
+  <script
+    src="assets/vendor/phaser.min.js"
+    onerror="document.getElementById('fallback').hidden = false;"
+  ></script>
+  <!-- Load order matters. Each file is a plain classic script sharing the
+       one global `LDD` namespace; the last file also boots Phaser. -->
+  <script src="laser-dodge-core.js?v=4000"></script>
+  <script src="laser-dodge-save.js?v=4000"></script>
+  <script src="laser-dodge-audio.js?v=4000"></script>
+  <script src="laser-dodge-road.js?v=4000"></script>
+  <script src="laser-dodge-ship.js?v=4000"></script>
+  <script src="laser-dodge-hud.js?v=4000"></script>
+  <script src="laser-dodge-menus.js?v=4000"></script>
+  <script src="laser-dodge-input.js?v=4000"></script>
+  <script src="laser-dodge-skins.js?v=4000"></script>
+  <script src="laser-dodge-play.js?v=4000"></script>
+  <script src="laser-dodge-shoot.js?v=4000"></script>
+  <script src="laser-dodge-enemies.js?v=4000"></script>
+  <script src="laser-dodge-action.js?v=4000"></script>
+  <script src="laser-dodge-level-data.js?v=4000"></script>
+  <script src="laser-dodge-galaxies.js?v=4000"></script>
+  <script src="laser-dodge-campaign.js?v=4000"></script>
+  <script src="laser-dodge-levels.js?v=4000"></script>
+  <script src="laser-dodge-start.js?v=4000"></script>
+  <script src="laser-dodge-aliens.js?v=4000"></script>
+  <script src="laser-dodge-control.js?v=4000"></script>
+  <script src="laser-dodge-pretty.js?v=4000"></script>
+  <script src="laser-dodge-juice.js?v=4000"></script>
+  <script src="laser-dodge-bomb.js?v=4000"></script>
+  <script src="laser-dodge-settings.js?v=4000"></script>
+  <script src="laser-dodge-menu-art.js?v=4000"></script>
+  <script src="laser-dodge-map-art.js?v=4000"></script>
+  <script src="laser-dodge-graze.js?v=4000"></script>
+  <script src="laser-dodge-weapons.js?v=4000"></script>
+  <script src="laser-dodge-miniboss.js?v=4000"></script>
+  <script src="laser-dodge-warn.js?v=4000"></script>
+  <script src="laser-dodge-balance.js?v=4000"></script>
+  <script src="laser-dodge-streak.js?v=4000"></script>
+  <script src="laser-dodge-missions.js?v=4000"></script>
+  <script src="laser-dodge-achievements.js?v=4000"></script>
+  <script src="laser-dodge-board.js?v=4000"></script>
+  <script src="laser-dodge-poki-stub.js?v=4000"></script>
+  <script src="laser-dodge-galaxy-map.js?v=4000"></script>
+  <script src="laser-dodge-gate.js?v=4000"></script>
+  <script src="laser-dodge-lasers.js?v=4000"></script>
+</body>
+</html>

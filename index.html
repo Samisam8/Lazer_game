@@ -11,13 +11,7 @@
   <title>Laser Dodge &amp; Dash</title>
   <!-- Inline empty icon: keeps the console clean without any external asset. -->
   <link rel="icon" href="data:," />
-  <!-- UI fonts only; the canvas falls back to system fonts if these fail. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600;700&display=swap"
-    rel="stylesheet"
-  />
+  <!-- UI fonts are optional; the canvas falls back to system fonts if they fail. -->
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -26,11 +20,11 @@
     <div id="game" role="application" aria-label="Laser Dodge and Dash"></div>
   </main>
 
-  <!-- Shown only if the CDN script can't be fetched (e.g. offline). -->
+  <!-- Shown only if the local engine script can't be fetched. -->
   <div id="fallback" hidden>
     <h1>Could not load the game engine</h1>
-    <p>This game loads Phaser 3 from a CDN, so it needs an internet connection the first time.</p>
-    <p>Reconnect and reload the page.</p>
+    <p>This game loads Phaser 3 from the local files.</p>
+    <p>Reload the page.</p>
   </div>
 
   <noscript>
@@ -38,7 +32,7 @@
   </noscript>
 
   <script
-    src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"
+    src="assets/vendor/phaser.min.js"
     onerror="document.getElementById('fallback').hidden = false;"
   ></script>
   <!-- Load order matters. Each file is a plain classic script sharing the
