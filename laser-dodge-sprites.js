@@ -1,0 +1,290 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — sprite sheets for ships, enemies, bosses and showroom
+ *  Every picture is a webp strip of four frames: 0 idle, 1 bank left,
+ *  2 bank right, 3 thrust. If a sheet is missing the code drawing stays.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var GameScene = LDD.GameScene;
+  var W = LDD.W;
+
+  // game type -> file name (one file per picture)
+  var ENEMY = {
+    viper: 'viper', mantis: 'mantis', stalker: 'void_stalker', cruiser: 'overlord',
+    stinger: 'stinger', phantom: 'phantom', swarmer: 'swarmer', aegis: 'aegis',
+    arachnid: 'arachnid', golem: 'golem', voidray: 'void_ray', eye: 'nebula_eye',
+    hornet: 'hornet', slime: 'slime', scarab: 'scarab', hydra: 'hydra',
+    wraith: 'wraith', leech: 'leech',
+    // endless enemies share the same pictures
+    scout: 'viper', dodger: 'hornet', gunship: 'overlord', guard: 'aegis', hexer: 'mantis',
+    drone: 'wraith', lasher: 'leech', brute: 'golem'
+  };
+
+  var SHIP = {
+    v1a: 's1_cyan_interceptor', v1b: 's4_catamaran', v1c: 's5_neon_drone',
+    v2a: 's2_golden_dreadnought', v2b: 's6_gunship', v2c: 's9_cobalt_triwing',
+    v3a: 's3_bio_crescent', v3b: 's7_emerald_ring', v3c: 's10_solar_scorpion',
+    v4a: 's8_crimson_hammerhead', v4b: 's11_violet_needle', v4c: 's12_rust_scrapper',
+    v5a: 's13_chrono_hourglass', v5b: 's14_inferno_trident', v5c: 's15_crystal_prism',
+    v6a: 's16_tesla_bomber', v6b: 's17_manta', v6c: 's18_orbital_pod'
+  };
+
+  var SHOWROOM = {
+    s_scarab: 'sp1_pharaoh_scarab', s_snow: 'sp2_snowflake', s_oni: 'sp3_oni',
+    s_hydra: 'sp4_acid_hydra', s_cube: 'sp5_void_cube', s_sail: 'sp6_solar_sail'
+  };
+
+  var BOSS = {
+    ignis: 'b1_ignis_core', cryo: 'b2_cryolith', bio: 'b3_bio_matriarch',
+    volt: 'b4_volt_titan', void: 'b5_void_singularity', medusa: 'b6_nebula_medusa',
+    chrono: 'b7_chrono_sphinx', kraken: 'b8_abyssal_kraken',
+    fortress: 'b9_oblivion_fortress', omega: 'b10_omega_seraph'
+  };
+
+  LDD.SPRITE_FILES = { enemy: ENEMY, ship: SHIP, showroom: SHOWROOM, boss: BOSS };
+  LDD.SPRITE_FRAME = { enemy: 72, ship: 96, showroom: 96, boss: 128 };
+
+  function key(kind, file) {
+    return 'sp_' + kind + '_' + file;
+  }
+
+  function artKey(kind, name) {
+    var table = LDD.SPRITE_FILES[kind];
+    var file = table && table[name];
+    return file ? key(kind, file) : '';
+  }
+
+  LDD.shipKey = function (id) {
+    return artKey(SHIP[id] ? 'ship' : 'showroom', id);
+  };
+
+  function has(scene, texKey) {
+    return !!(texKey && scene.textures && scene.textures.exists(texKey));
+  }
+
+  // one entry per picture, so nothing loads twice
+  function unique(kind) {
+    var table = LDD.SPRITE_FILES[kind];
+    var seen = {};
+    var out = [];
+    for (var k in table) {
+      if (!table.hasOwnProperty(k)) continue;
+      if (seen[table[k]]) continue;
+      seen[table[k]] = 1;
+      out.push(table[k]);
+    }
+    return out;
+  }
+
+  /* -------------------------------------------------------------- preload --- */
+
+  var basePreload = GameScene.prototype.preload;
+  GameScene.prototype.preload = function () {
+    basePreload.call(this);
+    var kinds = ['ship', 'showroom', 'enemy', 'boss'];
+    var folders = { ship: 'ships', showroom: 'showroom', enemy: 'enemies', boss: 'bosses' };
+    for (var i = 0; i < kinds.length; i++) {
+      var kind = kinds[i];
+      var size = LDD.SPRITE_FRAME[kind];
+      var files = unique(kind);
+      for (var j = 0; j < files.length; j++) {
+        this.load.spritesheet(
+          key(kind, files[j]),
+          'assets/sprite/' + folders[kind] + '/' + files[j] + '.webp',
+          { frameWidth: size, frameHeight: size }
+        );
+      }
+    }
+  };
+
+  /* ----------------------------------------------------------------- ship --- */
+
+  var baseBuildShip = GameScene.prototype.buildShip;
+  GameScene.prototype.buildShip = function () {
+    baseBuildShip.call(this);
+    this.shipArt = null;
+    this.shipArtKey = '';
+    this.syncShipArt();
+  };
+
+  GameScene.prototype.syncShipArt = function () {
+    var sk = LDD.equippedSkin();
+    var tex = LDD.shipKey(sk.id);
+    if (!has(this, tex)) {
+      if (this.shipArt) this.shipArt.setVisible(false);
+      if (this.shipBody) this.shipBody.setVisible(true);
+      if (this.shipFlame) this.shipFlame.setVisible(true);
+      return;
+    }
+    if (!this.shipArt) {
+      this.shipArt = this.add.image(0, 0, tex).setOrigin(0.5);
+      this.ship.add(this.shipArt);
+    }
+    this.shipArt.setTexture(tex).setFrame(0).setDisplaySize(54, 54).setVisible(true);
+    this.shipArtKey = tex;
+    if (this.shipBody) this.shipBody.setVisible(false);
+    if (this.shipFlame) this.shipFlame.setVisible(false);
+  };
+
+  var baseDrawShip = GameScene.prototype.drawShip;
+  GameScene.prototype.drawShip = function () {
+    baseDrawShip.call(this);
+    this.syncShipArt();
+  };
+
+  var baseRenderShip = GameScene.prototype.renderShip;
+  GameScene.prototype.renderShip = function () {
+    baseRenderShip.call(this);
+    if (!this.shipArt || !this.shipArt.visible) return;
+    var frame = 0;
+    if (this.dashT > 0 || Math.abs(this.vy || 0) > 320) frame = 3;
+    else if ((this.vx || 0) < -40) frame = 1;
+    else if ((this.vx || 0) > 40) frame = 2;
+    this.shipArt.setFrame(frame);
+  };
+
+  /* -------------------------------------------------------------- enemies --- */
+
+  function artLayer(scene, depth) {
+    if (!scene.artLayer) {
+      scene.artLayer = scene.add.container(0, 0).setDepth(depth);
+    }
+    return scene.artLayer;
+  }
+
+  GameScene.prototype.syncEnemyArt = function () {
+    var list = this.enemies || [];
+    var layer = artLayer(this, 6);
+    if (!this.enemyArt) this.enemyArt = [];
+    if (this.mode === 'menu') {
+      for (var h = 0; h < this.enemyArt.length; h++) this.enemyArt[h].setVisible(false);
+      return;
+    }
+    var i, e, tex, img, f;
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      tex = artKey('enemy', e.type);
+      img = this.enemyArt[i];
+      if (!has(this, tex)) {
+        if (img) img.setVisible(false);
+        continue;
+      }
+      if (!img) {
+        img = this.add.image(0, 0, tex);
+        layer.add(img);
+        this.enemyArt[i] = img;
+      }
+      if (img.texture.key !== tex) img.setTexture(tex);
+      var last = e.artX === undefined ? e.x : e.artX;
+      var dx = e.x - last;
+      e.artX = e.x;
+      f = dx < -0.4 ? 1 : dx > 0.4 ? 2 : 0;
+      var pulse = 1 + 0.04 * Math.sin((this.now || 0) / 190 + i);
+      img.setPosition(e.x, e.y)
+        .setFrame(f)
+        .setDisplaySize(e.r * 2.7, e.r * 2.7)
+        .setScale(img.scaleX * pulse, img.scaleY * pulse)
+        .setVisible(true);
+      if (e.flash > 0) img.setTintFill(0xffffff);
+      else img.clearTint();
+    }
+    for (i = list.length; i < this.enemyArt.length; i++) {
+      if (this.enemyArt[i]) this.enemyArt[i].setVisible(false);
+    }
+  };
+
+  var baseRenderEnemies = GameScene.prototype.renderEnemies;
+  GameScene.prototype.renderEnemies = function () {
+    baseRenderEnemies.call(this);
+    if (this.syncEnemyArt) this.syncEnemyArt();
+  };
+
+  /* ---------------------------------------------------------------- bosses --- */
+
+  var baseDrawBoss = GameScene.prototype.drawBoss;
+  GameScene.prototype.drawBoss = function (g, b) {
+    var tex = artKey('boss', b.key);
+    if (!has(this, tex)) {
+      if (this.bossArt) this.bossArt.setVisible(false);
+      baseDrawBoss.call(this, g, b);
+      return;
+    }
+    if (!this.bossArt || this.bossArt.texture.key !== tex) {
+      if (this.bossArt) this.bossArt.destroy();
+      this.bossArt = this.add.image(b.x, b.y, tex).setDepth(6);
+    }
+    var last = b.artX === undefined ? b.x : b.artX;
+    var dx = b.x - last;
+    b.artX = b.x;
+    var frame = dx < -0.3 ? 1 : dx > 0.3 ? 2 : 0;
+    this.bossArt
+      .setPosition(b.x, b.y + 10)
+      .setDisplaySize(108, 108)
+      .setFrame(frame)
+      .setVisible(b.hp > 0);
+    if (b.flash > 0) this.bossArt.setTintFill(0xffffff);
+    else this.bossArt.clearTint();
+  };
+
+  /* ------------------------------------------------------- hangar & showroom --- */
+
+  var basePaintSkins = GameScene.prototype.paintSkins;
+  GameScene.prototype.paintSkins = function () {
+    basePaintSkins.call(this);
+    var i, c, tex, img;
+    if (!this.skinArt) this.skinArt = {};
+    for (i = 0; i < this.skinCards.length; i++) {
+      c = this.skinCards[i];
+      tex = LDD.shipKey(c.id);
+      img = this.skinArt[c.id];
+      if (!has(this, tex)) {
+        if (img) img.setVisible(false);
+        continue;
+      }
+      if (!img) {
+        img = this.add.image(0, 0, tex).setFrame(0);
+        this.skinsLayer.add(img);
+        this.skinArt[c.id] = img;
+      }
+      if (img.texture.key !== tex) img.setTexture(tex);
+      img.setPosition(c.x0 + 27, c.y0 + c.h / 2)
+        .setDisplaySize(38, 38)
+        .setFrame(0)
+        .setVisible(c.page === this.skinPage);
+    }
+  };
+
+  var basePaintShowroom = GameScene.prototype.paintShowroom;
+  GameScene.prototype.paintShowroom = function () {
+    basePaintShowroom.call(this);
+    var i, c, tex, img;
+    if (!this.showroomArt) this.showroomArt = {};
+    for (i = 0; i < this.showroomCards.length; i++) {
+      c = this.showroomCards[i];
+      tex = LDD.shipKey(c.id);
+      img = this.showroomArt[c.id];
+      if (!has(this, tex)) {
+        if (img) img.setVisible(false);
+        continue;
+      }
+      if (!img) {
+        img = this.add.image(0, 0, tex).setFrame(0);
+        this.showroomLayer.add(img);
+        this.showroomArt[c.id] = img;
+      }
+      if (img.texture.key !== tex) img.setTexture(tex);
+      // keep the text clear of the picture
+      c.name.x = c.x0 + 54;
+      c.stats.x = c.x0 + 54;
+      c.cond.x = c.x0 + 54;
+      img.setPosition(c.x0 + 27, c.y0 + c.h / 2 - 30)
+        .setDisplaySize(38, 38)
+        .setFrame(0)
+        .setVisible(true);
+    }
+  };
+})(window.LDD);
