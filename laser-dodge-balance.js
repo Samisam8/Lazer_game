@@ -52,8 +52,6 @@ window.LDD = window.LDD || {};
     return 1;
   }
 
-  /* -------------------------------------------------------------- run init -- */
-
   var baseReset = GameScene.prototype.resetRun;
   GameScene.prototype.resetRun = function (daily, level) {
     baseReset.call(this, daily, level);
@@ -91,8 +89,6 @@ window.LDD = window.LDD || {};
     }
   };
 
-  /* ---------------------------------------------------- gentle first minute -- */
-
   var baseSpawn = GameScene.prototype.updateSpawning;
   GameScene.prototype.updateSpawning = function (dt) {
     if (this.gentleT > 0 && this.enemies.length >= 2) {
@@ -104,12 +100,10 @@ window.LDD = window.LDD || {};
   var basePick = GameScene.prototype.pickEnemyType;
   GameScene.prototype.pickEnemyType = function () {
     var t = basePick.call(this);
-    if (this.gentleT > 0 && (t === 'gunship' || t === 'hexer' || t === 'guard')) return 'scout';
-    if (this.wave >= 4 && this.rand() < 0.22) return this.rand() < 0.5 ? 'guard' : 'hexer';
+    if (this.gentleT > 0 && (t === 'mantis' || t === 'arachnid' || t === 'aegis' || t === 'cruiser')) return 'viper';
+    if (this.wave >= 4 && this.rand() < 0.22) return this.rand() < 0.5 ? 'aegis' : 'arachnid';
     return t;
   };
-
-  /* --------------------------------------------------------- loss softening -- */
 
   var baseResult = GameScene.prototype.showLevelResult;
   GameScene.prototype.showLevelResult = function (win, reason) {
@@ -151,7 +145,7 @@ window.LDD = window.LDD || {};
   var baseLevelEnemy = GameScene.prototype.spawnLevelEnemy;
   GameScene.prototype.spawnLevelEnemy = function () {
     if (this.levelNum >= 18 && this.rand() < 0.18) {
-      var kind = this.rand() < 0.5 ? 'guard' : 'hexer';
+      var kind = this.rand() < 0.5 ? 'aegis' : 'arachnid';
       var e = this.spawnEnemy(kind, LDD.laneX(Math.floor(this.rand() * 4)));
       if (e && this.levelDef) e.speed *= this.levelDef.speed;
       return e;
@@ -164,8 +158,6 @@ window.LDD = window.LDD || {};
     if (this.softenActive && this.rand() < 0.15) return;
     return baseLaser.call(this);
   };
-
-  /* ----------------------------------------------------------- wave rhythm -- */
 
   var baseWaves = GameScene.prototype.updateWaves;
   GameScene.prototype.updateWaves = function (dt) {
@@ -240,8 +232,6 @@ window.LDD = window.LDD || {};
       g.fillRect(p.x - 3, p.y - 6, 6, 12);
     }
   };
-
-  /* ------------------------------------------------------------ tier picker -- */
 
   var baseLevelClick = GameScene.prototype.clickLevel;
   GameScene.prototype.clickLevel = function (p) {

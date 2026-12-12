@@ -27,9 +27,9 @@ window.LDD = window.LDD || {};
     hexer: { r: 16, hp: 2, speed: 86, points: 115, coin: 1.1, drop: 0.22 }
   };
 
-  /** Build one enemy of `type` at a lane or a given x. */
   GameScene.prototype.spawnEnemy = function (type, x) {
-    if (type === 'drone' || type === 'lasher' || type === 'brute') {
+    if (type === 'drone' || type === 'lasher' || type === 'brute' ||
+        !(type in TYPES)) {
       return this.spawnAlien(type, x);
     }
     var cfg = TYPES[type] || TYPES.scout;
@@ -286,7 +286,6 @@ window.LDD = window.LDD || {};
     g.fillStyle(COL.laser, 0.10);
     g.fillCircle(b.x, b.y, 92);
 
-    // wings
     g.fillStyle(0x1c0710, 1);
     g.beginPath();
     g.moveTo(b.x - 72, b.y - 12);
@@ -305,7 +304,6 @@ window.LDD = window.LDD || {};
     g.lineStyle(2.5, main, 0.95);
     g.strokePath();
 
-    // hull
     g.fillStyle(0x12040b, 1);
     g.beginPath();
     g.moveTo(b.x, b.y + 42);
@@ -318,7 +316,6 @@ window.LDD = window.LDD || {};
     g.lineStyle(3, main, 1);
     g.strokePath();
 
-    // core
     var pulse = 0.6 + 0.4 * Math.sin(t * 5);
     g.fillStyle(COL.gold, 0.3 * pulse);
     g.fillCircle(b.x, b.y, 20);
@@ -327,7 +324,6 @@ window.LDD = window.LDD || {};
     g.fillStyle(0xffffff, 1);
     g.fillCircle(b.x, b.y, 3.5);
 
-    // cannons
     g.fillStyle(main, 0.9);
     g.fillRoundedRect(b.x - 30, b.y + 18, 7, 20, 3);
     g.fillRoundedRect(b.x + 23, b.y + 18, 7, 20, 3);
