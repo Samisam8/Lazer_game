@@ -152,7 +152,7 @@ window.LDD = window.LDD || {};
   }
 
   function bestOf(n) {
-    return save.best[n] || null;
+    return save.best[n] || 0;
   }
 
   function record(n, st, score, timeLeft) {

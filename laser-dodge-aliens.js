@@ -107,6 +107,7 @@ window.LDD = window.LDD || {};
     var dy = this.ship.y - e.y;
     var ang = Math.atan2(dy, dx);
     var down = Math.PI / 2;
+    // the beam mostly goes down the road, never straight up at the sky
     if (Math.sin(ang) < 0.25) ang = down + (dx > 0 ? 0.32 : -0.32);
     var len = 660;
     var x1 = e.x;
@@ -127,22 +128,31 @@ window.LDD = window.LDD || {};
   GameScene.prototype.updateAliens = function (dt) {
     var H = this.H;
     var i, e;
+
     for (i = this.enemies.length - 1; i >= 0; i--) {
       e = this.enemies[i];
       if (!e.alien) continue;
+
       if (!LEGACY_ALIENS[e.type]) {
         this.updateNewEnemy(dt, e, i);
         continue;
       }
+
       e.t += dt;
       e.flash = Math.max(0, e.flash - dt);
       e.y += e.speed * dt * (e.y < 170 ? 1 : 0.55);
       e.phase += dt * (e.type === 'brute' ? 0.7 : 1.15);
       e.baseX += Math.sin(e.t * 0.5 + e.phase) * 12 * dt;
       e.x = clamp(e.baseX + Math.sin(e.phase) * e.amp, ROAD.x + 26, ROAD.right - 26);
-      if (e.y > H + 70) { this.enemies.splice(i, 1); continue; }
+
+      if (e.y > H + 70) {
+        this.enemies.splice(i, 1);
+        continue;
+      }
       if (this.mode !== 'play') continue;
+
       var canFire = e.y > 78 && e.y < H - 165;
+
       if (e.type === 'lasher') {
         if (e.charge > 0) {
           e.charge -= dt;
@@ -167,7 +177,11 @@ window.LDD = window.LDD || {};
             for (var k = -1; k <= 1; k++) {
               var a = base + k * 0.2;
               if (this.foeShots.length > 26) break;
-              this.foeShots.push({ x: e.x, y: e.y + 18, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 6, col: A_PINK });
+              this.foeShots.push({
+                x: e.x, y: e.y + 18,
+                vx: Math.cos(a) * 200, vy: Math.sin(a) * 200,
+                r: 6, col: A_PINK
+              });
             }
             this.audio.alienBrute();
           } else {
@@ -184,6 +198,8 @@ window.LDD = window.LDD || {};
     var type = e.type;
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
+
+    // movement
     if (type === 'voidray') {
       if (!e.dir) e.dir = this.rand() < 0.5 ? -1 : 1;
       if (e.y < 150) e.y += e.speed * 0.3 * dt;
@@ -224,14 +240,21 @@ window.LDD = window.LDD || {};
       e.phase += dt * 2;
       e.x = clamp(e.baseX + Math.sin(e.phase) * 18, ROAD.x + 26, ROAD.right - 26);
     } else {
+      // viper, stinger, phantom, swarmer, hornet, golem fallback, slime
       e.y += e.speed * dt * (e.y < 170 ? 1 : 0.55);
       e.phase += dt * (type === 'stinger' ? 3.0 : 1.4);
       var amp = type === 'stinger' ? 46 : type === 'hornet' ? 28 : 16;
       e.baseX += Math.sin(e.t * 0.7 + e.phase) * 8 * dt;
       e.x = clamp(e.baseX + Math.sin(e.phase) * amp, ROAD.x + 26, ROAD.right - 26);
     }
-    if (e.y > H + 70 && type !== 'voidray') { this.enemies.splice(idx, 1); return; }
+
+    if (e.y > H + 70 && type !== 'voidray') {
+      this.enemies.splice(idx, 1);
+      return;
+    }
     if (this.mode !== 'play') return;
+
+    // special passive effects
     if (type === 'slime' && e.y > 60) {
       var sdx = this.ship.x - e.x;
       var sdy = this.ship.y - e.y;
@@ -250,6 +273,7 @@ window.LDD = window.LDD || {};
     }
     if (type === 'swarmer' && !e.splitDone) {
       e.splitDone = true;
+      // timer via t
       if (e.t > (ALIEN.swarmer.split || 2)) {
         e.splitDone = true;
         if (this.enemies.length < 11) {
@@ -262,8 +286,10 @@ window.LDD = window.LDD || {};
         e.splitDone = false;
       }
     }
+
     var canFire = e.y > 78 && e.y < H - 165;
     if (type === 'eye' || type === 'lasher') {
+      // reuse lasher beam charge for eye too
       if (e.charge > 0) {
         e.charge -= dt;
         var aex = this.ship.x - e.x;
@@ -280,6 +306,8 @@ window.LDD = window.LDD || {};
       }
       return;
     }
+
+    // normal firing for shooting types
     var shootTypes = { mantis:1, cruiser:1, stinger:1, phantom:1, arachnid:1, voidray:1, aegis:1, hydra:1 };
     if (shootTypes[type]) {
       e.fireCd -= dt;
@@ -324,6 +352,7 @@ window.LDD = window.LDD || {};
           }
           this.audio.alienDrone();
         } else {
+          // mantis, voidray, aegis
           if (this.foeShots.length <= 26) {
             var before2 = this.foeShots.length;
             this.alienPlasma(e, type === 'mantis' ? 260 : 220);
@@ -338,11 +367,59 @@ window.LDD = window.LDD || {};
     }
   };
 
+  /* ------------------------------------------------------------ splitting -- */
+
+  var baseKill = GameScene.prototype.onKill;
+  GameScene.prototype.onKill = function (e) {
+    var split = !!(e && e.alien && e.type === 'brute');
+    var ax = e ? e.x : 0;
+    var ay = e ? e.y : 0;
+    if (e && e.alien) {
+      this.alienBurst.explode(e.type === 'brute' ? 30 : 16, e.x, e.y);
+      this.ringPulse(e.x, e.y, A_VIOLET, 12, 4, 380);
+      this.shockwave(e.x, e.y, A_TEAL, 34);
+      this.audio.alienBurst();
+    }
+    baseKill.call(this, e);
+
+    if (split && this.enemies.length < 11) {
+      for (var s = -1; s <= 1; s += 2) {
+        var d = this.spawnAlien('drone', ax + s * 20);
+        if (!d) continue;
+        d.y = ay + 6;
+        d.baseX = clamp(ax + s * 22, ROAD.x + 26, ROAD.right - 26);
+        d.hp = 1;
+        d.maxHp = 1;
+        d.r = 11;
+        d.speed = 62;
+        d.fireCd = 1.1 + this.rand() * 0.6;
+      }
+      this.audio.alienBurst();
+    }
+  };
+
+  /* --------------------------------------------------------------- render -- */
+
+  function tentacle(g, x, y, len, ph, colour) {
+    g.lineStyle(2.2, colour, 0.75);
+    var px = x;
+    var py = y;
+    for (var s = 1; s <= 3; s++) {
+      var nx = x + Math.sin(ph + s * 0.9) * 3.4;
+      var ny = y + (len / 3) * s;
+      g.lineBetween(px, py, nx, ny);
+      px = nx;
+      py = ny;
+    }
+  }
+
   GameScene.prototype.drawAlien = function (g, e) {
     var flash = e.flash > 0;
     var x = e.x;
     var y = e.y;
     var t = e.t + e.phase;
+
+    // --- new V10 enemies ----------------------------------------------------
     if (e.type === 'viper') {
       var vc = flash ? 0xffffff : 0xff3d9a;
       g.fillStyle(0xff3d9a, 0.10); g.fillCircle(x, y, e.r * 2);
@@ -395,7 +472,8 @@ window.LDD = window.LDD || {};
     } else if (e.type === 'aegis') {
       var aec = flash ? 0xffffff : 0x35e0c0;
       g.fillStyle(0x35e0c0, 0.08); g.fillCircle(x, y, e.r * 2.4);
-      g.lineStyle(2, aec, 0.9);
+      // hex shield
+      g.lineStyle(2, aec, 0.9); 
       g.beginPath();
       for (var hs = 0; hs < 6; hs++) {
         var ha = Math.PI / 6 + hs * Math.PI / 3;
@@ -415,6 +493,7 @@ window.LDD = window.LDD || {};
       g.fillStyle(0xc6ff4d, 0.08); g.fillCircle(x, y, e.r * 2.2);
       g.fillStyle(0x1a1a05, 1); g.fillCircle(x, y, e.r);
       g.lineStyle(2, arc, 1); g.strokeCircle(x, y, e.r);
+      // legs
       g.lineStyle(1.4, arc, 0.8);
       for (var lg = 0; lg < 4; lg++) {
         var la = (lg / 4) * Math.PI * 2 + e.t;
@@ -441,6 +520,7 @@ window.LDD = window.LDD || {};
       g.lineStyle(2, ec, 1); g.strokeCircle(x, y, e.r);
       g.fillStyle(ec, 0.9); g.fillCircle(x, y, 6);
       g.fillStyle(0xffffff, 1); g.fillCircle(x, y, 2.5);
+      // telegraph ring
       g.lineStyle(1.2, ec, 0.4 + 0.3 * Math.sin(e.t * 4)); g.strokeCircle(x, y, e.r + 8);
     } else if (e.type === 'hornet') {
       var hc = flash ? 0xffffff : 0xffd257;
@@ -518,6 +598,7 @@ window.LDD = window.LDD || {};
       var lc = flash ? 0xffffff : A_TEAL;
       g.fillStyle(A_TEAL, 0.08);
       g.fillCircle(x, y, e.r * 2.4);
+
       g.fillStyle(0x08211f, 1);
       g.beginPath();
       g.moveTo(x - e.r, y - 4);
@@ -530,18 +611,23 @@ window.LDD = window.LDD || {};
       g.fillPath();
       g.lineStyle(2, lc, 1);
       g.strokePath();
+
       g.fillStyle(0x0d3a34, 1);
       g.fillRoundedRect(x - e.r * 0.82, y - e.r * 0.7, e.r * 1.64, 6, 2);
       g.fillRoundedRect(x - e.r * 0.58, y - e.r * 0.28, e.r * 1.16, 5, 2);
+
       for (var eye = -1; eye <= 1; eye++) {
         g.fillStyle(0xffffff, 1);
         g.fillCircle(x + eye * 6, y + 1, 2.6);
         g.fillStyle(A_ACID, 1);
         g.fillCircle(x + eye * 6, y + 1, 1.3);
       }
+
+      // prongs
       g.lineStyle(3, lc, 0.95);
       g.lineBetween(x - 9, y + e.r * 0.5, x - 12, y + e.r * 0.95);
       g.lineBetween(x + 9, y + e.r * 0.5, x + 12, y + e.r * 0.95);
+
       if (e.charge > 0) {
         var glow = 3 + charge * 7;
         g.fillStyle(A_ACID, 0.35 * charge);
@@ -560,9 +646,13 @@ window.LDD = window.LDD || {};
       var bc = flash ? 0xffffff : A_PINK;
       g.fillStyle(A_PINK, 0.08);
       g.fillCircle(x, y, e.r * 2.2);
+
+      // horns
       g.fillStyle(0x25102c, 1);
       g.fillTriangle(x - e.r * 0.9, y - e.r * 0.4, x - e.r * 0.45, y - e.r * 1.15, x - e.r * 0.3, y - e.r * 0.35);
       g.fillTriangle(x + e.r * 0.9, y - e.r * 0.4, x + e.r * 0.45, y - e.r * 1.15, x + e.r * 0.3, y - e.r * 0.35);
+
+      // shell
       g.fillStyle(0x1c0a26, 1);
       g.beginPath();
       g.moveTo(x - e.r, y);
@@ -575,6 +665,7 @@ window.LDD = window.LDD || {};
       g.fillPath();
       g.lineStyle(2.4, bc, 1);
       g.strokePath();
+
       g.lineStyle(1.4, A_VIOLET, 0.6);
       g.beginPath();
       g.arc(x, y - 2, e.r * 0.52, Math.PI * 1.1, Math.PI * 1.9);
@@ -582,17 +673,20 @@ window.LDD = window.LDD || {};
       g.beginPath();
       g.arc(x, y + 5, e.r * 0.4, Math.PI * 1.1, Math.PI * 1.9);
       g.strokePath();
+
       for (var b = -1; b <= 1; b++) {
         g.fillStyle(0xffffff, 1);
         g.fillCircle(x + b * 8, y - e.r * 0.32, 2.4);
         g.fillStyle(A_ACID, 1);
         g.fillCircle(x + b * 8, y - e.r * 0.32, 1.2);
       }
+
       g.fillStyle(bc, 0.9);
       g.fillRoundedRect(x - 15, y + e.r * 0.55, 5, 10, 2);
       g.fillRoundedRect(x - 3, y + e.r * 0.62, 6, 12, 2);
       g.fillRoundedRect(x + 10, y + e.r * 0.55, 5, 10, 2);
     }
+
     if (e.maxHp > 1) {
       var w = e.r * 1.8;
       var bx = e.x - w / 2;
