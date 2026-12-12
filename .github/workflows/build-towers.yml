@@ -1,0 +1,49 @@
+name: Build tower art
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/build-towers.mjs'
+      - 'tools/towers-strip-a.png'
+      - 'tools/towers-strip-b.png'
+      - '.github/workflows/build-towers.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch the two strips
+        run: |
+          set -e
+          mkdir -p tools
+          # One time bootstrap: the strips are cached otherwise.
+          get() {
+            out="$1"; page="$2"
+            if [ -f "tools/$out" ]; then return 0; fi
+            url=$(curl -fsSL -A "Mozilla/5.0" "$page" | grep -o 'https://tmpfiles.org/dl/[^"]*' | head -1)
+            if [ -z "$url" ]; then echo "no download link for $out"; exit 1; fi
+            curl -fsSL -o "tools/$out" "$url"
+          }
+          get towers-strip-a.png "https://tmpfiles.org/wUA1DBijvMls/towers-strip-a.png"
+          get towers-strip-b.png "https://tmpfiles.org/wpAUDCiljTIM/towers-strip-b.png"
+          file tools/towers-strip-a.png tools/towers-strip-b.png
+      - name: Install sharp
+        run: npm install sharp --no-save
+      - name: Cut the tower strip
+        run: node tools/build-towers.mjs
+      - name: Commit tower images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/tower tools/towers-strip-a.png tools/towers-strip-b.png
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add tower images"
+          git push
