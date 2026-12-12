@@ -185,7 +185,10 @@ window.LDD = window.LDD || {};
       var col = e.type === 'scout' ? COL.magenta :
         e.type === 'dodger' ? COL.orb : COL.laser;
       var flash = e.flash > 0;
+      var art = this.foeArtReady ? this.foeArtReady(e) : false;
 
+      // a loaded sprite sheet replaces the code drawing completely
+      if (!art) {
       g.fillStyle(col, 0.10);
       g.fillCircle(e.x, e.y, e.r * 2);
 
@@ -250,6 +253,7 @@ window.LDD = window.LDD || {};
         g.fillRoundedRect(e.x + 7, e.y + 4, 4, 11, 1);
         g.fillStyle(COL.gold, 0.9);
         g.fillCircle(e.x, e.y, 5);
+      }
       }
 
       if (e.maxHp > 1) {
