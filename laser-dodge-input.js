@@ -115,6 +115,8 @@ window.LDD = window.LDD || {};
           self.clickSettings(p);
         } else if (self.skinsOpen) {
           self.clickSkins(p);
+        } else if (self.showroomOpen) {
+          self.clickShowroom(p);
         } else if (self.levelsOpen) {
           self.clickLevel(p);
         } else if (self.retClick && self.retClick(p)) {
