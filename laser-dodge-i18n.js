@@ -96,6 +96,7 @@ window.LDD = window.LDD || {};
     [/^BOSS  WAVE (\d+)$/, 'موجة الزعيم $1'],
     [/^BOSS: (.+?)\s+HP (\d+)%$/, 'الزعيم: $1  HP $2%'],
     [/^LEVEL (\d+)\s+\\u00B7\s+(.+)$/, 'المرحلة $1 · $2'],
+    [/^LEVEL (\d+)  \\u00B7  (.+)$/, 'المرحلة $1  ·  $2'],
     [/^LEVEL (\d+): (.+)$/, 'المرحلة $1: $2'],
     [/^TIME: (.+)$/, 'الوقت: $1'],
     [/^KILLS (\d+) \/ (\d+)$/, 'القتلات $1 / $2'],
@@ -194,5 +195,15 @@ window.LDD = window.LDD || {};
   GameScene.prototype.create = function () {
     patchFactory(this);
     baseCreate.call(this);
+  };
+
+  // Hold the visual clock still while paused, so sprite pulses stop too.
+  var baseUpdate = GameScene.prototype.update;
+  GameScene.prototype.update = function (time, delta) {
+    if (this.mode === 'pause') {
+      baseUpdate.call(this, this.now || 0, delta);
+      return;
+    }
+    baseUpdate.call(this, time, delta);
   };
 })(window.LDD);
