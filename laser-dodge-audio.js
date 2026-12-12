@@ -14,6 +14,21 @@ window.LDD = window.LDD || {};
   var master = null;
   var muted = false;
   var noiseBuf = null;
+  var VOL_KEY = 'laserdash.vol.v1';
+
+  function readVol() {
+    var v = 0;
+    try { v = parseFloat(LDD.safeGet(VOL_KEY, '1')); } catch (e) { v = 1; }
+    if (!isFinite(v) || v <= 0) v = v === 0 ? 0 : 1;
+    return Math.max(0, Math.min(1, v));
+  }
+
+  var volume = readVol();
+
+  function applyGain() {
+    if (!master) return;
+    try { master.gain.value = muted ? 0 : 0.2 * volume; } catch (e) { /* ignore */ }
+  }
 
   function init() {
     if (ac) return ac;
@@ -22,7 +37,7 @@ window.LDD = window.LDD || {};
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = muted ? 0 : 0.2;
+      master.gain.value = muted ? 0 : 0.2 * volume;
       master.connect(ac.destination);
     } catch (e) {
       ac = null;
@@ -100,13 +115,20 @@ window.LDD = window.LDD || {};
 
     toggleMute: function () {
       muted = !muted;
-      if (master) {
-        try {
-          master.gain.value = muted ? 0 : 0.2;
-        } catch (e) { /* ignore */ }
-      }
+      applyGain();
       if (!muted) tone(660, 0.08, 'triangle', 0.12, 880);
       return muted;
+    },
+
+    getVolume: function () {
+      return volume;
+    },
+
+    setVolume: function (v) {
+      volume = Math.max(0.05, Math.min(1, Number(v) || 0.05));
+      LDD.safeSet(VOL_KEY, String(volume));
+      applyGain();
+      return volume;
     },
 
     ui: function () {
