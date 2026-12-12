@@ -164,20 +164,51 @@ window.LDD = window.LDD || {};
     return e;
   };
   /* ------------------------------------------------------------------ boss -- */
+  GameScene.prototype.bossKeyForLevel = function (n) {
+    if (n === 20) return 'ignis';
+    if (n === 30) return 'cryo';
+    if (n === 40) return 'bio';
+    if (n === 50) return 'volt';
+    if (n === 60) return 'void';
+    if (n === 70) return 'medusa';
+    if (n === 80) return 'chrono';
+    if (n === 90) return 'kraken';
+    if (n === 100) return 'fortress';
+    if (n === 110) return 'omega';
+    return 'dread';
+  };
+  LDD.BOSS_NAMES = {
+    ignis: 'IGNIS CORE', cryo: 'CRYOLITH', bio: 'BIO-MATRIARCH', volt: 'VOLT TITAN',
+    void: 'VOID SINGULARITY', medusa: 'NEBULA MEDUSA', chrono: 'CHRONO SPHINX',
+    kraken: 'ABYSSAL KRAKEN', fortress: 'OBLIVION FORTRESS', omega: 'OMEGA SERAPH',
+    dread: 'DREADNOUGHT'
+  };
+  LDD.BOSS_COLORS = {
+    ignis: 0xff9a3c, cryo: 0xbdfbff, bio: 0x9dff6b, volt: 0xffd257,
+    void: 0xb47bff, medusa: 0xff6ad5, chrono: 0xffd257, kraken: 0x35e0c0,
+    fortress: 0x9fc0d4, omega: 0xffffff, dread: 0xff2d55
+  };
   GameScene.prototype.spawnCampaignBoss = function () {
     var d = this.levelDef;
     if (!d || !d.boss) return;
+    var key = this.bossKeyForLevel(this.levelNum);
+    var name = LDD.BOSS_NAMES[key] || 'DREADNOUGHT';
+    d.bossName = name;
+    var phases = key === 'omega' ? [0.66, 0.33] : [0.5];
     this.boss = {
-      x: W / 2, y: -90, r: 46,
+      x: W / 2, y: -90, r: key === 'fortress' ? 52 : 46,
       hp: d.boss, maxHp: d.boss,
       flash: 0, t: 0,
       shotCd: 1.4, sweepCd: 3.0, ringCd: 4.4, alienCd: 5.0,
-      entering: true, final: !!d.final
+      lightningCd: 2.6, pullCd: 0, slowCd: 4.0, armCd: 2.2,
+      entering: true, final: !!d.final,
+      key: key, name: name, phase: 1, phases: phases,
+      color: LDD.BOSS_COLORS[key] || COL.laser
     };
     this.bossQueued = true;
     this.audio.boss();
     this.cameras.main.flash(200, 70, 10, 30);
-    this.showPopup(W / 2, this.H * 0.34, d.final ? 'THE QUEEN INBOUND' : 'DREADNOUGHT INBOUND', COL.laser);
+    this.showPopup(W / 2, this.H * 0.34, name + ' INBOUND', this.boss.color);
   };
   var baseBoss = GameScene.prototype.updateBoss;
   GameScene.prototype.updateBoss = function (dt) {
@@ -192,38 +223,153 @@ window.LDD = window.LDD || {};
       if (b.y > 162) b.entering = false;
       return;
     }
-    var phase = b.hp < b.maxHp * 0.4 ? 1.35 : 1;
-    b.x = W / 2 + Math.sin(b.t * (b.final ? 0.75 : 0.55) * phase) * (ROAD.w / 2 - 66);
-    b.shotCd -= dt;
-    if (b.shotCd <= 0) {
-      b.shotCd = (d.bossShot || 1.5) / phase;
-      var n = (d.bossFan || 3) + (b.hp < b.maxHp * 0.4 ? 1 : 0);
-      var base = Math.atan2(this.ship.y - b.y, this.ship.x - b.x);
-      for (var k = 0; k < n; k++) {
-        var ang = base + (k - (n - 1) / 2) * 0.17;
-        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * 250, Math.sin(ang) * 250);
+    // phase from HP
+    var ratio = b.hp / b.maxHp;
+    var newPhase = 1;
+    if (b.phases.indexOf(0.66) >= 0 || b.phases.indexOf(0.33) >= 0) {
+      if (ratio <= 0.33) newPhase = 3;
+      else if (ratio <= 0.66) newPhase = 2;
+    } else {
+      if (ratio <= 0.5) newPhase = 2;
+    }
+    if (newPhase !== b.phase) {
+      b.phase = newPhase;
+      this.showPopup(W / 2, this.H * 0.3, b.name + ' PHASE ' + b.phase, b.color);
+      this.audio.wave();
+      this.cameras.main.flash(120, 60, 30, 10);
+    }
+    var ph = b.phase;
+    var speedMul = 1 + (ph - 1) * 0.18;
+    var moveAmp = ROAD.w / 2 - 66;
+    if (b.key === 'void' || b.key === 'omega') moveAmp = ROAD.w / 2 - 90;
+    b.x = W / 2 + Math.sin(b.t * (0.55 + (ph - 1) * 0.12) * speedMul) * moveAmp;
+
+    // gravity pull for void/omega
+    if (b.key === 'void' || b.key === 'omega') {
+      var pdx = b.x - this.ship.x;
+      var pdy = b.y - this.ship.y;
+      var pdd = Math.max(1, Math.hypot(pdx, pdy));
+      if (pdd < 260) {
+        this.ship.x += (pdx / pdd) * 26 * dt;
+        this.ship.y += (pdy / pdd) * 26 * dt;
       }
     }
+    // chrono slow for chrono/omega
+    if (b.key === 'chrono' || b.key === 'omega') {
+      b.slowCd -= dt;
+      if (b.slowCd <= 0) {
+        b.slowCd = ph === 3 ? 3.2 : 4.6;
+        this.hitSlowT = Math.max(this.hitSlowT, 1.2);
+        this.showPopup(W / 2, this.H * 0.4, 'TIME SLOW', 0xffd257);
+      }
+    }
+
+    var fanBase = d.bossFan || 3;
+    var n = fanBase + (ph - 1);
+    b.shotCd -= dt;
+    if (b.shotCd <= 0) {
+      b.shotCd = Math.max(0.5, (d.bossShot || 1.5) - (ph - 1) * 0.25);
+      var base = Math.atan2(this.ship.y - b.y, this.ship.x - b.x);
+      var spread = 0.17;
+      if (b.key === 'bio') spread = 0.22;
+      if (b.key === 'medusa') spread = 0.2;
+      for (var k = 0; k < n; k++) {
+        var ang = base + (k - (n - 1) / 2) * spread;
+        var sp = 250 + (ph - 1) * 20;
+        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp);
+      }
+      // extra shots per boss type
+      if (b.key === 'ignis' && ph >= 2) {
+        // ring of fire
+        for (var rf = 0; rf < 8; rf++) {
+          var ra = (Math.PI * 2 * rf) / 8 + b.t;
+          this.foeShoot(b.x, b.y, Math.cos(ra) * 180, Math.sin(ra) * 180);
+        }
+      }
+      if (b.key === 'cryo') {
+        // freeze shots already via foeShot? mark last shots freeze
+        for (var fs = this.foeShots.length - n; fs < this.foeShots.length; fs++) {
+          if (this.foeShots[fs]) this.foeShots[fs].freeze = true;
+        }
+      }
+      if (b.key === 'bio' || b.key === 'omega') {
+        if (this.enemies.length < 8 && this.spawnAlien) {
+          var ax = W / 2 + (this.lrand() - 0.5) * 220;
+          this.spawnAlien(this.lrand() < 0.7 ? 'viper' : 'hornet', ax);
+        }
+      }
+      if (b.key === 'volt' || b.key === 'omega') {
+        // lightning telegraph handled by lightningCd
+      }
+      if (b.key === 'kraken' || b.key === 'omega') {
+        // wide arm sweeps handled by armCd
+      }
+      if (b.key === 'fortress' && ph >= 2) {
+        // side cannons
+        this.foeShoot(ROAD.x + 20, b.y + 10, 0, 260);
+        this.foeShoot(ROAD.right - 20, b.y + 10, 0, 260);
+      }
+    }
+
+    // sweeps
     b.sweepCd -= dt;
     if (b.sweepCd <= 0) {
-      b.sweepCd = b.final ? 2.4 : 3.2;
+      b.sweepCd = Math.max(1.8, (b.final ? 2.4 : 3.2) - (ph - 1) * 0.3);
       this.spawnLaserSweep();
+      if (b.key === 'kraken' || b.key === 'omega') {
+        // extra sweep
+        this.spawnLaserSweep();
+      }
     }
-    if (d.bossAliens && this.spawnAlien) {
+
+    // aliens
+    if (d.bossAliens || b.key === 'bio' || b.key === 'omega') {
       b.alienCd -= dt;
       if (b.alienCd <= 0) {
-        b.alienCd = 5.4;
-        var ax = W / 2 + (this.lrand() - 0.5) * 250;
-        this.spawnAlien(this.lrand() < 0.6 ? 'drone' : 'lasher', ax);
+        b.alienCd = Math.max(2.8, 5.4 - (ph - 1) * 0.8);
+        var ax2 = W / 2 + (this.lrand() - 0.5) * 250;
+        var alienType = 'viper';
+        if (b.key === 'bio' || b.key === 'omega') alienType = this.lrand() < 0.5 ? 'swarmer' : 'hornet';
+        else alienType = this.lrand() < 0.6 ? 'drone' : 'lasher';
+        if (this.spawnAlien) this.spawnAlien(alienType, ax2);
         this.audio.alienCharge();
       }
     }
-    if (b.final) {
+
+    // volt lightning
+    if (b.key === 'volt' || b.key === 'omega') {
+      b.lightningCd -= dt;
+      if (b.lightningCd <= 0) {
+        b.lightningCd = Math.max(1.6, 2.6 - (ph - 1) * 0.4);
+        var lx = clamp(this.ship.x + (this.lrand() - 0.5) * 60, ROAD.x + 12, ROAD.right - 12);
+        this.addHazard({ kind: 'lane', x: lx, warn: 650, fire: 260 });
+        if (ph >= 2) {
+          var lx2 = clamp(lx + (this.lrand() < 0.5 ? -60 : 60), ROAD.x + 12, ROAD.right - 12);
+          this.addHazard({ kind: 'lane', x: lx2, warn: 750, fire: 260 });
+        }
+        this.audio.tick();
+      }
+    }
+
+    // kraken arms: wide sweeps at edges
+    if (b.key === 'kraken' || b.key === 'omega') {
+      b.armCd -= dt;
+      if (b.armCd <= 0) {
+        b.armCd = Math.max(1.4, 2.2 - (ph - 1) * 0.3);
+        var yarm = this.lrandBetween(this.H * 0.45, this.H * 0.75);
+        var len = ROAD.w * 0.42;
+        this.addHazard({ kind: 'sweep', x: ROAD.x + 4, y: yarm, len: len, dir: 1, warn: 700, fire: 900 });
+        this.addHazard({ kind: 'sweep', x: ROAD.right - len - 4, y: yarm + 120, len: len, dir: -1, warn: 820, fire: 900 });
+      }
+    }
+
+    // omega final ring
+    if (b.key === 'omega') {
       b.ringCd -= dt;
       if (b.ringCd <= 0) {
-        b.ringCd = 4.4;
-        for (var r = 0; r < 10; r++) {
-          var ra = (Math.PI * 2 * r) / 10 + b.t;
+        b.ringCd = Math.max(2.6, 4.4 - (ph - 1) * 0.6);
+        for (var r = 0; r < 12; r++) {
+          var ra = (Math.PI * 2 * r) / 12 + b.t;
           this.foeShoot(b.x, b.y, Math.cos(ra) * 200, Math.sin(ra) * 200);
         }
         this.audio.tick();
@@ -244,7 +390,7 @@ window.LDD = window.LDD || {};
     this.audio.bigBoom();
     LDD.shake(this, 380, 0.012);
     this.cameras.main.flash(240, 90, 20, 50);
-    this.showPopup(W / 2, this.H * 0.45, 'DREADNOUGHT DOWN', COL.gold);
+    this.showPopup(W / 2, this.H * 0.45, (b.name || 'BOSS') + ' DOWN', COL.gold);
     this.kills += d.bossKills || 10;
     this.boss = null;
     this.bossCleared = true;

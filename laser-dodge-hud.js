@@ -311,7 +311,7 @@ window.LDD = window.LDD || {};
     if (seen) return;
     try { window.localStorage.setItem(LDD.KEYS.tutorial, '1'); } catch (e) { /* ignore */ }
     var t = this.tutorialText;
-    t.setText(this.isTouch ? 'DRAG ANYWHERE TO FLY  ·  HOLD TO FIRE' : 'WASD / ARROWS  ·  SPACE FIRE  ·  SHIFT DASH')
+    t.setText(this.isTouch ? 'DRAG ANYWHERE TO FLY  ·  HOLD FIRE' : 'WASD / ARROWS  ·  SPACE FIRE  ·  SHIFT DASH')
       .setVisible(true)
       .setAlpha(1);
     this.tweens.killTweensOf(t);
@@ -505,7 +505,8 @@ window.LDD = window.LDD || {};
       var br = clamp(this.boss.hp / this.boss.maxHp, 0, 1);
       this.gBoss.fillStyle(0x1a0710, 0.9);
       this.gBoss.fillRoundedRect(bx2, by2, bw, 8, 4);
-      this.gBoss.fillStyle(COL.laser, 0.95);
+      var bossCol = (this.boss && this.boss.color) ? this.boss.color : COL.laser;
+      this.gBoss.fillStyle(bossCol, 0.95);
       this.gBoss.fillRoundedRect(bx2, by2, Math.max(2, bw * br), 8, 4);
       this.gBoss.lineStyle(1, COL.laserSoft, 0.8);
       this.gBoss.strokeRoundedRect(bx2, by2, bw, 8, 4);
@@ -514,6 +515,14 @@ window.LDD = window.LDD || {};
       for (var t = 1; t < 10; t++) {
         var tx = bx2 + bw * (t / 10);
         this.gBoss.lineBetween(tx, by2, tx, by2 + 8);
+      }
+      // phase thresholds
+      if (this.boss && this.boss.phases) {
+        this.gBoss.lineStyle(2, 0xffffff, 0.8);
+        for (var pp = 0; pp < this.boss.phases.length; pp++) {
+          var px = bx2 + bw * this.boss.phases[pp];
+          this.gBoss.lineBetween(px, by2 - 2, px, by2 + 10);
+        }
       }
       // HP percent text handled by bossText? set in update
       this.bossText.setVisible(true);
