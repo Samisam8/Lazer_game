@@ -1,6 +1,6 @@
 /* ============================================================================
  *  LASER DODGE & DASH — galaxy tower maps
- *  One galaxy at a time. Each galaxy draws its own tower from
+ *  One galaxy at a time. Each galaxy draws a different tower shape from
  *  laser-dodge-towers.js: the levels climb the tower from the bottom node to
  *  the boss at the top. Locked galaxies show only a padlock.
  * ========================================================================== */
@@ -178,20 +178,28 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- paint --- */
 
-  /** Build the tower art once and keep its update callback for the frame loop. */
-  GameScene.prototype.setTowerArt = function (tower, lay, acc, soft) {
+  /**
+   * Build the tower art once and keep its update callback for the frame loop.
+   * A loaded sheet wins; the code-drawn tower stays as the fallback.
+   */
+  GameScene.prototype.setTowerArt = function (tower, lay, acc, soft, dim) {
     if (this.towerArt) {
-      this.towerArt.destroy();
+      this.towerArt.destroy(true);
       this.towerArt = null;
       this.towerUpdate = null;
     }
-    var art = LDD.createTower(this, tower, lay, acc, soft);
+    this.towerArtBox = null;
+    var art = null;
+    if (LDD.createTowerArt) art = LDD.createTowerArt(this, tower, acc, soft);
+    if (!art) art = LDD.createTower(this, tower, lay, acc, soft);
+    if (art.container && dim) art.container.setAlpha(dim);
     if (this.levelsLayer && this.gTower) {
       var at = this.levelsLayer.list.indexOf(this.gTower);
       this.levelsLayer.addAt(art.container, at < 0 ? this.levelsLayer.length : at);
     }
     this.towerArt = art.container;
     this.towerUpdate = art.update;
+    this.towerArtBox = art.box || null;
   };
 
   GameScene.prototype.mapGalaxyList = function () {
@@ -270,7 +278,7 @@ window.LDD = window.LDD || {};
     this.bossLabel.setVisible(false);
 
     if (!open) {
-      this.setTowerArt(tower, lay, 0x36505f, 0x54707f);
+      this.setTowerArt(tower, lay, 0x36505f, 0x54707f, 0.5);
       padlock(gn, W / 2, 370, 0x55707f, 3.2);
       this.mapHint.setText('FINISH GALAXY ' + (gsel - 1));
       return;
@@ -281,6 +289,25 @@ window.LDD = window.LDD || {};
 
     var nodes = lay.nodes;
     var self = this;
+
+    // keep the platforms around the picture, never on top of it
+    if (this.towerArtBox) {
+      var box = this.towerArtBox;
+      var bandTop = box.top + 16;
+      var bandBottom = box.bottom - 30;
+      var maxTier = 0;
+      for (i = 0; i < nodes.length; i++) maxTier = Math.max(maxTier, nodes[i].tier || 0);
+      for (i = 0; i < nodes.length; i++) {
+        var n2 = nodes[i];
+        var tier = n2.tier || 0;
+        var t = maxTier > 0 ? tier / maxTier : 0;
+        n2.y = Math.round(bandBottom - t * (bandBottom - bandTop));
+        // one platform left and one right on each tier, clear of the picture
+        var side = (i % 2 === 0) ? -1 : 1;
+        var reach = box.half + 16;
+        n2.x = Math.round(Math.max(40, Math.min(W - 40, W / 2 + side * reach)));
+      }
+    }
     var unlocked = LDD.levelsGot().unlocked;
 
     // links between levels, then the last level to the boss
@@ -420,7 +447,7 @@ window.LDD = window.LDD || {};
     if (this.towerNodes) {
       for (var i = 0; i < this.towerNodes.length; i++) {
         var c = this.towerNodes[i];
-            if (Math.hypot(p.x - c.x, py - c.y) <= c.r + 9) {
+        if (Math.hypot(p.x - c.x, py - c.y) <= c.r + 9) {
           if (!LDD.levelOpen(c.n)) {
             LDD.audio.close();
             this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
