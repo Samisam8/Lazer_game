@@ -33,8 +33,9 @@ window.LDD = window.LDD || {};
 
   function level() {
     var n = 1;
-    try { n = LDD.levelsGot().unlocked || 1; } catch (e) { n = 1; }
-    return LDD.clamp(n, 1, LDD.LEVELS.length);
+    try { n = (LDD.levelsGot() && LDD.levelsGot().unlocked) || 1; } catch (e) { n = 1; }
+    var len = (LDD.LEVELS && LDD.LEVELS.length) ? LDD.LEVELS.length : 1;
+    return LDD.clamp(n, 1, len);
   }
 
   function starPath(g, cx, cy, r) {
@@ -156,12 +157,13 @@ window.LDD = window.LDD || {};
     if (!this.homeCard) return;
     var st = LDD.streakInfo ? null : null;
     void st;
-    var stars = LDD.levelTotalStars();
-    var total = LDD.LEVELS.length * 3;
+    var stars = LDD.levelTotalStars ? LDD.levelTotalStars() : 0;
+    var _len = (LDD.LEVELS && LDD.LEVELS.length) ? LDD.LEVELS.length : 0;
+    var total = _len * 3;
     var lv = level();
     var cleared = 0;
-    for (var i = 1; i <= LDD.LEVELS.length; i++) if (LDD.levelStars(i) > 0) cleared++;
-    var def = LDD.levelDef(lv);
+    for (var i = 1; i <= _len; i++) if (LDD.levelStars(i) > 0) cleared++;
+    var def = (typeof LDD.levelDef === 'function') ? LDD.levelDef(lv) : null;
 
     var g = this.homeCard;
     g.clear();
@@ -345,7 +347,7 @@ window.LDD = window.LDD || {};
     if (this.settingsOpen) this.closeSettings();
     if (this.showroomOpen) { this.showroomOpen = false; if (this.showroomLayer) this.setShowroomVisible(false); }
     if (this.nebLayers) this.setButtons(true);
-    this.refreshMenu();
+    try { this.refreshMenu(); } catch (e) { console.error('[LDD] refreshMenu failed', e && e.message); }
     this.paintTopIcons();
     this.maybeFirstHelp();
   };

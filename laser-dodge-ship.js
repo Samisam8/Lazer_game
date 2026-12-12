@@ -92,18 +92,23 @@ window.LDD = window.LDD || {};
     this.buildRoad();
     this.buildShip();
     this.buildFx();
-    this.buildHud();
-    this.buildCampaignHud();
-    this.buildMenu();
-    this.buildGameOver();
-    this.buildSkins();
-    this.buildLevels();
-    this.buildTopBar();
-    this.bindInput();
-    this.layout();
+    try { this.buildHud(); } catch (e) { console.error('[LDD] buildHud failed', e && e.message); }
+    try { this.buildCampaignHud(); } catch (e) { console.error('[LDD] buildCampaignHud failed', e && e.message); }
+    try { this.buildMenu(); } catch (e) { console.error('[LDD] buildMenu failed', e && e.message); }
+    try { this.buildGameOver(); } catch (e) { console.error('[LDD] buildGameOver failed', e && e.message); }
+    try { this.buildSkins(); } catch (e) { console.error('[LDD] buildSkins failed', e && e.message); }
+    try { this.buildLevels(); } catch (e) { console.error('[LDD] buildLevels failed', e && e.message); }
+    try { this.buildTopBar(); } catch (e) { console.error('[LDD] buildTopBar failed', e && e.message); }
+    try { this.bindInput(); } catch (e) { console.error('[LDD] bindInput failed', e && e.message); }
+    try { this.layout(); } catch (e) { console.error('[LDD] layout failed', e && e.message); }
 
-    this.resetRun(false);
-    this.showMenu();
+    try { this.resetRun(false); } catch (e) { console.error('[LDD] resetRun failed', e && e.message); }
+    try { this.showMenu(); } catch (e) { console.error('[LDD] showMenu failed', e && e.message); }
+
+    try {
+      var ld = document.getElementById('loading');
+      if (ld) ld.style.display = 'none';
+    } catch (e) {}
 
     window.__ldd = { game: this.game, scene: this };
   };

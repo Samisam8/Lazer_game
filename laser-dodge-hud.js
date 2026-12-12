@@ -106,9 +106,9 @@ window.LDD = window.LDD || {};
       fontFamily: D, fontSize: '12px', color: '#ffd257', fontStyle: 'bold'
     }).setDepth(22);
 
-    this.waveText = this.add.text(W / 2, 14, 'LEVEL 1: NAME', {
+    this.waveText = this.add.text(W / 2, 14, '', {
       fontFamily: D, fontSize: '14px', color: '#ffb800', fontStyle: 'bold'
-    }).setOrigin(0.5, 0).setDepth(22);
+    }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
     this.modeTag = this.add.text(W / 2, 30, 'DAILY RUN', {
       fontFamily: U, fontSize: '9px', color: '#ff7fb5'
@@ -180,6 +180,12 @@ window.LDD = window.LDD || {};
       this.healthLabel, this.healthText, this.livesText, this.shieldText,
       this.dashLabel, this.fireLabel, this.bossText
     ];
+
+    // HUD starts hidden; only shown during play.
+    this.hudOn = false;
+    for (var _hi = 0; _hi < this.hudItems.length; _hi++) {
+      if (this.hudItems[_hi]) this.hudItems[_hi].setVisible(false);
+    }
 
     this.popups = [];
     for (var p = 0; p < 8; p++) {
