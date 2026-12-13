@@ -66,6 +66,14 @@ window.LDD = window.LDD || {};
     return Math.max(0, Math.round(sk.price || 0));
   }
 
+  /** Dock labels stay English even when the game language is Arabic. */
+  function setEn(o, v) {
+    if (!o) return;
+    o._en = v;
+    if (o._setText) o._setText(v);
+    else o.setText(v);
+  }
+
   function shortName(name) {
     var w = String(name || '').split(' ')[0];
     return w.length > 8 ? w.slice(0, 8) : w;
@@ -303,6 +311,7 @@ window.LDD = window.LDD || {};
         g.lineStyle(1, on ? C.amber : C.orange, on ? 0.7 : 0.2);
         g.strokeRoundedRect(sx, row.y + 4, segW, 9, 3);
       }
+      setEn(row.name, row.id.toUpperCase());
       row.price.setText(price ? LDD.fmt(price) : 'MAX')
         .setColor(price ? AMBER : GREY);
       this.dockHits.push({ x: 18, y: row.y - 2, w: W - 36, h: 22, act: 'up', arg: row.id });
@@ -404,7 +413,7 @@ window.LDD = window.LDD || {};
 
     // texts
     this.dockCoins.setText(LDD.fmt(LDD.profile.coins));
-    this.dockTitle.setText('HANGAR');
+    setEn(this.dockTitle, 'HANGAR');
     this.dockTitle2.setPosition(58 + this.dockTitle.width + 6, 26);
     this.dockName.setText(sk.name);
     this.dockSub.setText(
