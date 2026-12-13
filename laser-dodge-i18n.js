@@ -80,7 +80,53 @@ window.LDD = window.LDD || {};
     // map
     'GALAXY': 'المجرة',
     'LEVEL': 'المرحلة',
-    'BACK': 'رجوع'
+    'BACK': 'رجوع',
+    'TAP A NODE TO LAUNCH': 'اضغط على مرحلة للانطلاق',
+    'LOCKED': 'مقفولة',
+    // galaxy names
+    'ORION GATE': 'بوابة أوريون',
+    'CYGNUS VEIL': 'حجاب الدجاجة',
+    'ANDROMEDA RIFT': 'صدع أندروميدا',
+    'SIRIUS BURN': 'حريق سيريوس',
+    'VEGA DRIFT': 'انجراف النسر الواقع',
+    'LYRA HALO': 'هالة القيثارة',
+    'TAURUS MAW': 'فم الثور',
+    'DRACO COIL': 'لولب التنين',
+    'PHOENIX CORE': 'قلب العنقاء',
+    "QUEEN'S ABYSS": 'هاوية الملكة',
+    // galaxy map titles
+    'GALAXY 1 \u00B7 ORION GATE': 'المجرة 1 · بوابة أوريون',
+    'GALAXY 2 \u00B7 CYGNUS VEIL': 'المجرة 2 · حجاب الدجاجة',
+    'GALAXY 3 \u00B7 ANDROMEDA RIFT': 'المجرة 3 · صدع أندروميدا',
+    'GALAXY 4 \u00B7 SIRIUS BURN': 'المجرة 4 · حريق سيريوس',
+    'GALAXY 5 \u00B7 VEGA DRIFT': 'المجرة 5 · انجراف النسر الواقع',
+    'GALAXY 6 \u00B7 LYRA HALO': 'المجرة 6 · هالة القيثارة',
+    'GALAXY 7 \u00B7 TAURUS MAW': 'المجرة 7 · فم الثور',
+    'GALAXY 8 \u00B7 DRACO COIL': 'المجرة 8 · لولب التنين',
+    'GALAXY 9 \u00B7 PHOENIX CORE': 'المجرة 9 · قلب العنقاء',
+    "GALAXY 10 \u00B7 QUEEN'S ABYSS": 'المجرة 10 · هاوية الملكة',
+    // galaxy one-line descriptions
+    'Where every pilot starts.': 'هنا يبدأ كل طيار.',
+    'A dust cloud full of guns.': 'سحابة غبار مليئة بالمدافع.',
+    'The old galaxy is torn open.': 'المجرة القديمة ممزّقة.',
+    'Blue sun, hot lanes.': 'شمس زرقاء ومسارات حارة.',
+    'Aliens ride the current.': 'الفضائيون يركبون التيار.',
+    'A ring of dead ships.': 'حلقة من السفن الميتة.',
+    'The maw eats fleets.': 'الفم يبتلع الأساطيل.',
+    'The coil tightens.': 'اللولب يضيق.',
+    'Born again in fire.': 'وُلد من جديد في النار.',
+    'The last light dies here.': 'آخر ضوء يموت هنا.',
+    // tower names
+    'STEPPED ELECTROMAGNETIC RINGS TOWER': 'برج الحلقات الكهرومغناطيسية المتدرجة',
+    'CRYSTAL PRISM SPIRAL TOWER': 'برج اللولب البلوري',
+    'ORBITAL SPACE ELEVATOR SPIRE': 'برج مصعد الفضاء المداري',
+    'VORTEX GRAVITY SPIRAL': 'لولب الجاذبية الدوّار',
+    'SOLAR PLASMA CONDUIT': 'قناة البلازما الشمسية',
+    'CYBER CIRCUIT MATRIX': 'مصفوفة الدوائر السيبرانية',
+    'ASTEROID CHAIN ASCENSION': 'سلسلة الكويكبات الصاعدة',
+    'QUANTUM WORMHOLE RINGS': 'حلقات الثقب الدودي الكمّي',
+    'CONSTELLATION STARLIGHT HELIX': 'حلزون ضوء النجوم',
+    'PLASMA RAILGUN ACCELERATOR': 'مسرّع مدفع البلازما'
   };
 
   // Texts that carry numbers or names.
@@ -113,7 +159,12 @@ window.LDD = window.LDD || {};
     [/^DASH (\d+) TIMES(\s+(\d+)\/\d+)?$/, 'اندفع $1 مرات$2'],
     [/^SURVIVE WAVE (\d+)(\s+(\d+)\/\d+)?$/, 'انجُ من الموجة $1$2'],
     [/^\\u00D7(\d+)  COMBO  (\d+)$/, '×$1  كومبو  $2'],
-    [/^BOSS: (.+)$/, 'الزعيم: $1']
+    [/^BOSS: (.+)$/, 'الزعيم: $1'],
+    [/^L(\d+) \u00B7 BOSS$/, 'المرحلة $1 · الزعيم'],
+    [/^LOCKED \u00B7 FINISH GALAXY (\d+)$/, 'مقفولة · أكمل المجرة $1'],
+    [/^FINISH GALAXY (\d+)$/, 'أكمل المجرة $1'],
+    [/^FINISH GALAXY (\d+) FIRST$/, 'أكمل المجرة $1 أولاً'],
+    [/^CLEAR LEVEL (\d+) FIRST$/, 'أكمل المرحلة $1 أولاً']
   ];
 
   function translate(s) {

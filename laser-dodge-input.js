@@ -123,11 +123,8 @@ window.LDD = window.LDD || {};
         } else if (self.showroomOpen) {
           self.clickShowroom(p);
         } else if (self.levelsOpen) {
-          self.clickLevel(p);
-          if (self.levelsOpen) {
-            self._mapSwipeX = p.x;
-            self._mapSwipeMoved = false;
-          }
+          if (self.mapPress) self.mapPress(p);
+          else self.clickLevel(p);
         } else if (self.retClick && self.retClick(p)) {
           /* handled by streak, missions, achievements, board or prestige */
         } else if (!(self.clickHome && self.clickHome(p))) {
@@ -138,26 +135,11 @@ window.LDD = window.LDD || {};
 
     this.input.on('pointermove', function (p) {
       if (self.mode === 'play' && p.isDown) self.dragMove(p);
-      if (self.levelsOpen && self._mapSwipeX != null && p.isDown) {
-        if (Math.abs(p.x - self._mapSwipeX) > 30) self._mapSwipeMoved = true;
-      }
+      if (self.levelsOpen && p.isDown && self.mapMove) self.mapMove(p);
     });
 
     var release = function (p) {
-      if (self.levelsOpen && self._mapSwipeMoved && self._mapSwipeX != null) {
-        var dx = p.x - self._mapSwipeX;
-        if (Math.abs(dx) > 40) {
-          var cur = self.mapGalaxy || 1;
-          var next = dx < 0 ? cur + 1 : cur - 1;
-          if (next >= 1 && next <= 10 && LDD.galaxyUnlocked(next)) {
-            self.mapGalaxy = next;
-            if (typeof self.paintLevels === 'function') self.paintLevels();
-            LDD.audio.ui();
-          }
-        }
-      }
-      self._mapSwipeX = null;
-      self._mapSwipeMoved = false;
+      if (self.levelsOpen && self.mapUp) self.mapUp(p);
       if (self.mode === 'play') self.dragUp(p);
       if (p.id === self.dashPointerId) self.dashPointerId = -1;
       if (p.id === self.firePointerId) {
