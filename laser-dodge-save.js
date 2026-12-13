@@ -85,11 +85,15 @@ window.LDD = window.LDD || {};
     { id: 's_sail', name: 'SOLAR SAIL CATAMARAN', price: 0, showroom: true, unlockLevel: 110, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'sail', hull: 45, fire: 0.18, shots: 3 }
   ];
 
+  // Ten segments per line. Each level costs 1.25x the one before.
   var UPGRADES = [
-    { id: 'fire', name: 'FIRE RATE', max: 3, price: [120, 180, 260], note: 'Faster shots' },
-    { id: 'shield', name: 'SHIELD', max: 3, price: [100, 160, 240], note: 'More armour' },
-    { id: 'magnet', name: 'MAGNET', max: 3, price: [90, 150, 220], note: 'Pulls orbs' }
+    { id: 'fire', name: 'FIREPOWER', max: 10, base: 120, step: 1.25, note: 'Faster shots' },
+    { id: 'shield', name: 'SHIELD', max: 10, base: 100, step: 1.25, note: 'More armour' },
+    { id: 'magnet', name: 'MAGNET', max: 10, base: 90, step: 1.25, note: 'Pulls orbs' },
+    { id: 'speed', name: 'SPEED', max: 10, base: 90, step: 1.25, note: 'Faster ship' }
   ];
+  // the three lines the dock shows
+  LDD.DOCK_UPGRADES = ['fire', 'shield', 'speed'];
 
   var profile = {
     coins: 0,
@@ -99,7 +103,7 @@ window.LDD = window.LDD || {};
     dailyDate: '',
     scores: [],
     mute: false,
-    upg: { fire: 0, shield: 0, magnet: 0 }
+    upg: { fire: 0, shield: 0, magnet: 0, speed: 0 }
   };
 
   function loadProfile() {
@@ -200,7 +204,14 @@ window.LDD = window.LDD || {};
   /* ------------------------------------------------------------- upgrades -- */
 
   function upgLevel(id) {
-    return Math.round(clamp(profile.upg[id] || 0, 0, 3));
+    return Math.round(clamp(profile.upg[id] || 0, 0, upgMax(id) || 3));
+  }
+
+
+
+  function upgMax(id) {
+    for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) return UPGRADES[i].max;
+    return 0;
   }
 
   function upgPrice(id) {
@@ -208,7 +219,12 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) u = UPGRADES[i];
     if (!u) return 0;
     var lvl = upgLevel(id);
-    return lvl >= u.max ? 0 : u.price[lvl];
+    return lvl >= u.max ? 0 : Math.round(u.base * Math.pow(u.step, lvl));
+  }
+
+  /** One dock line at its next level, or 0 when it is full. */
+  function dockPrice(id) {
+    return upgPrice(id);
   }
 
   function buyUpgrade(id) {
@@ -233,12 +249,36 @@ window.LDD = window.LDD || {};
   }
 
   function shieldMax() {
-    return 100 + upgLevel('shield') * 20 + skinBonus().hull;
+    return 100 + upgLevel('shield') * 10 + skinBonus().hull;
   }
 
   function fireCooldown() {
-    return LDD.FIRE_CD * Math.pow(0.82, upgLevel('fire')) *
+    return LDD.FIRE_CD * Math.pow(0.94, upgLevel('fire')) *
       (1 - skinBonus().fire);
+  }
+
+  function speedMul() {
+    return 1 + 0.025 * upgLevel('speed');
+  }
+
+  /** Total of the three dock lines at 20% off. 0 when all are full. */
+  function dockAllPrice() {
+    var sum = 0;
+    for (var i = 0; i < LDD.DOCK_UPGRADES.length; i++) sum += upgPrice(LDD.DOCK_UPGRADES[i]);
+    return sum > 0 ? Math.round(sum * 0.8) : 0;
+  }
+
+  function buyDockAll() {
+    var total = dockAllPrice();
+    if (!total || profile.coins < total) return false;
+    profile.coins -= total;
+    for (var i = 0; i < LDD.DOCK_UPGRADES.length; i++) {
+      var id = LDD.DOCK_UPGRADES[i];
+      var lvl = upgLevel(id);
+      if (lvl < upgMax(id)) profile.upg[id] = lvl + 1;
+    }
+    saveProfile();
+    return true;
   }
 
   function magnetRadius() {
@@ -381,7 +421,12 @@ window.LDD = window.LDD || {};
   LDD.equipSkin = equipSkin;
   LDD.unlockSkin = unlockSkin;
   LDD.upgLevel = upgLevel;
+  LDD.upgMax = upgMax;
   LDD.upgPrice = upgPrice;
+  LDD.dockPrice = dockPrice;
+  LDD.dockAllPrice = dockAllPrice;
+  LDD.buyDockAll = buyDockAll;
+  LDD.speedMul = speedMul;
   LDD.buyUpgrade = buyUpgrade;
   LDD.skinBonus = skinBonus;
   LDD.shotCount = shotCount;
