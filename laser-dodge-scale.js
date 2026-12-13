@@ -96,8 +96,13 @@ window.LDD = window.LDD || {};
   var baseSync = GameScene.prototype.syncShipArt;
   GameScene.prototype.syncShipArt = function () {
     baseSync.call(this);
-    if (this.shipArt && this.shipArt.visible) {
+    var artOn = !!(this.shipArt && this.shipArt.visible);
+    if (artOn) {
       this.shipArt.setDisplaySize(SHIP_ART, SHIP_ART);
+      if (this.ship) this.ship.setScale(1);
+    } else if (this.ship) {
+      // no sheet: the code drawing grows with the whole ship
+      this.ship.setScale(BOOST);
     }
   };
 
