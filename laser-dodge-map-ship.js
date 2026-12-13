@@ -1,8 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — the ship on the galaxy map
  *  One small ship hovers over the level that comes next, on every tower style.
- *  It bobs up and down, follows the node when the galaxy changes, and stays
- *  clear of the boss node. Load after laser-dodge-galaxy-map.js.
+ *  It bobs up and down, follows the node when the galaxy changes, scrolls with
+ *  the map, and stays clear of the boss node. Load after the galaxy map.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -41,7 +41,8 @@ window.LDD = window.LDD || {};
     drawShip(g, 0, 0, COL.cyan);
     c.add([glow, g]);
     c.setScale(1.7);
-    if (scene.levelsLayer) scene.levelsLayer.add(c);
+    if (scene.mapScroll) scene.mapScroll.add(c);
+    else if (scene.levelsLayer) scene.levelsLayer.add(c);
     scene.mapShip = c;
     scene.mapShipG = g;
     scene.mapShipGlow = glow;
@@ -70,11 +71,11 @@ window.LDD = window.LDD || {};
     }
     var acc = accentOf(this);
     var sx = next.x;
-    var sy = next.y - next.r - 16;
-    // keep the ship clear of the boss node and of the header
-    if (sy < 210) {
-      sy = next.y;
-      sx = next.x + (next.x < W / 2 ? 34 : -34);
+    var sy = next.y - next.r - 18;
+    // keep the ship clear of the boss node at the top
+    if (sy < 108) {
+      sy = next.y - 2;
+      sx = next.x + (next.x < W / 2 ? 38 : -38);
     }
     this.mapShipY = sy;
     c.setPosition(sx, sy).setVisible(true);

@@ -1,8 +1,9 @@
 /* ============================================================================
  *  LASER DODGE & DASH — galaxy tower maps
- *  One galaxy at a time. Each galaxy draws a different tower shape from
- *  laser-dodge-towers.js: the levels climb the tower from the bottom node to
- *  the boss at the top. Locked galaxies show only a padlock.
+ *  One galaxy at a time. The levels climb a single zig-zag path around the
+ *  tower picture, from the base (level 1) to the boss at the top. The path
+ *  scrolls vertically; a horizontal drag changes the galaxy.
+ *  Every text goes through LDD.t, so Arabic covers galaxy, tower and boss.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -16,6 +17,11 @@ window.LDD = window.LDD || {};
   var MONO = LDD.MONO;
   var GameScene = LDD.GameScene;
 
+  var VIEW_TOP = 114;       // first visible pixel of the scrolling window
+  var VIEW_H = 452;         // height of the scrolling window
+  var NODE_R = 19;          // level circle radius
+  var BOSS_R = 30;
+
   function star(g, cx, cy, r, filled, color) {
     g.beginPath();
     for (var i = 0; i < 10; i++) {
@@ -26,7 +32,7 @@ window.LDD = window.LDD || {};
     }
     g.closePath();
     if (filled) { g.fillStyle(color, 1); g.fillPath(); }
-    else { g.lineStyle(1, 0x6b5a2a, 0.9); g.strokePath(); }
+    else { g.lineStyle(1, color, 0.55); g.strokePath(); }
   }
 
   function padlock(g, cx, cy, color, s) {
@@ -50,24 +56,15 @@ window.LDD = window.LDD || {};
     g.fillRect(cx + 0.7 * s, cy + 3.6 * s, 1.1 * s, 3.4 * s);
   }
 
-  function ship(g, x, y, color) {
-    g.fillStyle(color, 0.4);
-    g.fillTriangle(x - 2.2, y + 5, x + 2.2, y + 5, x, y + 12);
-    g.fillStyle(0xeafcff, 0.95);
-    g.lineStyle(1.2, color, 0.95);
-    g.beginPath();
-    g.moveTo(x, y - 8);
-    g.lineTo(x + 6.5, y + 5);
-    g.lineTo(x, y + 2.4);
-    g.lineTo(x - 6.5, y + 5);
-    g.closePath();
-    g.fillPath();
-    g.strokePath();
-  }
-
   function hex(c) {
     return '#' + ('000000' + c.toString(16)).slice(-6);
   }
+
+  var TITLE_EN = ['GALAXY 1 · ORION GATE', 'GALAXY 2 · CYGNUS VEIL',
+    'GALAXY 3 · ANDROMEDA RIFT', 'GALAXY 4 · SIRIUS BURN',
+    'GALAXY 5 · VEGA DRIFT', 'GALAXY 6 · LYRA HALO',
+    'GALAXY 7 · TAURUS MAW', 'GALAXY 8 · DRACO COIL',
+    'GALAXY 9 · PHOENIX CORE', 'GALAXY 10 · QUEEN\'S ABYSS'];
 
   GameScene.prototype.mapGalaxy = 1;
 
@@ -99,20 +96,20 @@ window.LDD = window.LDD || {};
     layer.add(panel);
 
     this.mapTitle = this.add.text(W / 2, 26, 'GALAXY 1', {
-      fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#ffd166'
+      fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#ffd166'
     }).setOrigin(0.5);
     layer.add(this.mapTitle);
 
-    this.mapLine = this.add.text(W / 2, 44, '', {
-      fontFamily: MONO, fontSize: '7px', color: '#7ea6bd'
+    this.mapLine = this.add.text(W / 2, 45, '', {
+      fontFamily: MONO, fontSize: '10px', color: '#7ea6bd'
     }).setOrigin(0.5);
     layer.add(this.mapLine);
 
-    this.levelsStarsText = this.add.text(20, 44, '', {
-      fontFamily: MONO, fontSize: '9px', color: '#ffb800'
+    this.levelsStarsText = this.add.text(20, 48, '', {
+      fontFamily: MONO, fontSize: '10px', color: '#ffb800'
     }).setOrigin(0, 0.5);
-    this.levelsCoinsText = this.add.text(W - 20, 44, '', {
-      fontFamily: MONO, fontSize: '9px', color: '#e0b44d'
+    this.levelsCoinsText = this.add.text(W - 20, 48, '', {
+      fontFamily: MONO, fontSize: '10px', color: '#e0b44d'
     }).setOrigin(1, 0.5);
     layer.add([this.levelsStarsText, this.levelsCoinsText]);
 
@@ -132,15 +129,25 @@ window.LDD = window.LDD || {};
     this.gRibbon = this.add.graphics();
     layer.add(this.gRibbon);
     this.towerName = this.add.text(W / 2, 101, '', {
-      fontFamily: MONO, fontSize: '7.6px', fontStyle: 'bold', color: '#eafcff',
-      letterSpacing: 1
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#eafcff',
+      letterSpacing: 0.6
     }).setOrigin(0.5);
     layer.add(this.towerName);
 
-    // tower art and level nodes
+    // scrolling map content: tower picture, path, circles, boss, ship
+    this.mapScroll = this.add.container(0, 0);
+    layer.add(this.mapScroll);
+    this.mapScrollY = 0;
+    this.mapContentH = 0;
+    this.mapScrollMin = 0;
+    this.mapScrollMax = 0;
+    this.mapNeedReset = true;
+
+    this.gPath = this.add.graphics();
     this.gTower = this.add.graphics();
     this.gNodes = this.add.graphics();
-    layer.add([this.gTower, this.gNodes]);
+    // the path sits behind the tower picture, so it wraps around it
+    this.mapScroll.add([this.gPath, this.gTower, this.gNodes]);
     this.towerArt = null;
     this.towerUpdate = null;
 
@@ -148,20 +155,24 @@ window.LDD = window.LDD || {};
     this.towerNums = [];
     for (var s = 0; s < 21; s++) {
       var num = this.add.text(0, 0, '', {
-        fontFamily: MONO, fontSize: '12px', fontStyle: 'bold', color: '#eafcff'
+        fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0.5);
       num.setVisible(false);
-      layer.add(num);
+      this.mapScroll.add(num);
       this.towerNums.push(num);
     }
 
-    this.bossLabel = this.add.text(W / 2 + 34, 144, '', {
-      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#ff8aa6'
-    }).setOrigin(0, 0.5).setVisible(false);
-    layer.add(this.bossLabel);
+    this.bossLabel = this.add.text(W / 2, 0, '', {
+      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#ff8aa6'
+    }).setOrigin(0.5).setVisible(false);
+    this.mapScroll.add(this.bossLabel);
+
+    // fixed scroll hint arrows, outside the mask
+    this.gScroll = this.add.graphics();
+    layer.add(this.gScroll);
 
     this.mapHint = this.add.text(W / 2, 578, 'TAP A NODE TO LAUNCH', {
-      fontFamily: MONO, fontSize: '7px', color: '#4c6d7d'
+      fontFamily: MONO, fontSize: '11px', color: '#7ea6bd'
     }).setOrigin(0.5);
     layer.add(this.mapHint);
 
@@ -171,9 +182,23 @@ window.LDD = window.LDD || {};
     this.levelsBack.group = 'levels';
     this.setGroup('levels', false);
 
+    // clip the scrolling content to the map window
+    this.mapMaskG = this.make.graphics({ x: 0, y: 0, add: false });
+    this.paintMapMask();
+    this.mapMask = this.mapMaskG.createGeometryMask();
+    this.mapScroll.setMask(this.mapMask);
+
     this.buildIntro();
     this.buildLevelResult();
     this.paintLevels();
+  };
+
+  GameScene.prototype.paintMapMask = function () {
+    if (!this.mapMaskG) return;
+    var off = this.uiOff || 0;
+    this.mapMaskG.clear();
+    this.mapMaskG.fillStyle(0xffffff, 1);
+    this.mapMaskG.fillRect(0, off + VIEW_TOP, W, VIEW_H);
   };
 
   /* ---------------------------------------------------------------- paint --- */
@@ -193,13 +218,26 @@ window.LDD = window.LDD || {};
     if (LDD.createTowerArt) art = LDD.createTowerArt(this, tower, acc, soft);
     if (!art) art = LDD.createTower(this, tower, lay, acc, soft);
     if (art.container && dim) art.container.setAlpha(dim);
-    if (this.levelsLayer && this.gTower) {
+    if (this.mapScroll) this.mapScroll.addAt(art.container, 1);
+    else if (this.levelsLayer && this.gTower) {
       var at = this.levelsLayer.list.indexOf(this.gTower);
       this.levelsLayer.addAt(art.container, at < 0 ? this.levelsLayer.length : at);
     }
     this.towerArt = art.container;
     this.towerUpdate = art.update;
     this.towerArtBox = art.box || null;
+  };
+
+  /** Stretch the tower picture so it reaches from the first level to the boss. */
+  GameScene.prototype.fitTowerArt = function (targetTop, targetBottom) {
+    if (!this.towerArt || !this.towerArtBox) return;
+    var box = this.towerArtBox;
+    var h = box.bottom - box.top;
+    if (h <= 0) return;
+    var sy = Math.max(0.5, (targetBottom - targetTop) / h);
+    var sx = 1.2;
+    this.towerArt.setScale(sx, sy);
+    this.towerArt.setPosition(W / 2 - sx * (W / 2), targetBottom - sy * box.bottom);
   };
 
   GameScene.prototype.mapGalaxyList = function () {
@@ -223,17 +261,39 @@ window.LDD = window.LDD || {};
       var th = LDD.galaxyTheme ? LDD.galaxyTheme(i) : null;
       var acc = th ? th.accent : COL.gold;
       g.fillStyle(now ? 0x2a2208 : 0x0a1420, 0.95);
-      g.fillCircle(x, 64, 9);
+      g.fillCircle(x, 67, 9);
       g.lineStyle(now ? 1.8 : 1.2, now ? acc : on ? COL.cyan : 0x2a4a5c,
         now || on ? 0.95 : 0.7);
-      g.strokeCircle(x, 64, 9);
-      if (!on) padlock(g, x, 64, 0x55707f, 0.46);
+      g.strokeCircle(x, 67, 9);
+      if (!on) padlock(g, x, 67, 0x55707f, 0.46);
       var t = this.galNums[i - 1];
-      t.setPosition(x, on ? 64 : 76).setColor(now ? '#ffd257' : on ? '#9fd8e8' : '#4c6d7d');
+      t.setPosition(x, on ? 67 : 79).setColor(now ? '#ffd257' : on ? '#9fd8e8' : '#4c6d7d');
       t.setText(on ? String(i) : '');
       t.setVisible(on);
     }
   };
+
+  /** Smooth Catmull-Rom sample between node i and i+1. */
+  function curvePoints(nodes, i, out) {
+    var p0 = nodes[i - 1] || nodes[i];
+    var p1 = nodes[i];
+    var p2 = nodes[i + 1];
+    var p3 = nodes[i + 2] || p2;
+    var steps = 12;
+    for (var s = 0; s <= steps; s++) {
+      var t = s / steps;
+      var t2 = t * t;
+      var t3 = t2 * t;
+      out.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t +
+          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t +
+          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+      });
+    }
+  }
 
   GameScene.prototype.paintLevels = function () {
     if (!this.towerNums) return;
@@ -246,11 +306,14 @@ window.LDD = window.LDD || {};
     var def = LDD.galaxyDef(gsel);
     var tower = LDD.towerForGalaxy(gsel);
     var list = this.mapGalaxyList();
+    var cx = W / 2;
+    var count = list.length;
 
-    this.mapTitle.setText((open ? '' : '\uD83D\uDD12 ') + 'GALAXY ' + gsel + ' \u00B7 ' + def.name);
+    var title = TITLE_EN[gsel - 1] || ('GALAXY ' + gsel + ' · ' + def.name);
+    this.mapTitle.setText(title);
     this.mapTitle.setColor(open ? accHex : '#55707f');
-    this.mapLine.setText(open ? def.line : 'LOCKED  \u00B7  FINISH GALAXY ' + (gsel - 1));
-    this.mapLine.setColor(open ? '#7ea6bd' : '#5f8ba3');
+    this.mapLine.setText(open ? def.line : 'LOCKED · FINISH GALAXY ' + (gsel - 1));
+    this.mapLine.setColor(open ? '#9fc0d4' : '#5f8ba3');
     this.levelsStarsText.setText('STARS ' + LDD.levelTotalStars() + '/' + (LDD.LEVELS.length * 3));
     this.levelsCoinsText.setText('COINS ' + LDD.profile.coins);
     this.paintGalaxyDots();
@@ -258,18 +321,19 @@ window.LDD = window.LDD || {};
     // header ribbon with the tower name
     this.gRibbon.clear();
     this.towerName.setText(tower.name).setColor(open ? accHex : '#45606f');
-    var tw = Math.max(150, this.towerName.width + 30);
+    var tw = Math.min(W - 60, Math.max(150, this.towerName.width + 30));
     this.gRibbon.fillStyle(open ? acc : 0x22323f, 0.14);
-    this.gRibbon.fillRoundedRect(W / 2 - tw / 2, 92, tw, 18, 4);
+    this.gRibbon.fillRoundedRect(cx - tw / 2, 92, tw, 18, 4);
     this.gRibbon.lineStyle(1, open ? acc : 0x2b3f4c, 0.5);
-    this.gRibbon.strokeRoundedRect(W / 2 - tw / 2, 92, tw, 18, 4);
+    this.gRibbon.strokeRoundedRect(cx - tw / 2, 92, tw, 18, 4);
     this.gRibbon.fillStyle(open ? acc : 0x2b3f4c, 0.5);
-    this.gRibbon.fillRect(W / 2 - tw / 2 - 14, 100.5, 10, 1);
-    this.gRibbon.fillRect(W / 2 + tw / 2 + 4, 100.5, 10, 1);
+    this.gRibbon.fillRect(cx - tw / 2 - 14, 100.5, 10, 1);
+    this.gRibbon.fillRect(cx + tw / 2 + 4, 100.5, 10, 1);
 
-    var lay = LDD.towerLayout(tower, list.length);
+    var gpath = this.gPath;
     var gt = this.gTower;
     var gn = this.gNodes;
+    gpath.clear();
     gt.clear();
     gn.clear();
 
@@ -277,122 +341,166 @@ window.LDD = window.LDD || {};
     this.towerNodes = [];
     this.bossLabel.setVisible(false);
 
+    // ---- one zig-zag path from the base to the boss -------------------------
+    // Bigger circles and a taller path: 20 levels never share one screen.
+    var spacing = count > 12 ? 52 : 62;
+    var bossY = 62;
+    var topNodeY = 128;
+    var baseY = topNodeY + (count - 1) * spacing;
+    var contentH = baseY + 54;
+    var amp = 120;
+
+    var nodes = [];
+    for (i = 0; i < count; i++) {
+      var side = i % 2 === 0 ? -1 : 1;
+      var wob = Math.sin(i * 0.72 + gsel * 1.1) * 26;
+      nodes.push({
+        x: Math.round(cx + side * (amp + wob)),
+        y: Math.round(baseY - i * spacing),
+        r: NODE_R,
+        n: list[i]
+      });
+    }
+
+    // code-drawn fallback tower follows the same nodes
+    var lay = {
+      nodes: nodes.map(function (n, idx) { return { x: n.x, y: n.y, r: n.r, tier: idx }; }),
+      boss: { x: cx, y: bossY, r: BOSS_R }
+    };
+
     if (!open) {
       this.setTowerArt(tower, lay, 0x36505f, 0x54707f, 0.5);
-      padlock(gn, W / 2, 370, 0x55707f, 3.2);
+      this.fitTowerArt(bossY + BOSS_R + 20, baseY + 26);
+      padlock(gn, cx, 330, 0x55707f, 3.2);
       this.mapHint.setText('FINISH GALAXY ' + (gsel - 1));
+      this.bossLabel.setVisible(false);
+      this.gScroll.clear();
+      this.mapContentH = contentH;
+      this.mapScrollMin = Math.min(0, VIEW_H - contentH);
+      this.mapScrollMax = 0;
+      this.mapScrollY = this.mapScrollMin;
+      this.mapScroll.y = VIEW_TOP + this.mapScrollY;
       return;
     }
     this.mapHint.setText('TAP A NODE TO LAUNCH');
 
     this.setTowerArt(tower, lay, acc, soft);
+    this.fitTowerArt(bossY + BOSS_R + 20, baseY + 26);
 
-    var nodes = lay.nodes;
-    var self = this;
-
-    // keep the platforms around the picture, never on top of it
-    if (this.towerArtBox) {
-      var box = this.towerArtBox;
-      var bandTop = box.top + 16;
-      var bandBottom = box.bottom - 30;
-      var maxTier = 0;
-      for (i = 0; i < nodes.length; i++) maxTier = Math.max(maxTier, nodes[i].tier || 0);
-      for (i = 0; i < nodes.length; i++) {
-        var n2 = nodes[i];
-        var tier = n2.tier || 0;
-        var t = maxTier > 0 ? tier / maxTier : 0;
-        n2.y = Math.round(bandBottom - t * (bandBottom - bandTop));
-        // one platform left and one right on each tier, clear of the picture
-        var side = (i % 2 === 0) ? -1 : 1;
-        var reach = box.half + 16;
-        n2.x = Math.round(Math.max(40, Math.min(W - 40, W / 2 + side * reach)));
-      }
-    }
     var unlocked = LDD.levelsGot().unlocked;
 
-    // links between levels, then the last level to the boss
+    // the glowing path: cyan when the next level is open, grey when locked
     for (i = 0; i < nodes.length - 1; i++) {
-      var a = nodes[i];
-      var b = nodes[i + 1];
-      var linkOpen = LDD.levelOpen(list[i + 1]);
-      gn.lineStyle(linkOpen ? 2 : 1.2, linkOpen ? acc : 0x22323f, linkOpen ? 0.45 : 0.3);
-      gn.lineBetween(a.x, a.y, b.x, b.y);
+      var linkOpen = LDD.levelOpen(nodes[i + 1].n);
+      var pts = [];
+      curvePoints(nodes, i, pts);
+      var col = linkOpen ? COL.cyan : 0x3b4a56;
+      if (linkOpen) {
+        gpath.lineStyle(6, COL.cyan, 0.12);
+        for (var q = 1; q < pts.length; q++) gpath.lineBetween(pts[q - 1].x, pts[q - 1].y, pts[q].x, pts[q].y);
+      }
+      gpath.lineStyle(linkOpen ? 2.2 : 1.4, col, linkOpen ? 0.95 : 0.5);
+      for (var k = 1; k < pts.length; k++) gpath.lineBetween(pts[k - 1].x, pts[k - 1].y, pts[k].x, pts[k].y);
     }
-    var lastN = nodes[nodes.length - 1];
-    gn.lineStyle(2, COL.laser, 0.5);
-    gn.lineBetween(lastN.x, lastN.y - lastN.r, lay.boss.x, lay.boss.y + lay.boss.r);
 
-    // level nodes
+    // level circles
     for (i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      var lv = list[i];
+      var lv = n.n;
       var isOpen = LDD.levelOpen(lv);
       var stars = LDD.levelStars(lv);
       var next = isOpen && lv === unlocked;
       var r = n.r;
 
-      gn.fillStyle(0x061019, 0.95);
+      gn.fillStyle(0x061019, 0.96);
       gn.fillCircle(n.x, n.y, r);
       if (next) {
-        gn.fillStyle(soft, 0.12);
+        gn.fillStyle(soft, 0.14);
         gn.fillCircle(n.x, n.y, r + 10);
         gn.lineStyle(1, soft, 0.5);
         gn.strokeCircle(n.x, n.y, r + 6);
       }
       if (!isOpen) {
-        gn.lineStyle(1, 0x2b3f4c, 0.95);
+        gn.lineStyle(1.4, 0x3b4a56, 0.95);
       } else if (stars > 0) {
-        gn.lineStyle(1.8, COL.gold, 0.9);
+        gn.lineStyle(2, COL.gold, 0.9);
       } else {
-        gn.lineStyle(1.6, acc, 0.85);
+        gn.lineStyle(1.8, COL.cyan, 0.85);
       }
       gn.strokeCircle(n.x, n.y, r);
       if (next) {
         gn.lineStyle(2.4, COL.cyan, 0.95);
         gn.strokeCircle(n.x, n.y, r);
       }
-      if (isOpen) {
-        for (var s = 0; s < 3; s++) {
-          star(gn, n.x - 7 + s * 7, n.y + r + 7, 2.6, s < stars, COL.gold);
-        }
-      } else {
-        padlock(gn, n.x, n.y, 0x5f8ba3, r > 12 ? 1 : 0.8);
+
+      // the three small stars sit in a short arc under the number, inside the circle
+      for (var s = 0; s < 3; s++) {
+        var sx = n.x + (s - 1) * 6.4;
+        var sy = n.y + 8.4 + (s === 1 ? 1.4 : 0);
+        star(gn, sx, sy, 2.1, isOpen && s < stars, isOpen ? COL.gold : 0x3b4a56);
       }
 
       var tx = this.towerNums[i];
       tx.setText(lv < 10 ? '0' + lv : '' + lv)
-        .setPosition(n.x, isOpen ? n.y : n.y + r + 7)
-        .setFontSize(r > 12 ? 12 : 8)
+        .setPosition(n.x, n.y - 3)
+        .setFontSize(15)
         .setColor(isOpen ? (next ? '#bdfbff' : stars > 0 ? '#ffd166' : '#eafcff') : '#5f8ba3')
         .setVisible(true);
-
-      // the player ship hovers over the level that comes next
-      if (next && tower.style === 'stepped') {
-        var sy = n.y - r - 18;
-        if (sy < lay.boss.y + lay.boss.r + 8) {
-          ship(gn, n.x + (n.x < W / 2 ? 36 : -36), n.y, soft);
-        } else {
-          ship(gn, n.x, sy, soft);
-        }
-      }
 
       this.towerNodes.push({ x: n.x, y: n.y, r: r, n: lv });
     }
 
-    // boss node
-    var bs = lay.boss;
+    // boss: one big skull fixed at the top of the tower, no slanted red line
     gn.fillStyle(0x1a0508, 0.95);
-    gn.fillCircle(bs.x, bs.y, bs.r);
+    gn.fillCircle(cx, bossY, BOSS_R);
     gn.lineStyle(2, COL.laser, 0.9);
-    gn.strokeCircle(bs.x, bs.y, bs.r);
+    gn.strokeCircle(cx, bossY, BOSS_R);
     gn.lineStyle(1, COL.laserSoft, 0.45);
-    gn.strokeCircle(bs.x, bs.y, bs.r + 6);
-    skull(gn, bs.x, bs.y, 1.1, COL.laserSoft);
+    gn.strokeCircle(cx, bossY, BOSS_R + 7);
+    skull(gn, cx, bossY - 2, 2.1, COL.laserSoft);
 
     var bossLv = list[list.length - 1];
-    this.bossLabel.setText('L' + bossLv + ' \u00B7 BOSS')
+    this.bossLabel.setText('L' + bossLv + ' · BOSS')
       .setColor('#ff8aa6')
+      .setPosition(cx, bossY + BOSS_R + 16)
       .setVisible(true);
+
+    // scroll state: base first, then the thumb climbs to the boss
+    this.mapContentH = contentH;
+    this.mapScrollMin = Math.min(0, VIEW_H - contentH);
+    this.mapScrollMax = 0;
+    if (this.mapNeedReset || this.mapScrollY == null) {
+      this.mapScrollY = contentH > VIEW_H ? this.mapScrollMin : (VIEW_H - contentH) / 2;
+      this.mapNeedReset = false;
+    }
+    this.mapScrollY = LDD.clamp(this.mapScrollY, this.mapScrollMin, this.mapScrollMax);
+    this.mapScroll.y = VIEW_TOP + this.mapScrollY;
+    this.paintScrollHints();
+  };
+
+  GameScene.prototype.paintScrollHints = function () {
+    var g = this.gScroll;
+    if (!g) return;
+    g.clear();
+    if (!this.mapScrollMin || this.mapScrollMin >= 0) return;
+    var canUp = this.mapScrollY > this.mapScrollMin + 2;
+    var canDown = this.mapScrollY < this.mapScrollMax - 2;
+    var a = canUp ? 0.8 : 0.2;
+    var b = canDown ? 0.8 : 0.2;
+    var x = W - 16;
+    g.lineStyle(2, COL.cyan, a);
+    g.lineBetween(x - 5, VIEW_TOP + 18, x, VIEW_TOP + 12);
+    g.lineBetween(x + 5, VIEW_TOP + 18, x, VIEW_TOP + 12);
+    g.lineStyle(2, COL.cyan, b);
+    g.lineBetween(x - 5, VIEW_TOP + VIEW_H - 18, x, VIEW_TOP + VIEW_H - 12);
+    g.lineBetween(x + 5, VIEW_TOP + VIEW_H - 18, x, VIEW_TOP + VIEW_H - 12);
+  };
+
+  GameScene.prototype.scrollMap = function (dy) {
+    if (!this.mapScroll || !this.mapScrollMin) return;
+    this.mapScrollY = LDD.clamp(this.mapScrollY + dy, this.mapScrollMin, this.mapScrollMax);
+    this.mapScroll.y = VIEW_TOP + this.mapScrollY;
+    this.paintScrollHints();
   };
 
   /* ---------------------------------------------------------------- input --- */
@@ -401,6 +509,7 @@ window.LDD = window.LDD || {};
     if (this.settingsOpen) this.closeSettings();
     this.showMenu();
     this.mapGalaxy = LDD.currentGalaxy();
+    this.mapNeedReset = true;
     this.levelsOpen = true;
     if (this.menuLayer) this.menuLayer.setVisible(false);
     this.setButtons(false);
@@ -425,7 +534,7 @@ window.LDD = window.LDD || {};
     var x0 = W / 2 - 4.5 * gap;
     for (var i = 1; i <= 10; i++) {
       var x = x0 + (i - 1) * gap;
-      if (Math.hypot(p.x - x, py - 64) <= 14) return i;
+      if (Math.hypot(p.x - x, py - 67) <= 14) return i;
     }
     return 0;
   };
@@ -441,13 +550,16 @@ window.LDD = window.LDD || {};
       }
       LDD.audio.ui();
       this.mapGalaxy = dot;
+      this.mapNeedReset = true;
       this.paintLevels();
       return;
     }
-    if (this.towerNodes) {
+    // only nodes inside the scroll window can be tapped
+    if (py >= VIEW_TOP - 8 && py <= VIEW_TOP + VIEW_H + 8 && this.towerNodes) {
+      var my = py - VIEW_TOP - this.mapScrollY;
       for (var i = 0; i < this.towerNodes.length; i++) {
         var c = this.towerNodes[i];
-        if (Math.hypot(p.x - c.x, py - c.y) <= c.r + 9) {
+        if (Math.hypot(p.x - c.x, my - c.y) <= c.r + 10) {
           if (!LDD.levelOpen(c.n)) {
             LDD.audio.close();
             this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
@@ -459,6 +571,48 @@ window.LDD = window.LDD || {};
       }
     }
     this.clickButtons(p, this.uiOff);
+  };
+
+  /* vertical drag scrolls, horizontal swipe changes the galaxy, tap launches */
+  GameScene.prototype.mapPress = function (p) {
+    this._mapPress = { x: p.x, y: p.y, ly: p.y, axis: '', moved: false };
+  };
+
+  GameScene.prototype.mapMove = function (p) {
+    var m = this._mapPress;
+    if (!m) return;
+    var dx = p.x - m.x;
+    var dy = p.y - m.y;
+    if (!m.axis && Math.hypot(dx, dy) > 10) {
+      m.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    }
+    if (m.axis === 'y') {
+      this.scrollMap(p.y - m.ly);
+      m.ly = p.y;
+      m.moved = true;
+    }
+  };
+
+  GameScene.prototype.mapUp = function (p) {
+    var m = this._mapPress;
+    this._mapPress = null;
+    if (!m) return;
+    var dx = p.x - m.x;
+    if (m.axis === 'x') {
+      if (Math.abs(dx) > 40) {
+        var cur = this.mapGalaxy || 1;
+        var next = dx < 0 ? cur + 1 : cur - 1;
+        if (next >= 1 && next <= 10 && LDD.galaxyUnlocked(next)) {
+          this.mapGalaxy = next;
+          this.mapNeedReset = true;
+          this.paintLevels();
+          LDD.audio.ui();
+        }
+      }
+      return;
+    }
+    if (m.axis === 'y') return;
+    this.clickLevel(p);
   };
 
   /* -------------------------------------------------------------- wrappers --- */
@@ -477,6 +631,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.layout = function () {
     baseLayout.call(this);
     if (this.levelsLayer) this.levelsLayer.y = this.uiOff;
+    this.paintMapMask();
   };
 
   var baseUpdateMap = GameScene.prototype.update;
