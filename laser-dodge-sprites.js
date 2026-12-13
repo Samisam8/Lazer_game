@@ -39,7 +39,6 @@ window.LDD = window.LDD || {};
   };
 
   var BOSS = {
-    dread: 'b0_dreadnought',
     ignis: 'b1_ignis_core', cryo: 'b2_cryolith', bio: 'b3_bio_matriarch',
     volt: 'b4_volt_titan', void: 'b5_void_singularity', medusa: 'b6_nebula_medusa',
     chrono: 'b7_chrono_sphinx', kraken: 'b8_abyssal_kraken',
@@ -234,10 +233,18 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- bosses --- */
 
+  /** The DREADNOUGHT has no sheet of its own: the golden dreadnought ship is
+   *  the same design, so the boss shares that picture at full boss size. */
+  function dreadTex(scene) {
+    var sk = LDD.shipKey('v2a');
+    return has(scene, sk) ? sk : '';
+  }
+
   var baseDrawBoss = GameScene.prototype.drawBoss;
   GameScene.prototype.drawBoss = function (g, b) {
-    // the endless wave boss has no key of its own: it is the DREADNOUGHT
+    // bosses without a sheet of their own fall back to the dreadnought art
     var tex = artKey('boss', b.key || 'dread');
+    if (!has(this, tex)) tex = dreadTex(this);
     if (!has(this, tex)) {
       if (this.bossArt) this.bossArt.setVisible(false);
       baseDrawBoss.call(this, g, b);

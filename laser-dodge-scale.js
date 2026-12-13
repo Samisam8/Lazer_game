@@ -112,7 +112,7 @@ window.LDD = window.LDD || {};
     basePlace.call(this);
     if (!this.ship) return;
     var m = SHIP_ART / 2 + 2;
-    this.ship.x = LDD.clamp(this.ship.x, ROAD.x + m, ROAD.right - m);
+    this.ship.x = LDD.clamp(this.ship.x, LDD.ROAD.x + m, LDD.ROAD.right - m);
     if (this.shipShield && this.shipArt) {
       this.shipShield.setScale(this.shipArt.visible ? 1 : BOOST);
     }
