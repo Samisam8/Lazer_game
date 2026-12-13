@@ -66,13 +66,13 @@ window.LDD = window.LDD || {};
   /** True when the boss has a webp picture, so its drawn size follows. */
   function bossHasArt(b) {
     var table = LDD.SPRITE_FILES && LDD.SPRITE_FILES.boss;
-    return !!(b && table && table[b.key]);
+    return !!(b && table && table[b.key || 'dread']);
   }
 
   var baseBoss = GameScene.prototype.spawnBoss;
   GameScene.prototype.spawnBoss = function () {
     baseBoss.apply(this, arguments);
-    // the DREADNOUGHT is drawn in code at a fixed size, so its radius stays
+    // the endless wave boss has no key of its own: it is the DREADNOUGHT
     if (this.boss && bossHasArt(this.boss)) this.boss.r *= BOOST;
     if (this.mini) this.mini.r *= BOOST;
   };

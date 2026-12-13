@@ -39,6 +39,7 @@ window.LDD = window.LDD || {};
   };
 
   var BOSS = {
+    dread: 'b0_dreadnought',
     ignis: 'b1_ignis_core', cryo: 'b2_cryolith', bio: 'b3_bio_matriarch',
     volt: 'b4_volt_titan', void: 'b5_void_singularity', medusa: 'b6_nebula_medusa',
     chrono: 'b7_chrono_sphinx', kraken: 'b8_abyssal_kraken',
@@ -235,7 +236,8 @@ window.LDD = window.LDD || {};
 
   var baseDrawBoss = GameScene.prototype.drawBoss;
   GameScene.prototype.drawBoss = function (g, b) {
-    var tex = artKey('boss', b.key);
+    // the endless wave boss has no key of its own: it is the DREADNOUGHT
+    var tex = artKey('boss', b.key || 'dread');
     if (!has(this, tex)) {
       if (this.bossArt) this.bossArt.setVisible(false);
       baseDrawBoss.call(this, g, b);
