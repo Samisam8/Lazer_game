@@ -66,13 +66,15 @@ window.LDD = window.LDD || {};
   /** True when the boss has a webp picture, so its drawn size follows. */
   function bossHasArt(b) {
     var table = LDD.SPRITE_FILES && LDD.SPRITE_FILES.boss;
-    return !!(b && table && table[b.key || 'dread']);
+    if (!b) return false;
+    // no key (endless wave) or the dread key: both use the dreadnought art
+    if (!b.key || b.key === 'dread') return true;
+    return !!(table && table[b.key]);
   }
 
   var baseBoss = GameScene.prototype.spawnBoss;
   GameScene.prototype.spawnBoss = function () {
     baseBoss.apply(this, arguments);
-    // the endless wave boss has no key of its own: it is the DREADNOUGHT
     if (this.boss && bossHasArt(this.boss)) this.boss.r *= BOOST;
     if (this.mini) this.mini.r *= BOOST;
   };
@@ -110,7 +112,7 @@ window.LDD = window.LDD || {};
     basePlace.call(this);
     if (!this.ship) return;
     var m = SHIP_ART / 2 + 2;
-    this.ship.x = LDD.clamp(this.ship.x, LDD.ROAD.x + m, LDD.ROAD.right - m);
+    this.ship.x = LDD.clamp(this.ship.x, ROAD.x + m, ROAD.right - m);
     if (this.shipShield && this.shipArt) {
       this.shipShield.setScale(this.shipArt.visible ? 1 : BOOST);
     }
