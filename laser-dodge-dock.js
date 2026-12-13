@@ -39,6 +39,7 @@ window.LDD = window.LDD || {};
   var ROW_Y = 358;
   var UP_Y = 252;
   var ROW_GAP = 24;
+  var LABEL = { fire: 'FIREPOWER', shield: 'SHIELD', speed: 'SPEED', magnet: 'MAGNET' };
 
   function lerpCol(a, b, t) {
     var ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
@@ -152,7 +153,7 @@ window.LDD = window.LDD || {};
       var id = LDD.DOCK_UPGRADES[u];
       var up = null;
       for (var j = 0; j < LDD.UPGRADES.length; j++) if (LDD.UPGRADES[j].id === id) up = LDD.UPGRADES[j];
-      var name = this.add.text(26, UP_Y + u * ROW_GAP + 11, up ? up.name : id.toUpperCase(), {
+      var name = this.add.text(26, UP_Y + u * ROW_GAP + 11, LABEL[id] || id.toUpperCase(), {
         fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: TEXT
       }).setOrigin(0, 0.5);
       var price = this.add.text(W - 26, UP_Y + u * ROW_GAP + 11, '', {
@@ -311,7 +312,7 @@ window.LDD = window.LDD || {};
         g.lineStyle(1, on ? C.amber : C.orange, on ? 0.7 : 0.2);
         g.strokeRoundedRect(sx, row.y + 4, segW, 9, 3);
       }
-      setEn(row.name, row.id.toUpperCase());
+      setEn(row.name, LABEL[row.id] || row.id.toUpperCase());
       row.price.setText(price ? LDD.fmt(price) : 'MAX')
         .setColor(price ? AMBER : GREY);
       this.dockHits.push({ x: 18, y: row.y - 2, w: W - 36, h: 22, act: 'up', arg: row.id });
