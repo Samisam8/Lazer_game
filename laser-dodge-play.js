@@ -110,10 +110,11 @@ window.LDD = window.LDD || {};
     } else if (keyed) {
       this.vx += ix * ACCEL * dt;
       this.vy += iy * ACCEL * dt;
+      var cap = MAX_SPEED * (LDD.speedMul ? LDD.speedMul() : 1);
       var speed = Math.hypot(this.vx, this.vy);
-      if (speed > MAX_SPEED) {
-        this.vx = (this.vx / speed) * MAX_SPEED;
-        this.vy = (this.vy / speed) * MAX_SPEED;
+      if (speed > cap) {
+        this.vx = (this.vx / speed) * cap;
+        this.vy = (this.vy / speed) * cap;
       }
       this.ship.x += this.vx * dt;
       this.ship.y += this.vy * dt;
