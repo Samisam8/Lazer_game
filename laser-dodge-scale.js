@@ -97,13 +97,12 @@ window.LDD = window.LDD || {};
   GameScene.prototype.syncShipArt = function () {
     baseSync.call(this);
     var artOn = !!(this.shipArt && this.shipArt.visible);
-    if (artOn) {
-      this.shipArt.setDisplaySize(SHIP_ART, SHIP_ART);
-      if (this.ship) this.ship.setScale(1);
-    } else if (this.ship) {
-      // no sheet: the code drawing grows with the whole ship
-      this.ship.setScale(BOOST);
-    }
+    // the ship container carries the intro scale, so grow the parts instead
+    var k = artOn ? 1 : BOOST;
+    if (artOn) this.shipArt.setDisplaySize(SHIP_ART, SHIP_ART);
+    if (this.shipBody) this.shipBody.setScale(k);
+    if (this.shipFlame) this.shipFlame.setScale(k);
+    if (this.shipShield) this.shipShield.setScale(k);
   };
 
   var basePlace = GameScene.prototype.placeShip;
@@ -112,5 +111,8 @@ window.LDD = window.LDD || {};
     if (!this.ship) return;
     var m = SHIP_ART / 2 + 2;
     this.ship.x = LDD.clamp(this.ship.x, LDD.ROAD.x + m, LDD.ROAD.right - m);
+    if (this.shipShield && this.shipArt) {
+      this.shipShield.setScale(this.shipArt.visible ? 1 : BOOST);
+    }
   };
 })(window.LDD);
