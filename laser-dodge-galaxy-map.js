@@ -22,6 +22,23 @@ window.LDD = window.LDD || {};
   var NODE_R = 19;          // level circle radius
   var BOSS_R = 30;
 
+  // One lane per tower. sx keeps the picture narrow enough for the path, and
+  // amp[i] is how far from the centre level i sits, measured from the real
+  // tower shape, so circles climb around it and never cover the picture.
+  var TOWER_LANE = [
+    { sx: 0.91, amp: [110, 134, 121, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110] }, // 1 rings
+    { sx: 0.89, amp: [130, 110, 110, 110, 110, 110, 110, 110, 110, 110] }, // 2 crystal
+    { sx: 1.13, amp: [113, 113, 110, 110, 110, 110, 110, 110, 110, 110] }, // 3 spire
+    { sx: 0.98, amp: [110, 110, 113, 110, 110, 110, 110, 110, 118, 110] }, // 4 vortex
+    { sx: 1.10, amp: [120, 110, 110, 118, 122, 138, 155, 110, 110, 110] }, // 5 plasma
+    { sx: 0.91, amp: [110, 110, 110, 133, 133, 134, 134, 134, 110, 110] }, // 6 circuit
+    { sx: 1.20, amp: [125, 126, 118, 126, 131, 135, 110, 120, 117, 110] }, // 7 asteroid
+    { sx: 0.90, amp: [133, 110, 110, 110, 110, 110, 110, 110, 127, 110] }, // 8 wormhole
+    { sx: 0.98, amp: [110, 110, 112, 110, 110, 110, 110, 110, 110, 110] }, // 9 starlight
+    { sx: 1.15, amp: [110, 110, 110, 110, 110, 110, 110, 110, 110, 128] } // 10 railgun
+  ];
+
+
   function star(g, cx, cy, r, filled, color) {
     g.beginPath();
     for (var i = 0; i < 10; i++) {
@@ -60,11 +77,11 @@ window.LDD = window.LDD || {};
     return '#' + ('000000' + c.toString(16)).slice(-6);
   }
 
-  var TITLE_EN = ['GALAXY 1 · ORION GATE', 'GALAXY 2 · CYGNUS VEIL',
-    'GALAXY 3 · ANDROMEDA RIFT', 'GALAXY 4 · SIRIUS BURN',
-    'GALAXY 5 · VEGA DRIFT', 'GALAXY 6 · LYRA HALO',
-    'GALAXY 7 · TAURUS MAW', 'GALAXY 8 · DRACO COIL',
-    'GALAXY 9 · PHOENIX CORE', 'GALAXY 10 · QUEEN\'S ABYSS'];
+  var TITLE_EN = ['GALAXY 1 \u00B7 ORION GATE', 'GALAXY 2 \u00B7 CYGNUS VEIL',
+    'GALAXY 3 \u00B7 ANDROMEDA RIFT', 'GALAXY 4 \u00B7 SIRIUS BURN',
+    'GALAXY 5 \u00B7 VEGA DRIFT', 'GALAXY 6 \u00B7 LYRA HALO',
+    'GALAXY 7 \u00B7 TAURUS MAW', 'GALAXY 8 \u00B7 DRACO COIL',
+    'GALAXY 9 \u00B7 PHOENIX CORE', 'GALAXY 10 \u00B7 QUEEN\'S ABYSS'];
 
   GameScene.prototype.mapGalaxy = 1;
 
@@ -229,13 +246,13 @@ window.LDD = window.LDD || {};
   };
 
   /** Stretch the tower picture so it reaches from the first level to the boss. */
-  GameScene.prototype.fitTowerArt = function (targetTop, targetBottom) {
+  GameScene.prototype.fitTowerArt = function (targetTop, targetBottom, sx) {
     if (!this.towerArt || !this.towerArtBox) return;
     var box = this.towerArtBox;
     var h = box.bottom - box.top;
     if (h <= 0) return;
     var sy = Math.max(0.5, (targetBottom - targetTop) / h);
-    var sx = 1.2;
+    sx = sx || 1.2;
     this.towerArt.setScale(sx, sy);
     this.towerArt.setPosition(W / 2 - sx * (W / 2), targetBottom - sy * box.bottom);
   };
@@ -309,10 +326,10 @@ window.LDD = window.LDD || {};
     var cx = W / 2;
     var count = list.length;
 
-    var title = TITLE_EN[gsel - 1] || ('GALAXY ' + gsel + ' · ' + def.name);
+    var title = TITLE_EN[gsel - 1] || ('GALAXY ' + gsel + ' \u00B7 ' + def.name);
     this.mapTitle.setText(title);
     this.mapTitle.setColor(open ? accHex : '#55707f');
-    this.mapLine.setText(open ? def.line : 'LOCKED · FINISH GALAXY ' + (gsel - 1));
+    this.mapLine.setText(open ? def.line : 'LOCKED \u00B7 FINISH GALAXY ' + (gsel - 1));
     this.mapLine.setColor(open ? '#9fc0d4' : '#5f8ba3');
     this.levelsStarsText.setText('STARS ' + LDD.levelTotalStars() + '/' + (LDD.LEVELS.length * 3));
     this.levelsCoinsText.setText('COINS ' + LDD.profile.coins);
@@ -348,15 +365,20 @@ window.LDD = window.LDD || {};
     var topNodeY = 128;
     var baseY = topNodeY + (count - 1) * spacing;
     var contentH = baseY + 54;
-    var amp = 120;
+    var lane = TOWER_LANE[gsel - 1] || TOWER_LANE[0];
+    var targetTop = bossY + BOSS_R + 20;
+    var targetBottom = baseY + 26;
 
     var nodes = [];
     for (i = 0; i < count; i++) {
       var side = i % 2 === 0 ? -1 : 1;
-      var wob = Math.sin(i * 0.72 + gsel * 1.1) * 26;
+      var ny = Math.round(baseY - i * spacing);
+      // start outside the picture at this height, then weave a little
+      var amp = lane.amp[Math.min(i, lane.amp.length - 1)] || 110;
+      var wob = Math.sin(i * 0.72 + gsel * 1.1) * 8;
       nodes.push({
-        x: Math.round(cx + side * (amp + wob)),
-        y: Math.round(baseY - i * spacing),
+        x: Math.round(LDD.clamp(cx + side * (amp + wob), 40, 350)),
+        y: ny,
         r: NODE_R,
         n: list[i]
       });
@@ -370,7 +392,7 @@ window.LDD = window.LDD || {};
 
     if (!open) {
       this.setTowerArt(tower, lay, 0x36505f, 0x54707f, 0.5);
-      this.fitTowerArt(bossY + BOSS_R + 20, baseY + 26);
+      this.fitTowerArt(targetTop, targetBottom, lane.sx);
       padlock(gn, cx, 330, 0x55707f, 3.2);
       this.mapHint.setText('FINISH GALAXY ' + (gsel - 1));
       this.bossLabel.setVisible(false);
@@ -385,11 +407,12 @@ window.LDD = window.LDD || {};
     this.mapHint.setText('TAP A NODE TO LAUNCH');
 
     this.setTowerArt(tower, lay, acc, soft);
-    this.fitTowerArt(bossY + BOSS_R + 20, baseY + 26);
+    this.fitTowerArt(targetTop, targetBottom, lane.sx);
 
     var unlocked = LDD.levelsGot().unlocked;
 
-    // the glowing path: cyan when the next level is open, grey when locked
+    // the glowing path: cyan when the next level is open, grey when locked.
+    // it is drawn under the tower art, so it wraps behind the picture.
     for (i = 0; i < nodes.length - 1; i++) {
       var linkOpen = LDD.levelOpen(nodes[i + 1].n);
       var pts = [];
@@ -460,7 +483,7 @@ window.LDD = window.LDD || {};
     skull(gn, cx, bossY - 2, 2.1, COL.laserSoft);
 
     var bossLv = list[list.length - 1];
-    this.bossLabel.setText('L' + bossLv + ' · BOSS')
+    this.bossLabel.setText('L' + bossLv + ' \u00B7 BOSS')
       .setColor('#ff8aa6')
       .setPosition(cx, bossY + BOSS_R + 16)
       .setVisible(true);
