@@ -20,8 +20,19 @@
     <div id="game" role="application" aria-label="Laser Dodge and Dash"></div>
   </main>
 
-  <!-- Loading gate: hidden once the game is ready. -->
-  <div id="loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#070b14;color:#e0f7fa;font-family:Arial,sans-serif;font-size:16px;z-index:9999;">Loading...</div>
+  <!-- Wide screens: the galaxy picture fills the page behind the canvas. -->
+  <div id="pagebg" aria-hidden="true"></div>
+
+  <!-- Brand loading screen: black, logo, real loader progress, then fade. -->
+  <div id="boot">
+    <picture>
+      <source media="(max-width: 820px) and (orientation: portrait)" srcset="assets/brand/sakka-labs-portrait.webp" />
+      <img id="bootLogo" src="assets/brand/sakka-labs.webp" alt="" onerror="this.style.display='none'" />
+    </picture>
+    <div id="loadTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="loadFill"></div>
+    </div>
+  </div>
 
   <!-- Shown only if the local engine script can't be fetched. -->
   <div id="fallback" hidden>
@@ -86,5 +97,6 @@
   <script src="laser-dodge-lasers.js"></script>
   <script src="laser-dodge-scale.js"></script>
   <script src="laser-dodge-dock.js"></script>
+  <script src="laser-dodge-loading.js"></script>
 </body>
 </html>
