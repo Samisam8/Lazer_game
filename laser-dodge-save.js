@@ -58,24 +58,24 @@ window.LDD = window.LDD || {};
     { id: 'zenith', name: 'ZENITH', price: 3200, fire: 0.20, body: 0x67e8f9, core: 0xf0feff, trim: 0x0a3d4a },
     { id: 'abyss', name: 'ABYSS', price: 4000, hull: 35, fire: 0.20, body: 0xa855f7, core: 0xf6e8ff, trim: 0x2e0a4a },
     // V10 vehicles: 18 ordinary (6 tiers x 3) + 6 showroom specials.
-    { id: 'v1a', name: 'CYAN INTERCEPTOR', tier: 1, price: 120, body: 0x2ff3ff, core: 0xbdfbff, trim: 0x0b3b4d, shape: 'interceptor', hull: 0, fire: 0.00, shots: 1 },
-    { id: 'v1b', name: 'CATAMARAN RACER', tier: 1, price: 150, body: 0x7dd3fc, core: 0xe8f8ff, trim: 0x0c3a52, shape: 'racer', hull: 2, fire: 0.02, shots: 1 },
-    { id: 'v1c', name: 'NEON STEALTH DRONE', tier: 1, price: 180, body: 0xc4b5fd, core: 0xf6f0ff, trim: 0x2b1a52, shape: 'drone', hull: 0, fire: 0.04, shots: 1 },
-    { id: 'v2a', name: 'GOLDEN DREADNOUGHT', tier: 2, price: 350, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'dreadnought', hull: 8, fire: 0.05, shots: 1 },
-    { id: 'v2b', name: 'ASYMMETRIC GUNSHIP', tier: 2, price: 400, body: 0xff9a3c, core: 0xffe0b8, trim: 0x3d1405, shape: 'gunship', hull: 10, fire: 0.06, shots: 1 },
-    { id: 'v2c', name: 'COBALT TRI-WING', tier: 2, price: 450, body: 0x67e8f9, core: 0xf0feff, trim: 0x0a3d4a, shape: 'triwing', hull: 6, fire: 0.08, shots: 1 },
-    { id: 'v3a', name: 'BIO-PURPLE CRESCENT', tier: 3, price: 700, body: 0xb47bff, core: 0xe7d7ff, trim: 0x2d1450, shape: 'crescent', hull: 14, fire: 0.08, shots: 2 },
-    { id: 'v3b', name: 'EMERALD RING CRUISER', tier: 3, price: 800, body: 0x9dff6b, core: 0xe6ffd2, trim: 0x1f4d0d, shape: 'ring', hull: 16, fire: 0.09, shots: 2 },
-    { id: 'v3c', name: 'SOLAR SCORPION', tier: 3, price: 900, body: 0xffc94d, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'scorpion', hull: 12, fire: 0.10, shots: 2 },
-    { id: 'v4a', name: 'CRIMSON HAMMERHEAD', tier: 4, price: 1400, body: 0xff2d55, core: 0xff8aa6, trim: 0x4a1414, shape: 'hammerhead', hull: 22, fire: 0.10, shots: 2 },
-    { id: 'v4b', name: 'VIOLET NEEDLE LANCE', tier: 4, price: 1600, body: 0x9d4edd, core: 0xe7d7ff, trim: 0x2e0a4a, shape: 'needle', hull: 20, fire: 0.12, shots: 2 },
-    { id: 'v4c', name: 'RUST SCRAPPER RIG', tier: 4, price: 1800, body: 0xfb923c, core: 0xfff2e6, trim: 0x4a1f06, shape: 'scrapper', hull: 26, fire: 0.09, shots: 2 },
-    { id: 'v5a', name: 'CHRONO HOURGLASS', tier: 5, price: 2600, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'hourglass', hull: 30, fire: 0.12, shots: 2 },
-    { id: 'v5b', name: 'INFERNO TRIDENT', tier: 5, price: 2800, body: 0xff6b35, core: 0xffe0b8, trim: 0x3d1405, shape: 'trident', hull: 32, fire: 0.14, shots: 2 },
-    { id: 'v5c', name: 'CRYSTAL PRISM', tier: 5, price: 3000, body: 0xbdfbff, core: 0xffffff, trim: 0x0a3d4a, shape: 'prism', hull: 28, fire: 0.16, shots: 2 },
-    { id: 'v6a', name: 'TESLA COIL BOMBER', tier: 6, price: 4200, body: 0x9d4edd, core: 0xe7d7ff, trim: 0x2e0a4a, shape: 'bomber', hull: 42, fire: 0.16, shots: 3 },
-    { id: 'v6b', name: 'MANTA RAY GLIDER', tier: 6, price: 4500, body: 0x35e0c0, core: 0xc8fff2, trim: 0x053b34, shape: 'manta', hull: 40, fire: 0.18, shots: 3 },
-    { id: 'v6c', name: 'ORBITAL TURRET POD', tier: 6, price: 4800, body: 0x94a3b8, core: 0xe9eef5, trim: 0x1e293b, shape: 'turret', hull: 45, fire: 0.15, shots: 3 },
+    { id: 'v1a', name: 'CYAN INTERCEPTOR', tier: 1, price: 120, galaxy: 1, body: 0x2ff3ff, core: 0xbdfbff, trim: 0x0b3b4d, shape: 'interceptor', hull: 0, fire: 0.00, shots: 1 },
+    { id: 'v1b', name: 'CATAMARAN RACER', tier: 1, price: 150, galaxy: 1, body: 0x7dd3fc, core: 0xe8f8ff, trim: 0x0c3a52, shape: 'racer', hull: 2, fire: 0.02, shots: 1 },
+    { id: 'v1c', name: 'NEON STEALTH DRONE', tier: 1, price: 180, galaxy: 1, body: 0xc4b5fd, core: 0xf6f0ff, trim: 0x2b1a52, shape: 'drone', hull: 0, fire: 0.04, shots: 1 },
+    { id: 'v2a', name: 'GOLDEN DREADNOUGHT', tier: 2, price: 350, galaxy: 2, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'dreadnought', hull: 8, fire: 0.05, shots: 1 },
+    { id: 'v2b', name: 'ASYMMETRIC GUNSHIP', tier: 2, price: 400, galaxy: 2, body: 0xff9a3c, core: 0xffe0b8, trim: 0x3d1405, shape: 'gunship', hull: 10, fire: 0.06, shots: 1 },
+    { id: 'v2c', name: 'COBALT TRI-WING', tier: 2, price: 450, galaxy: 3, body: 0x67e8f9, core: 0xf0feff, trim: 0x0a3d4a, shape: 'triwing', hull: 6, fire: 0.08, shots: 1 },
+    { id: 'v3a', name: 'BIO-PURPLE CRESCENT', tier: 3, price: 700, galaxy: 3, body: 0xb47bff, core: 0xe7d7ff, trim: 0x2d1450, shape: 'crescent', hull: 14, fire: 0.08, shots: 2 },
+    { id: 'v3b', name: 'EMERALD RING CRUISER', tier: 3, price: 800, galaxy: 4, body: 0x9dff6b, core: 0xe6ffd2, trim: 0x1f4d0d, shape: 'ring', hull: 16, fire: 0.09, shots: 2 },
+    { id: 'v3c', name: 'SOLAR SCORPION', tier: 3, price: 900, galaxy: 4, body: 0xffc94d, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'scorpion', hull: 12, fire: 0.10, shots: 2 },
+    { id: 'v4a', name: 'CRIMSON HAMMERHEAD', tier: 4, price: 1400, galaxy: 5, body: 0xff2d55, core: 0xff8aa6, trim: 0x4a1414, shape: 'hammerhead', hull: 22, fire: 0.10, shots: 2 },
+    { id: 'v4b', name: 'VIOLET NEEDLE LANCE', tier: 4, price: 1600, galaxy: 5, body: 0x9d4edd, core: 0xe7d7ff, trim: 0x2e0a4a, shape: 'needle', hull: 20, fire: 0.12, shots: 2 },
+    { id: 'v4c', name: 'RUST SCRAPPER RIG', tier: 4, price: 1800, galaxy: 6, body: 0xfb923c, core: 0xfff2e6, trim: 0x4a1f06, shape: 'scrapper', hull: 26, fire: 0.09, shots: 2 },
+    { id: 'v5a', name: 'CHRONO HOURGLASS', tier: 5, price: 2600, galaxy: 6, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'hourglass', hull: 30, fire: 0.12, shots: 2 },
+    { id: 'v5b', name: 'INFERNO TRIDENT', tier: 5, price: 2800, galaxy: 7, body: 0xff6b35, core: 0xffe0b8, trim: 0x3d1405, shape: 'trident', hull: 32, fire: 0.14, shots: 2 },
+    { id: 'v5c', name: 'CRYSTAL PRISM', tier: 5, price: 3000, galaxy: 7, body: 0xbdfbff, core: 0xffffff, trim: 0x0a3d4a, shape: 'prism', hull: 28, fire: 0.16, shots: 2 },
+    { id: 'v6a', name: 'TESLA COIL BOMBER', tier: 6, price: 4200, galaxy: 8, body: 0x9d4edd, core: 0xe7d7ff, trim: 0x2e0a4a, shape: 'bomber', hull: 42, fire: 0.16, shots: 3 },
+    { id: 'v6b', name: 'MANTA RAY GLIDER', tier: 6, price: 4500, galaxy: 9, body: 0x35e0c0, core: 0xc8fff2, trim: 0x053b34, shape: 'manta', hull: 40, fire: 0.18, shots: 3 },
+    { id: 'v6c', name: 'ORBITAL TURRET POD', tier: 6, price: 4800, galaxy: 10, body: 0x94a3b8, core: 0xe9eef5, trim: 0x1e293b, shape: 'turret', hull: 45, fire: 0.15, shots: 3 },
     // Showroom specials (unlocked by watching an ad after reaching a level).
     { id: 's_scarab', name: 'GOLDEN PHARAOH SCARAB', price: 0, showroom: true, unlockLevel: 15, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'scarab', hull: 25, fire: 0.12, shots: 2 },
     { id: 's_snow', name: 'ARCTIC FROST SNOWFLAKE', price: 0, showroom: true, unlockLevel: 35, body: 0xbdfbff, core: 0xffffff, trim: 0x0a3d4a, shape: 'snowflake', hull: 28, fire: 0.13, shots: 2 },
@@ -164,6 +164,37 @@ window.LDD = window.LDD || {};
     return getSkin(profile.equipped);
   }
 
+  /* The 18 dock ships need a galaxy. The six showroom ships need a level. */
+  function isDockShip(sk) {
+    return !!sk && !sk.showroom && /^v[1-6][abc]$/.test(sk.id);
+  }
+
+  function skinUnlocked(sk) {
+    if (!sk) return false;
+    var u = (LDD.levelsGot && LDD.levelsGot().unlocked) || 1;
+    if (sk.showroom) return u >= (sk.unlockLevel || 1);
+    if (!sk.galaxy || sk.galaxy <= 1) return true;
+    return LDD.levelGalaxy ? LDD.levelGalaxy(u) >= sk.galaxy : true;
+  }
+
+  function firstUnlockedDock() {
+    for (var i = 0; i < SKINS.length; i++) {
+      if (isDockShip(SKINS[i]) && skinUnlocked(SKINS[i])) return SKINS[i].id;
+    }
+    return 'v1a';
+  }
+
+  /** Never keep a locked ship equipped after progress changes. */
+  function ensureSkinUnlocked() {
+    var sk = getSkin(profile.equipped);
+    if (isDockShip(sk) && !skinUnlocked(sk)) {
+      profile.equipped = firstUnlockedDock();
+      saveProfile();
+      return true;
+    }
+    return false;
+  }
+
   function owned(id) {
     return !!profile.owned[id];
   }
@@ -179,6 +210,7 @@ window.LDD = window.LDD || {};
   function buySkin(id) {
     var sk = getSkin(id);
     if (!sk || sk.boss || owned(id) || id === 'cyan') return false;
+    if (!skinUnlocked(sk)) return false;
     if (profile.coins < sk.price) return false;
     profile.coins -= sk.price;
     profile.owned[id] = true;
@@ -188,7 +220,8 @@ window.LDD = window.LDD || {};
   }
 
   function equipSkin(id) {
-    if (!owned(id)) return false;
+    var sk = getSkin(id);
+    if (!owned(id) || !skinUnlocked(sk)) return false;
     profile.equipped = id;
     saveProfile();
     return true;
@@ -416,6 +449,10 @@ window.LDD = window.LDD || {};
   LDD.getSkin = getSkin;
   LDD.equippedSkin = equippedSkin;
   LDD.skinOwned = owned;
+  LDD.skinUnlocked = skinUnlocked;
+  LDD.isDockShip = isDockShip;
+  LDD.firstUnlockedDock = firstUnlockedDock;
+  LDD.ensureSkinUnlocked = ensureSkinUnlocked;
   LDD.addCoins = addCoins;
   LDD.buySkin = buySkin;
   LDD.equipSkin = equipSkin;
