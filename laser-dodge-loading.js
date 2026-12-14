@@ -1,0 +1,80 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — brand loading screen + wide-screen page picture
+ *  The overlay is plain HTML on top of the canvas. Its bar follows the real
+ *  Phaser loader progress, then the overlay fades out when the scene is ready.
+ *  On a wide window the current galaxy picture fills the page behind the
+ *  centred portrait canvas.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var GameScene = LDD.GameScene;
+  if (!GameScene) return;
+
+  var OVERLAY = document.getElementById('boot');
+  var FILL = document.getElementById('loadFill');
+  var TRACK = document.getElementById('loadTrack');
+  var PAGEBG = document.getElementById('pagebg');
+  var faded = false;
+
+  LDD.loadProgress = function (value) {
+    var p = Math.max(0, Math.min(1, value || 0));
+    if (FILL) FILL.style.width = Math.round(p * 100) + '%';
+    if (TRACK) TRACK.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+  };
+
+  LDD.hideLoading = function () {
+    if (!OVERLAY || faded) return;
+    faded = true;
+    LDD.loadProgress(1);
+    setTimeout(function () { OVERLAY.classList.add('done'); }, 160);
+    setTimeout(function () { OVERLAY.style.display = 'none'; }, 560);
+  };
+
+  /* The page picture follows the galaxy on the map and in play. */
+  LDD.setPageBg = function (galaxy) {
+    if (!PAGEBG) return;
+    var src = galaxy > 0 ? 'assets/bg/galaxy' + galaxy + '.webp' : 'assets/bg-menu.jpg';
+    PAGEBG.style.backgroundImage = 'url("' + src + '")';
+  };
+
+  var basePreload = GameScene.prototype.preload;
+  GameScene.prototype.preload = function () {
+    var self = this;
+    this.load.on('progress', function (v) { LDD.loadProgress(v); });
+    this.load.on('loaderror', function () { /* one missing file must not stop the game */ });
+    basePreload.call(this);
+    // assets already in the browser cache may finish before create runs
+    if (this.load.totalToLoad > 0 && this.load.progress >= 1) LDD.loadProgress(1);
+  };
+
+  // the overlay stays up until the first scene is fully built
+  var baseCreate = GameScene.prototype.create;
+  GameScene.prototype.create = function () {
+    baseCreate.apply(this, arguments);
+    LDD.hideLoading();
+  };
+
+  var baseShowMenu = GameScene.prototype.showMenu;
+  GameScene.prototype.showMenu = function () {
+    baseShowMenu.call(this);
+    LDD.setPageBg(0);
+  };
+
+  var basePaintLevels = GameScene.prototype.paintLevels;
+  GameScene.prototype.paintLevels = function () {
+    basePaintLevels.call(this);
+    LDD.setPageBg(this.mapGalaxy || 0);
+  };
+
+  var baseStartGame = GameScene.prototype.startGame;
+  GameScene.prototype.startGame = function () {
+    baseStartGame.apply(this, arguments);
+    LDD.setPageBg(this.mapGalaxy || LDD.currentGalaxy());
+  };
+
+  LDD.setPageBg(0);
+})(window.LDD);

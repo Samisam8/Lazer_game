@@ -28,6 +28,7 @@ body {
 /* Keep everything inside the notch and the home bar. */
 #app {
   position: fixed;
+  z-index: 1;
   top: env(safe-area-inset-top, 0px);
   right: env(safe-area-inset-right, 0px);
   bottom: env(safe-area-inset-bottom, 0px);
@@ -69,7 +70,7 @@ body {
   padding: 24px;
   text-align: center;
   background: rgba(2, 3, 10, 0.97);
-  z-index: 10;
+  z-index: 10000;
 }
 
 #fallback[hidden] {
@@ -88,4 +89,80 @@ body {
   margin: 0;
   font-size: 15px;
   color: #9fb4c7;
+}
+
+/* ---- brand loading screen ------------------------------------------------ */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7vmin;
+  background: #050608;
+  opacity: 1;
+  transition: opacity 350ms ease;
+}
+
+#boot.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#boot picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 88vw;
+  max-height: 70vmin;
+}
+
+#bootLogo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(88vw, 860px);
+  max-height: 70vmin;
+  object-fit: contain;
+}
+
+#loadTrack {
+  width: min(46vmin, 320px);
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(0, 240, 255, 0.16);
+}
+
+#loadFill {
+  width: 0%;
+  height: 100%;
+  border-radius: 2px;
+  background: #00f0ff;
+  box-shadow: 0 0 12px #00f0ff;
+  transition: width 120ms linear;
+}
+
+/* ---- wide screens: picture behind the centred portrait canvas ------------ */
+#pagebg {
+  display: none;
+  position: fixed;
+  inset: -40px;
+  z-index: 0;
+  background: #050608 center / cover no-repeat;
+  filter: blur(12px) brightness(0.4) saturate(1.05);
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  #pagebg {
+    display: block;
+  }
+
+  body,
+  #app,
+  #game {
+    background: transparent;
+  }
 }
