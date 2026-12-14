@@ -6,11 +6,11 @@
  *    enemy HP   x1.00 (G1)  ->  x2.44 (G10)   clear step every galaxy
  *    enemy speed x1.00      ->  x1.18          a small nudge only
  *    density    x1.00       ->  x1.45          more foes, still <= 9 on screen
- *    boss HP    220 (G1)    ->  2100 (G10)     the last level of a galaxy
+ *    boss HP    220 (G1)    ->  1800 (G10)     the last level of a galaxy
  *
  *  The boss of the last level in a galaxy is always the hardest level there.
- *  Later levels give one extra life and a little more time, so the bigger
- *  numbers do not turn into an unfair wall.
+ *  Later levels give an extra life, a longer warning and a little more time,
+ *  so the bigger numbers do not turn into an unfair wall.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -25,7 +25,7 @@ window.LDD = window.LDD || {};
   var HP = [1.00, 1.16, 1.32, 1.48, 1.64, 1.80, 1.96, 2.12, 2.28, 2.44];
   var SPEED = [1.00, 1.02, 1.04, 1.06, 1.08, 1.10, 1.12, 1.14, 1.16, 1.18];
   var DENSITY = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40, 1.45];
-  var BOSS = [220, 400, 540, 700, 880, 1080, 1300, 1540, 1800, 2100];
+  var BOSS = [220, 380, 500, 640, 800, 980, 1160, 1360, 1580, 1800];
   var BOSS_SHOT = [1.00, 0.98, 0.96, 0.94, 0.92, 0.90, 0.88, 0.86, 0.84, 0.82];
 
   function idx(g) {
@@ -59,11 +59,13 @@ window.LDD = window.LDD || {};
       if (d.maxFoes) d.maxFoes = Math.min(9, Math.round(d.maxFoes * (1 + (t.density - 1) * 0.5)));
       if (d.fireCd) d.fireCd = Math.max(0.5, d.fireCd * (1 - 0.03 * (g - 1)));
 
-      // help later on: one more life and a bit more time
+      // help later on: more time, a longer laser warning and more lives
       if (g >= 5) {
         d.time = Math.round(d.time * 1.08);
         if (d.lives < 3) d.lives = 3;
       }
+      if (g >= 7 && d.warn) d.warn = Math.round(d.warn * 1.12);
+      if (g >= 8) d.lives = Math.max(d.lives, 4);
 
       // the last level of a galaxy carries the galaxy boss
       var r = LDD.galaxyRange ? LDD.galaxyRange(g) : null;
