@@ -35,6 +35,27 @@ window.LDD = window.LDD || {};
     'RETURN': 'رجوع',
     'HANGAR & SHIPS': 'المرآب والمركبات',
     'SHOWROOM': 'المعرض',
+    // hangar / dock
+    'FLEET': 'الأسطول',
+    'UPGRADES': 'التطويرات',
+    '/ UPGRADES': '/ التطويرات',
+    'EQUIPPED': 'مجهّزة',
+    'TAP TO EQUIP': 'اضغط للتجهيز',
+    'TIER': 'المستوى',
+    'FIREPOWER': 'قوة النار',
+    'SPEED': 'السرعة',
+    'MAGNET': 'المغناطيس',
+    'UNLOCK SHIP': 'فتح المركبة',
+    'EQUIP SHIP': 'تجهيز المركبة',
+    'MAXED & EQUIPPED': 'مطوّرة ومجهّزة',
+    'UPGRADE ALL': 'طوّر الكل',
+    'ALL MAXED': 'الكل مطوّر',
+    'TAP A LINE TO BUY ONE LEVEL': 'اضغط على خط باش تشري مستوى',
+    'WATCH AD TO UNLOCK': 'شوف إعلان باش تفتح',
+    'TAP TO USE': 'اضغط للاستعمال',
+    'BOSS REWARD': 'مكافأة الزعيم',
+    'MAX': 'أقصى',
+    'FREE': 'مجاناً',
     // settings
     'SETTINGS': 'الإعدادات',
     'CLOSE': 'إغلاق',
@@ -164,7 +185,19 @@ window.LDD = window.LDD || {};
     [/^LOCKED \u00B7 FINISH GALAXY (\d+)$/, 'مقفولة · أكمل المجرة $1'],
     [/^FINISH GALAXY (\d+)$/, 'أكمل المجرة $1'],
     [/^FINISH GALAXY (\d+) FIRST$/, 'أكمل المجرة $1 أولاً'],
-    [/^CLEAR LEVEL (\d+) FIRST$/, 'أكمل المرحلة $1 أولاً']
+    [/^CLEAR LEVEL (\d+) FIRST$/, 'أكمل المرحلة $1 أولاً'],
+    [/^LOCKED \u00B7 GALAXY (\d+)$/, 'مقفولة · المجرة $1'],
+    [/^LOCKED \u2022 GALAXY (\d+)$/, 'مقفولة · المجرة $1'],
+    [/^UNLOCK SHIP \u2022 (.+)$/, 'فتح المركبة · $1'],
+    [/^UPGRADE ALL \u2022 (.+)$/, 'طوّر الكل · $1'],
+    [/^LOCKED \u2022 REACH LVL (\d+)$/, 'مقفولة · اوصل للمرحلة $1'],
+    [/^OPEN IN GALAXY (\d+)$/, 'افتح ف المجرة $1'],
+    [/^UNLOCK SHIP \u00B7 (.+)$/, 'فتح المركبة · $1'],
+    [/^UPGRADE ALL \u00B7 (.+)$/, 'طوّر الكل · $1'],
+    [/^LOCKED \u00B7 REACH LVL (\d+)$/, 'مقفولة · اوصل للمرحلة $1'],
+    [/^REACH LEVEL (\d+)$/, 'اوصل للمرحلة $1'],
+    [/^UNLOCKED AT LVL (\d+)$/, 'مفتوحة عند المرحلة $1'],
+    [/^TIER (\d+)$/, 'المستوى $1']
   ];
 
   function translate(s) {
