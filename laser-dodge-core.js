@@ -163,6 +163,9 @@ window.LDD = window.LDD || {};
     var w = window.innerWidth || W;
     var h = window.innerHeight || 844;
     if (!(w > 0) || !(h > 0)) return 844;
+    // Wide browser window: keep the phone shape (412 x 915) and let the
+    // page picture fill the sides. Phones keep the real window ratio.
+    if (w >= 900 && w > h) return Math.round(W * 915 / 412);
     return Math.round(clamp(W * (h / w), MIN_H, MAX_H));
   }
 
