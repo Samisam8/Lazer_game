@@ -63,16 +63,31 @@ window.LDD = window.LDD || {};
     return (LDD.levelsGot().unlocked || 1) >= (sk.unlockLevel || 1);
   }
 
+  function unlockedOf(sk) {
+    return LDD.skinUnlocked ? LDD.skinUnlocked(sk) : reached(sk);
+  }
+
+  function lockIcon(g, x, y, s, color) {
+    g.lineStyle(2.2 * s, color, 0.95);
+    g.beginPath();
+    g.arc(x, y - 4 * s, 5 * s, Math.PI, 0);
+    g.strokePath();
+    g.fillStyle(color, 0.95);
+    g.fillRoundedRect(x - 7.5 * s, y - 3.5 * s, 15 * s, 11 * s, 2.5 * s);
+    g.fillStyle(0x1a1206, 1);
+    g.fillCircle(x, y + 1.5 * s, 1.4 * s);
+  }
+
   function cost(sk) {
     return Math.max(0, Math.round(sk.price || 0));
   }
 
-  /** Dock labels stay English even when the game language is Arabic. */
+  /** Set the English source text; the i18n layer turns it into Arabic. */
   function setEn(o, v) {
     if (!o) return;
     o._en = v;
-    if (o._setText) o._setText(v);
-    else o.setText(v);
+    if (o.setText) o.setText(v);
+    else if (o._setText) o._setText(v);
   }
 
   function shortName(name) {
@@ -89,6 +104,7 @@ window.LDD = window.LDD || {};
     this.skinsOpen = false;
     this.showroomOpen = false;
     this.dockPage = 0;
+    if (LDD.ensureSkinUnlocked) LDD.ensureSkinUnlocked();
     this.dockSel = LDD.profile.equipped;
     this.dockShips = fleet();
     this.dockHits = [];
@@ -147,13 +163,35 @@ window.LDD = window.LDD || {};
     layer.add(this.dockBig);
     this.dockBigBase = 168;
 
+    // lock mark and condition sit above the big picture
+    this.dockLockG = this.add.graphics();
+    this.dockLock = this.add.text(W / 2, 108, '', {
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#ff9a3c'
+    }).setOrigin(0.5);
+    layer.add([this.dockLockG, this.dockLock]);
+
+    // horizontal swipe over the showcase steps through the fleet
+    var swipe = null;
+    this.input.on('pointerdown', function (p) {
+      if (!self.skinsOpen) return;
+      var py = p.y - self.uiOff;
+      if (py < 56 || py > 236) return;
+      swipe = { x: p.x };
+    });
+    this.input.on('pointerup', function (p) {
+      if (!swipe || !self.skinsOpen) { swipe = null; return; }
+      var dx = p.x - swipe.x;
+      swipe = null;
+      if (Math.abs(dx) > 44) self.dockStep(dx < 0 ? 1 : -1);
+    });
+
     // upgrade labels and prices
     this.dockUp = [];
     for (var u = 0; u < LDD.DOCK_UPGRADES.length; u++) {
       var id = LDD.DOCK_UPGRADES[u];
       var up = null;
       for (var j = 0; j < LDD.UPGRADES.length; j++) if (LDD.UPGRADES[j].id === id) up = LDD.UPGRADES[j];
-      var name = this.add.text(26, UP_Y + u * ROW_GAP + 11, LABEL[id] || id.toUpperCase(), {
+      var name = this.add.text(26, UP_Y + u * ROW_GAP + 11, up ? up.name : id.toUpperCase(), {
         fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: TEXT
       }).setOrigin(0, 0.5);
       var price = this.add.text(W - 26, UP_Y + u * ROW_GAP + 11, '', {
@@ -207,19 +245,41 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- paint --- */
 
-  GameScene.prototype.dockSelect = function (id) {
+  GameScene.prototype.dockSelect = function (id, dir) {
     this.dockSel = id;
     for (var i = 0; i < this.dockShips.length; i++) {
       if (this.dockShips[i].id === id) this.dockPage = Math.floor(i / PER_PAGE);
     }
     this.paintSkins();
+    this.dockSlide(dir || 0);
   };
 
   GameScene.prototype.dockStep = function (dir) {
     var i, at = 0;
     for (i = 0; i < this.dockShips.length; i++) if (this.dockShips[i].id === this.dockSel) at = i;
     at = (at + dir + this.dockShips.length) % this.dockShips.length;
-    this.dockSelect(this.dockShips[at].id);
+    this.dockSelect(this.dockShips[at].id, dir);
+  };
+
+  /** Smooth hand-off: the new ship slides in, the labels fade in. */
+  GameScene.prototype.dockSlide = function (dir) {
+    var sk = this.dockShip();
+    var locked = !unlockedOf(sk);
+    var owned = sk && LDD.skinOwned(sk.id);
+    var target = locked ? 0.3 : owned ? 1 : 0.55;
+    if (this.dockBig && this.dockBig.visible) {
+      this.tweens.killTweensOf(this.dockBig);
+      this.dockBig.x = W / 2 + dir * 74;
+      this.dockBig.alpha = 0;
+      this.tweens.add({
+        targets: this.dockBig, x: W / 2, alpha: target,
+        duration: dir ? 240 : 200, ease: 'Cubic.easeOut'
+      });
+    }
+    var labels = [this.dockName, this.dockSub, this.dockLock];
+    this.tweens.killTweensOf(labels);
+    for (var i = 0; i < labels.length; i++) labels[i].setAlpha(0);
+    this.tweens.add({ targets: labels, alpha: 1, duration: 220, ease: 'Cubic.easeOut' });
   };
 
   GameScene.prototype.dockShip = function () {
@@ -239,6 +299,7 @@ window.LDD = window.LDD || {};
     var sk = this.dockShip();
     var owned = sk && LDD.skinOwned(sk.id);
     var equipped = sk && LDD.profile.equipped === sk.id;
+    var unlocked = sk ? unlockedOf(sk) : true;
     var pages = Math.max(1, Math.ceil(this.dockShips.length / PER_PAGE));
     this.dockPage = Math.max(0, Math.min(pages - 1, this.dockPage || 0));
 
@@ -323,6 +384,7 @@ window.LDD = window.LDD || {};
       var c = this.dockCards[i];
       var shown = c.page === this.dockPage;
       var own = LDD.skinOwned(c.sk.id);
+      var unl = unlockedOf(c.sk);
       var on = c.sk.id === this.dockSel;
       var eq = LDD.profile.equipped === c.sk.id;
       c.name.setVisible(shown);
@@ -352,8 +414,10 @@ window.LDD = window.LDD || {};
         img.setTexture(tex).setFrame(0)
           .setPosition(c.x0 + CARD_W / 2, ROW_Y + 26)
           .setDisplaySize(40, 40)
-          .setAlpha(own ? 1 : 0.42)
+          .setAlpha(own && unl ? 1 : 0.24)
           .setVisible(true);
+        if (unl) img.clearTint();
+        else img.setTint(0x20262c);
       } else {
         if (img) img.setVisible(false);
         g.fillStyle(c.sk.body, own ? 0.9 : 0.3);
@@ -362,8 +426,10 @@ window.LDD = window.LDD || {};
         g.strokeCircle(c.x0 + CARD_W / 2, ROW_Y + 26, 16);
       }
 
-      c.state.setText(eq ? 'EQUIPPED' : own ? 'LVL ' + (c.sk.tier || 7) : 'LOCKED')
-        .setColor(eq ? ORANGE : own ? AMBER : GREY);
+      c.state.setText(eq ? 'EQUIPPED' : !unl ? 'G' + (c.sk.galaxy || 1)
+        : own ? 'LVL ' + (c.sk.tier || 7)
+        : c.sk.showroom ? 'AD' : (cost(c.sk) ? cost(c.sk) + ' C' : 'FREE'))
+        .setColor(eq ? ORANGE : unl ? (own ? AMBER : '#c9a35a') : '#ff9a3c');
       this.dockHits.push({ x: c.x0, y: ROW_Y, w: CARD_W, h: CARD_H, act: 'ship', arg: c.sk.id });
     }
 
@@ -392,7 +458,10 @@ window.LDD = window.LDD || {};
     // main action button
     var label, live = true;
     if (!owned) {
-      if (sk.showroom && !reached(sk)) {
+      if (!unlocked) {
+        label = 'LOCKED \u2022 GALAXY ' + (sk.galaxy || 1);
+        live = false;
+      } else if (sk.showroom && !reached(sk)) {
         label = 'LOCKED \u2022 REACH LVL ' + sk.unlockLevel;
         live = false;
       } else {
@@ -420,8 +489,10 @@ window.LDD = window.LDD || {};
     this.dockSub.setText(
       (sk.tier ? 'TIER ' + sk.tier + '  \u00B7  ' : '') +
       'HP +' + (sk.hull || 0) + '  \u00B7  WPN x' + (sk.shots || 1) +
-      (owned ? '' : '  \u00B7  ' + (cost(sk) ? cost(sk) + ' C' : 'LVL ' + sk.unlockLevel))
+      (owned || !unlocked ? '' : '  \u00B7  ' + (cost(sk) ? cost(sk) + ' C' : 'FREE'))
     );
+    this.dockLock.setText(unlocked ? '' : 'LOCKED \u00B7 GALAXY ' + (sk.galaxy || 1))
+      .setVisible(!unlocked);
 
     // big picture: webp when loaded, drawn ring otherwise
     var bigTex = LDD.shipKey(sk.id);
@@ -429,17 +500,23 @@ window.LDD = window.LDD || {};
       this.dockBig.setTexture(bigTex).setFrame(0)
         .setDisplaySize(170, 170)
         .setPosition(W / 2, this.dockBigBase)
-        .setAlpha(owned ? 1 : 0.55)
+        .setAlpha(!unlocked ? 0.3 : owned ? 1 : 0.55)
         .setVisible(true);
+      if (unlocked) this.dockBig.clearTint();
+      else this.dockBig.setTint(0x141a20);
       this.dockFloat = this.dockBig;
     } else {
       this.dockBig.setVisible(false);
       this.dockFloat = null;
-      g.fillStyle(sk.body, 0.85);
+      g.fillStyle(sk.body, unlocked ? 0.85 : 0.22);
       g.fillCircle(W / 2, this.dockBigBase, 52);
-      g.lineStyle(2, sk.core, 0.9);
+      g.lineStyle(2, sk.core, unlocked ? 0.9 : 0.3);
       g.strokeCircle(W / 2, this.dockBigBase, 62);
     }
+
+    // big lock mark over the dim picture
+    this.dockLockG.clear();
+    if (!unlocked) lockIcon(this.dockLockG, W / 2, 170, 2.6, C.amber);
   };
 
   /* ----------------------------------------------------------------- open --- */
@@ -461,6 +538,7 @@ window.LDD = window.LDD || {};
     if (this.introCard && this.closeIntro) this.closeIntro();
     this.showMenu();
     this.skinsOpen = true;
+    if (LDD.ensureSkinUnlocked) LDD.ensureSkinUnlocked();
     this.dockSel = LDD.profile.equipped;
     for (var i = 0; i < this.dockShips.length; i++) {
       if (this.dockShips[i].id === this.dockSel) this.dockPage = Math.floor(i / PER_PAGE);
@@ -570,6 +648,12 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.dockMain = function (sk) {
     if (!sk) return;
+    if (!unlockedOf(sk)) {
+      LDD.audio.close();
+      this.showPopup(W / 2, 470 + this.uiOff,
+        'LOCKED \u00B7 GALAXY ' + (sk.galaxy || 1), C.orange);
+      return;
+    }
     var owned = LDD.skinOwned(sk.id);
     if (owned) {
       if (LDD.profile.equipped === sk.id) return;
