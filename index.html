@@ -49,6 +49,8 @@
     src="assets/vendor/phaser.min.js"
     onerror="document.getElementById('fallback').hidden = false;"
   ></script>
+  <!-- Real Poki SDK v2. If it fails, the game still runs with no ads. -->
+  <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
   <!-- Load order matters. Each file is a plain classic script sharing the
        one global `LDD` namespace; the last file also boots Phaser. -->
   <script src="laser-dodge-core.js"></script>
@@ -88,7 +90,6 @@
   <script src="laser-dodge-missions.js"></script>
   <script src="laser-dodge-achievements.js"></script>
   <script src="laser-dodge-board.js"></script>
-  <script src="laser-dodge-poki-stub.js"></script>
   <script src="laser-dodge-towers.js"></script>
   <script src="laser-dodge-tower-art.js"></script>
   <script src="laser-dodge-galaxy-map.js"></script>
@@ -98,6 +99,8 @@
   <script src="laser-dodge-lasers.js"></script>
   <script src="laser-dodge-scale.js"></script>
   <script src="laser-dodge-dock.js"></script>
+  <script src="laser-dodge-showroom.js"></script>
+  <script src="laser-dodge-poki.js"></script>
   <script src="laser-dodge-loading.js"></script>
 </body>
 </html>
