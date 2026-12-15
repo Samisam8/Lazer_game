@@ -34,11 +34,11 @@ window.LDD = window.LDD || {};
   /* -------------------------------------------------------------- preload --- */
 
   GameScene.prototype.preload = function () {
-    this.load.image('bgMenu', 'assets/bg-menu.jpg');
-    this.load.image('bgMap', 'assets/bg-map.jpg');
-    this.load.image('bgSpace', 'assets/bg-space.jpg');
+    this.load.image('bgMenu', LDD.asset('assets/bg-menu.jpg'));
+    this.load.image('bgMap', LDD.asset('assets/bg-map.jpg'));
+    this.load.image('bgSpace', LDD.asset('assets/bg-space.jpg'));
     for (var gi = 1; gi <= 10; gi++) {
-      this.load.image('bgGalaxy' + gi, 'assets/bg/galaxy' + gi + '.webp');
+      this.load.image('bgGalaxy' + gi, LDD.asset('assets/bg/galaxy' + gi + '.webp'));
     }
   };
 

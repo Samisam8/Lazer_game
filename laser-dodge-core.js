@@ -19,6 +19,26 @@ window.LDD = window.LDD || {};
   }
 
   /* ==========================================================================
+   * 0. ASSET URLS
+   * The offline build adds laser-dodge-offline-assets.js before this file.
+   * It fills window.LDD_OFFLINE_ASSETS with data URIs so images load on
+   * file:// without XHR. On the live site that map is absent and every path
+   * is used exactly as before. A missing offline entry is reported, not hidden.
+   * ========================================================================== */
+
+  LDD.OFFLINE_MISSING = [];
+  LDD.asset = function (src) {
+    var map = window.LDD_OFFLINE_ASSETS;
+    if (!map) return src;
+    if (typeof map[src] === 'string' && map[src]) return map[src];
+    if (LDD.OFFLINE_MISSING.indexOf(src) === -1) {
+      LDD.OFFLINE_MISSING.push(src);
+      console.error('[LDD] Offline build: asset missing from laser-dodge-offline-assets.js: ' + src);
+    }
+    return src;
+  };
+
+  /* ==========================================================================
    * 1. TUNABLES
    * ========================================================================== */
 

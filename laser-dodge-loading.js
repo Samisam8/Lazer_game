@@ -38,7 +38,7 @@ window.LDD = window.LDD || {};
   LDD.setPageBg = function (galaxy) {
     if (!PAGEBG) return;
     var src = galaxy > 0 ? 'assets/bg/galaxy' + galaxy + '.webp' : 'assets/bg-menu.jpg';
-    PAGEBG.style.backgroundImage = 'url("' + src + '")';
+    PAGEBG.style.backgroundImage = 'url("' + LDD.asset(src) + '")';
   };
 
   var basePreload = GameScene.prototype.preload;

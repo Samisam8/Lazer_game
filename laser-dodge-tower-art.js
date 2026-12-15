@@ -50,7 +50,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.preload = function () {
     basePreload.call(this);
     for (var i = 0; i < FILES.length; i++) {
-      this.load.image('sp_tower_' + (i + 1), 'assets/tower/' + FILES[i] + '.webp');
+      this.load.image('sp_tower_' + (i + 1), LDD.asset('assets/tower/' + FILES[i] + '.webp'));
     }
   };
 

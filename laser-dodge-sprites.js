@@ -94,7 +94,7 @@ window.LDD = window.LDD || {};
       for (var j = 0; j < files.length; j++) {
         this.load.spritesheet(
           key(kind, files[j]),
-          'assets/sprite/' + folders[kind] + '/' + files[j] + '.webp',
+          LDD.asset('assets/sprite/' + folders[kind] + '/' + files[j] + '.webp'),
           { frameWidth: size, frameHeight: size }
         );
       }
