@@ -252,6 +252,12 @@ window.LDD = window.LDD || {};
     // UI sits low. Shots, hits and explosions sit high.
 
     ui: function () { tone(520, 0.09, 'square', 0.16, 700); },
+
+    /** A card is picked between levels: two light rising notes. */
+    card: function () {
+      tone(660, 0.1, 'triangle', 0.18, 990);
+      tone(990, 0.12, 'sine', 0.12, 1320, 0.06);
+    },
     close: function () { tone(300, 0.12, 'square', 0.16, 160); },
     pause: function () { tone(440, 0.07, 'square', 0.14, 330); },
     tick: function () { tone(1250, 0.06, 'square', 0.12); },

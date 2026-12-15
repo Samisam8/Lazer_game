@@ -85,6 +85,11 @@ window.LDD = window.LDD || {};
         return;
       }
 
+      if (self.cardPickerOpen && self.clickCardPicker) {
+        self.clickCardPicker(p);
+        return;
+      }
+
       if (self.introCard || self.gateLayer) {
         self.clickGate(p);
         return;
@@ -288,6 +293,7 @@ window.LDD = window.LDD || {};
       if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
       if (!this.skinsOpen && !this.levelsOpen && !this.helpOpen &&
+        !this.cardPickerOpen &&
         Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
         this.startGame(this.mode === 'over' ? this.daily : false);
       }
