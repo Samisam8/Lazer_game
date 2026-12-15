@@ -147,7 +147,83 @@ window.LDD = window.LDD || {};
     'ASTEROID CHAIN ASCENSION': 'سلسلة الكويكبات الصاعدة',
     'QUANTUM WORMHOLE RINGS': 'حلقات الثقب الدودي الكمّي',
     'CONSTELLATION STARLIGHT HELIX': 'حلزون ضوء النجوم',
-    'PLASMA RAILGUN ACCELERATOR': 'مسرّع مدفع البلازما'
+    'PLASMA RAILGUN ACCELERATOR': 'مسرّع مدفع البلازما',
+    // upgrade cards between levels
+    'CHOOSE AN UPGRADE': 'اختار ترقية',
+    'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN': 'اضغط على بطاقة \u00B7 كتبقى للجولة كاملة',
+    'RUN CARDS': 'بطاقات الجولة',
+    'RAPID FIRE': 'نيران سريعة',
+    'Shots 12% faster': 'الطلقات أسرع بـ12%',
+    'HEAVY SHOTS': 'طلقات ثقيلة',
+    '+15% damage': 'ضرر +15%',
+    'EXTRA PLATING': 'تدريع إضافي',
+    'Absorbs one hit': 'كيمتص ضربة وحدة',
+    'SALVAGE': 'إنقاذ',
+    '+25% coins': 'عملات +25%',
+    'SECOND WIND': 'نفس ثاني',
+    'Survive one fatal hit': 'تنجا من ضربة قاتلة وحدة',
+    'MAGNET COIL': 'ملف مغناطيسي',
+    'Pulls coins to you': 'كيجذب العملات ليك',
+    'CHRONO FIELD': 'حقل زمني',
+    'Enemies 8% slower': 'الأعداء أبطأ بـ8%',
+    'TWIN CANNON': 'مدفع مزدوج',
+    'Fire two shots': 'رمي طلقتين',
+    'FRENCH': 'الفرنسية',
+    'SPANISH': 'الإسبانية'
+  };
+
+  // French and Spanish: the new card texts plus the language names. Every
+  // other label falls back to the English source, as before.
+  var DICT_FR = {
+    'CHOOSE AN UPGRADE': 'CHOISIS UNE AMÉLIORATION',
+    'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN': 'TOUCHE UNE CARTE \u00B7 POUR TOUTE LA PARTIE',
+    'RUN CARDS': 'CARTES DE LA PARTIE',
+    'RAPID FIRE': 'TIR RAPIDE',
+    'Shots 12% faster': 'Tirs 12% plus rapides',
+    'HEAVY SHOTS': 'TIRS LOURDS',
+    '+15% damage': 'Dégâts +15%',
+    'EXTRA PLATING': 'BLINDAGE',
+    'Absorbs one hit': 'Absorbe un coup',
+    'SALVAGE': 'RÉCUPÉRATION',
+    '+25% coins': 'Pièces +25%',
+    'SECOND WIND': 'SECOND SOUFFLE',
+    'Survive one fatal hit': 'Survis à un coup fatal',
+    'MAGNET COIL': 'BOBINE AIMANT',
+    'Pulls coins to you': 'Attire les pièces',
+    'CHRONO FIELD': 'CHAMP CHRONO',
+    'Enemies 8% slower': 'Ennemis 8% plus lents',
+    'TWIN CANNON': 'CANON DOUBLE',
+    'Fire two shots': 'Tire deux balles',
+    'ENGLISH': 'ANGLAIS',
+    'ARABIC': 'ARABE',
+    'FRENCH': 'FRANÇAIS',
+    'SPANISH': 'ESPAGNOL'
+  };
+
+  var DICT_ES = {
+    'CHOOSE AN UPGRADE': 'ELIGE UNA MEJORA',
+    'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN': 'TOCA UNA CARTA \u00B7 DURA TODA LA PARTIDA',
+    'RUN CARDS': 'CARTAS DE LA PARTIDA',
+    'RAPID FIRE': 'FUEGO RÁPIDO',
+    'Shots 12% faster': 'Disparos 12% más rápidos',
+    'HEAVY SHOTS': 'DISPAROS PESADOS',
+    '+15% damage': 'Daño +15%',
+    'EXTRA PLATING': 'BLINDAJE',
+    'Absorbs one hit': 'Absorbe un golpe',
+    'SALVAGE': 'RESCATE',
+    '+25% coins': 'Monedas +25%',
+    'SECOND WIND': 'SEGUNDO ALIENTO',
+    'Survive one fatal hit': 'Sobrevive a un golpe fatal',
+    'MAGNET COIL': 'BOBINA IMÁN',
+    'Pulls coins to you': 'Atrae las monedas',
+    'CHRONO FIELD': 'CAMPO CRONO',
+    'Enemies 8% slower': 'Enemigos 8% más lentos',
+    'TWIN CANNON': 'CAÑÓN DOBLE',
+    'Fire two shots': 'Dispara dos balas',
+    'ENGLISH': 'INGLÉS',
+    'ARABIC': 'ÁRABE',
+    'FRENCH': 'FRANCÉS',
+    'SPANISH': 'ESPAÑOL'
   };
 
   // Texts that carry numbers or names.
@@ -201,11 +277,16 @@ window.LDD = window.LDD || {};
   ];
 
   function translate(s) {
-    if (current !== 'ar' || typeof s !== 'string' || !s) return s;
-    if (DICT[s] !== undefined) return DICT[s];
-    for (var i = 0; i < RULES.length; i++) {
-      if (RULES[i][0].test(s)) return s.replace(RULES[i][0], RULES[i][1]);
+    if (typeof s !== 'string' || !s) return s;
+    if (current === 'ar') {
+      if (DICT[s] !== undefined) return DICT[s];
+      for (var i = 0; i < RULES.length; i++) {
+        if (RULES[i][0].test(s)) return s.replace(RULES[i][0], RULES[i][1]);
+      }
+      return s;
     }
+    var d = current === 'fr' ? DICT_FR : current === 'es' ? DICT_ES : null;
+    if (d && d[s] !== undefined) return d[s];
     return s;
   }
 
@@ -216,7 +297,7 @@ window.LDD = window.LDD || {};
   function stored() {
     var v = 'en';
     try { v = LDD.safeGet(KEY, 'en'); } catch (e) { v = 'en'; }
-    return v === 'ar' ? 'ar' : 'en';
+    return v === 'ar' || v === 'fr' || v === 'es' ? v : 'en';
   }
 
   current = stored();
@@ -263,7 +344,7 @@ window.LDD = window.LDD || {};
   }
 
   LDD.setLang = function (lang) {
-    current = lang === 'ar' ? 'ar' : 'en';
+    current = lang === 'ar' || lang === 'fr' || lang === 'es' ? lang : 'en';
     LDD.safeSet(KEY, current);
     var game = LDD.game || window.__lddGame;
     var scenes = (game && game.scene && game.scene.scenes) || [];
@@ -272,7 +353,9 @@ window.LDD = window.LDD || {};
   };
 
   LDD.toggleLang = function () {
-    return LDD.setLang(current === 'ar' ? 'en' : 'ar');
+    var order = ['en', 'ar', 'fr', 'es'];
+    var i = order.indexOf(current);
+    return LDD.setLang(order[(i + 1) % order.length]);
   };
 
   var baseCreate = GameScene.prototype.create;

@@ -215,7 +215,10 @@ window.LDD = window.LDD || {};
       this.menuSoundBtn.t.setColor(off ? '#94a3b8' : '#9dff6b');
     }
     if (this.menuLangBtn) {
-      this.menuLangBtn.t.setText(LDD.lang() === 'ar' ? 'ARABIC' : 'ENGLISH');
+      var lang = LDD.lang();
+      this.menuLangBtn.t.setText(
+        lang === 'ar' ? 'ARABIC' : lang === 'fr' ? 'FRENCH' :
+        lang === 'es' ? 'SPANISH' : 'ENGLISH');
     }
     if (this.menuVolBtn) {
       var vol = this.audio.getVolume ? this.audio.getVolume() : 1;
