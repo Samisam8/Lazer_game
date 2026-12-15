@@ -70,7 +70,8 @@ window.LDD = window.LDD || {};
         self.clickSettings(p);
         return;
       }
-      if (self.mode !== 'menu' && self.hitMute(p)) {
+      // The top-bar sound icon works in every mode, the menu included.
+      if (self.hitMute(p)) {
         self.toggleMute();
         return;
       }
