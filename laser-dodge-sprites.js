@@ -45,8 +45,15 @@ window.LDD = window.LDD || {};
     fortress: 'b9_oblivion_fortress', omega: 'b10_omega_seraph'
   };
 
+  // DREADNOUGHT boss: one 640x640 picture on pure black, keyed on canvas
+  var DREAD_FILE = 'boss_dreadnought';
+  var DREAD_TEX = 'sp_boss_dread';
+  var DREAD_CLEAN = 'sp_boss_dread_clean';
+  var DREAD_ART = Math.round(W * 0.62);   // about 62% of the view width
+
   LDD.SPRITE_FILES = { enemy: ENEMY, ship: SHIP, showroom: SHOWROOM, boss: BOSS };
   LDD.SPRITE_FRAME = { enemy: 72, ship: 96, showroom: 96, boss: 128 };
+  LDD.DREAD_ART = DREAD_ART;
 
   function key(kind, file) {
     return 'sp_' + kind + '_' + file;
@@ -99,6 +106,7 @@ window.LDD = window.LDD || {};
         );
       }
     }
+    this.load.image(DREAD_TEX, LDD.asset('assets/sprite/bosses/' + DREAD_FILE + '.webp'));
   };
 
   /* ----------------------------------------------------------------- ship --- */
@@ -235,18 +243,36 @@ window.LDD = window.LDD || {};
 
   /* ---------------------------------------------------------------- bosses --- */
 
-  /** The DREADNOUGHT has no sheet of its own: the golden dreadnought ship is
-   *  the same design, so the boss shares that picture at full boss size. */
+  /** The DREADNOUGHT has its own 640x640 picture on a pure black background.
+   *  Canvas threshold turns near-black pixels to alpha 0, once, and the clean
+   *  canvas texture is reused. If the picture is missing the code drawing stays. */
   function dreadTex(scene) {
-    var sk = LDD.shipKey('v2a');
-    return has(scene, sk) ? sk : '';
+    if (has(scene, DREAD_CLEAN)) return DREAD_CLEAN;
+    if (!has(scene, DREAD_TEX)) return '';
+    var src = scene.textures.get(DREAD_TEX);
+    var img = src && src.getSourceImage ? src.getSourceImage() : null;
+    if (!img || !img.width || !img.height || !scene.textures.createCanvas) return '';
+    var w = img.width, h = img.height;
+    var canvas = scene.textures.createCanvas(DREAD_CLEAN, w, h);
+    if (!canvas) return '';
+    var ctx = canvas.getContext();
+    ctx.drawImage(img, 0, 0, w, h);
+    var data = ctx.getImageData(0, 0, w, h);
+    var d = data.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var m = Math.max(d[i], d[i + 1], d[i + 2]);
+      if (m <= 16) d[i + 3] = 0;
+      else if (m < 44) d[i + 3] = Math.round(d[i + 3] * ((m - 16) / 28));
+    }
+    ctx.putImageData(data, 0, 0);
+    canvas.refresh();
+    return DREAD_CLEAN;
   }
 
   var baseDrawBoss = GameScene.prototype.drawBoss;
   GameScene.prototype.drawBoss = function (g, b) {
-    // bosses without a sheet of their own fall back to the dreadnought art
-    var tex = artKey('boss', b.key || 'dread');
-    if (!has(this, tex)) tex = dreadTex(this);
+    var isDread = !b.key || b.key === 'dread';
+    var tex = isDread ? dreadTex(this) : artKey('boss', b.key);
     if (!has(this, tex)) {
       if (this.bossArt) this.bossArt.setVisible(false);
       baseDrawBoss.call(this, g, b);
@@ -256,15 +282,23 @@ window.LDD = window.LDD || {};
       if (this.bossArt) this.bossArt.destroy();
       this.bossArt = this.add.image(b.x, b.y, tex).setDepth(6);
     }
-    var last = b.artX === undefined ? b.x : b.artX;
-    var dx = b.x - last;
-    b.artX = b.x;
-    var frame = dx < -0.3 ? 1 : dx > 0.3 ? 2 : 0;
-    this.bossArt
-      .setPosition(b.x, b.y + 10)
-      .setDisplaySize(108, 108)
-      .setFrame(frame)
-      .setVisible(b.hp > 0);
+    if (isDread) {
+      // one picture, no sheet frames, bigger than the other bosses
+      this.bossArt
+        .setPosition(b.x, b.y + 10)
+        .setDisplaySize(DREAD_ART, DREAD_ART)
+        .setVisible(b.hp > 0);
+    } else {
+      var last = b.artX === undefined ? b.x : b.artX;
+      var dx = b.x - last;
+      b.artX = b.x;
+      var frame = dx < -0.3 ? 1 : dx > 0.3 ? 2 : 0;
+      this.bossArt
+        .setPosition(b.x, b.y + 10)
+        .setDisplaySize(108, 108)
+        .setFrame(frame)
+        .setVisible(b.hp > 0);
+    }
     if (b.flash > 0) this.bossArt.setTintFill(0xffffff);
     else this.bossArt.clearTint();
   };

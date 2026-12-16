@@ -36,6 +36,7 @@ const REQUIRED = [
   'assets/sprite/bosses/b5_void_singularity.webp', 'assets/sprite/bosses/b6_nebula_medusa.webp',
   'assets/sprite/bosses/b7_chrono_sphinx.webp', 'assets/sprite/bosses/b8_abyssal_kraken.webp',
   'assets/sprite/bosses/b9_oblivion_fortress.webp', 'assets/sprite/bosses/b10_omega_seraph.webp',
+  'assets/sprite/bosses/boss_dreadnought.webp',
   'assets/sprite/enemies/aegis.webp', 'assets/sprite/enemies/arachnid.webp',
   'assets/sprite/enemies/golem.webp', 'assets/sprite/enemies/hornet.webp',
   'assets/sprite/enemies/hydra.webp', 'assets/sprite/enemies/leech.webp',

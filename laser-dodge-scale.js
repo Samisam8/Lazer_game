@@ -160,22 +160,33 @@ window.LDD = window.LDD || {};
     return !!(table && table[b.key]);
   }
 
+  var DREAD_BOOST = 1.3;
+
+  function growBoss(b) {
+    if (!bossHasArt(b)) return;
+    b.r *= BOOST;
+    // the DREADNOUGHT art is wider, so its hit circle grows with it
+    if (!b.key || b.key === 'dread') b.r *= DREAD_BOOST;
+  }
+
   var baseBoss = GameScene.prototype.spawnBoss;
   GameScene.prototype.spawnBoss = function () {
     baseBoss.apply(this, arguments);
-    if (this.boss && bossHasArt(this.boss)) this.boss.r *= BOOST;
+    if (this.boss) growBoss(this.boss);
     if (this.mini) this.mini.r *= BOOST;
   };
 
   var baseCampaignBoss = GameScene.prototype.spawnCampaignBoss;
   GameScene.prototype.spawnCampaignBoss = function () {
     baseCampaignBoss.apply(this, arguments);
-    if (bossHasArt(this.boss)) this.boss.r *= BOOST;
+    growBoss(this.boss);
   };
 
   var baseDrawBoss = GameScene.prototype.drawBoss;
   GameScene.prototype.drawBoss = function (g, b) {
     baseDrawBoss.call(this, g, b);
+    // DREADNOUGHT keeps its own larger size from sprites.js
+    if (!b || !b.key || b.key === 'dread') return;
     if (this.bossArt && this.bossArt.visible) {
       this.bossArt.setDisplaySize(BOSS_ART, BOSS_ART);
     }
