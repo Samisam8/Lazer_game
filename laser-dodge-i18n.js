@@ -192,7 +192,17 @@ window.LDD = window.LDD || {};
     'More armour': 'درع أقوى',
     'Faster ship': 'مركبة أسرع',
     'FRENCH': 'الفرنسية',
-    'SPANISH': 'الإسبانية'
+    'SPANISH': 'الإسبانية',
+    'VIBRATION': 'الاهتزاز',
+    'RETRY': 'إعادة',
+    'NEXT': 'التالي',
+    'STAGE': 'المرحلة',
+    'GAME OVER': 'انتهت الجولة',
+    'LEVEL CLEAR': 'المرحلة مكتملة',
+    'SHIP DOWN': 'المركبة طاحت',
+    'OUT OF TIME': 'الوقت سالى',
+    'CAMPAIGN COMPLETE': 'الحملة كاملة',
+    'BEST': 'الأفضل'
   };
 
   // French and Spanish: the new card texts plus the language names. Every
@@ -255,7 +265,20 @@ window.LDD = window.LDD || {};
     'ENGLISH': 'ANGLAIS',
     'ARABIC': 'ARABE',
     'FRENCH': 'FRANÇAIS',
-    'SPANISH': 'ESPAGNOL'
+    'SPANISH': 'ESPAGNOL',
+    'VIBRATION': 'VIBRATION',
+    'RETRY': 'RÉESSAYER',
+    'NEXT': 'SUIVANT',
+    'STAGE': 'NIVEAU',
+    'GAME OVER': 'PARTIE TERMINÉE',
+    'LEVEL CLEAR': 'NIVEAU RÉUSSI',
+    'SHIP DOWN': 'VAISSEAU DÉTRUIT',
+    'OUT OF TIME': 'TEMPS ÉCOULÉ',
+    'CAMPAIGN COMPLETE': 'CAMPAGNE TERMINÉE',
+    'MENU': 'MENU',
+    'BEST': 'MEILLEUR',
+    'SCORE': 'SCORE',
+    'ENDLESS': 'INFINI'
   };
 
   var DICT_ES = {
@@ -316,7 +339,20 @@ window.LDD = window.LDD || {};
     'ENGLISH': 'INGLÉS',
     'ARABIC': 'ÁRABE',
     'FRENCH': 'FRANCÉS',
-    'SPANISH': 'ESPAÑOL'
+    'SPANISH': 'ESPAÑOL',
+    'VIBRATION': 'VIBRACIÓN',
+    'RETRY': 'REINTENTAR',
+    'NEXT': 'SIGUIENTE',
+    'STAGE': 'ETAPA',
+    'GAME OVER': 'FIN DE LA PARTIDA',
+    'LEVEL CLEAR': 'NIVEL SUPERADO',
+    'SHIP DOWN': 'NAVE DESTRUIDA',
+    'OUT OF TIME': 'SIN TIEMPO',
+    'CAMPAIGN COMPLETE': 'CAMPAÑA COMPLETA',
+    'MENU': 'MENÚ',
+    'BEST': 'MEJOR',
+    'SCORE': 'PUNTOS',
+    'ENDLESS': 'INFINITO'
   };
 
   // Texts that carry numbers or names.

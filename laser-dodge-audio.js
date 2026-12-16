@@ -7,6 +7,8 @@
  *  The limiter keeps many sounds at once clean on a phone speaker.
  *
  *  Saved values: laserdash.mute.v1 ('1'/'0'), laserdash.vol.v1 (0.25..1).
+ *  A generated music loop sits under every run on its own quiet bus, and the
+ *  boss layer makes it faster and brighter while a boss is alive.
  *  Add ?audiodebug to the URL to log every sound with the real state.
  * ========================================================================== */
 
@@ -22,6 +24,15 @@ window.LDD = window.LDD || {};
   var STEPS = [0.25, 0.5, 0.75, 1];
   var DEBUG = /(\?|&)audiodebug/.test(window.location.search);
   var plays = 0;
+  var musicGain = null, musicTimer = 0, musicOn = false, bossMusic = false;
+  var musicStep = 0, musicNotes = 0;
+  var MUSIC_BUS = 0.5;
+  // Eight-step loop in A minor. Boss mode halves the step time and adds a
+  // sawtooth top line, so the fight sounds faster without a new audio file.
+  var BASS = [110, 110, 130.81, 110, 98, 98, 130.81, 146.83];
+  var LEAD = [440, 523.25, 659.25, 587.33, 440, 392, 523.25, 659.25];
+  var BOSS_BASS = [110, 110, 110, 146.83, 110, 110, 164.81, 146.83];
+  var BOSS_LEAD = [880, 1046.5, 880, 1174.66, 987.77, 880, 1174.66, 1318.5];
 
   function clampVolume(v) {
     return Math.max(0.25, Math.min(1, v));
@@ -159,6 +170,71 @@ window.LDD = window.LDD || {};
     } catch (e) { /* ignore */ }
   }
 
+  /* ---------------------------------------------------------------- music --- */
+
+  function mnote(freq, dur, type, vol, delay) {
+    if (!ac || muted || ac.state !== 'running') return;
+    try {
+      var t0 = ac.currentTime + (delay || 0);
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(musicGain || master);
+      o.start(t0);
+      o.stop(t0 + dur + 0.02);
+      musicNotes++;
+    } catch (e) { /* ignore */ }
+  }
+
+  function musicTick() {
+    musicTimer = 0;
+    if (!musicOn) return;
+    if (ac && ac.state === 'running' && !muted) {
+      var i = musicStep % 8;
+      var boss = bossMusic;
+      // bass is the floor, the lead sits above it; both stay under the SFX
+      mnote((boss ? BOSS_BASS : BASS)[i], boss ? 0.14 : 0.28, boss ? 'square' : 'triangle', boss ? 0.13 : 0.1);
+      if (boss) mnote(BOSS_LEAD[i], 0.11, 'sawtooth', 0.04);
+      else if (i % 2 === 0) mnote(LEAD[i], 0.2, 'sine', 0.035);
+    }
+    musicStep++;
+    musicTimer = setTimeout(musicTick, bossMusic ? 150 : 300);
+  }
+
+  function musicStart() {
+    if (musicOn) return;
+    var c = init();
+    if (!c || !master) return;
+    try {
+      if (!musicGain) {
+        musicGain = ac.createGain();
+        musicGain.gain.value = MUSIC_BUS;
+        musicGain.connect(master);
+      }
+    } catch (e) { /* ignore */ }
+    musicOn = true;
+    musicStep = 0;
+    if (!musicTimer) musicTimer = setTimeout(musicTick, 20);
+  }
+
+  function musicStop() {
+    musicOn = false;
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = 0; }
+  }
+
+  function musicSetBoss(on) {
+    bossMusic = !!on;
+  }
+
+  function musicState() {
+    return { on: musicOn, boss: bossMusic, notes: musicNotes, stepMs: bossMusic ? 150 : 300, bus: MUSIC_BUS };
+  }
+
   var audio = {
     /** First tap or key press. Wakes a suspended or interrupted iOS context. */
     unlock: function () {
@@ -226,6 +302,12 @@ window.LDD = window.LDD || {};
       return volume;
     },
 
+    /** Generated background music: starts with a run, stops on menus. */
+    musicStart: musicStart,
+    musicStop: musicStop,
+    musicBoss: musicSetBoss,
+    musicState: musicState,
+
     /** Read-only snapshot for tests and the debug log. */
     status: function () {
       return {
@@ -234,6 +316,9 @@ window.LDD = window.LDD || {};
         volume: volume,
         muted: muted,
         plays: plays,
+        music: musicOn,
+        musicBoss: bossMusic,
+        musicNotes: musicNotes,
         debug: DEBUG
       };
     },

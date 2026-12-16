@@ -1,8 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — settings modal, auto-fire and haptics
- *  Saved switches: CONTROL MODE, AUTO-FIRE, SHAKE, SOUND, LANGUAGE, VOLUME
- *  and CLEAR PROGRESS. Keys: laserdash.auto.v1, laserdash.lang.v1,
- *  laserdash.vol.v1 (sound and shake keep their old keys).
+ *  Saved switches: CONTROL MODE, AUTO-FIRE, SHAKE, VIBRATION, SOUND, LANGUAGE,
+ *  VOLUME and CLEAR PROGRESS. Keys: laserdash.auto.v1, laserdash.lang.v1,
+ *  laserdash.haptic.v1, laserdash.vol.v1 (sound and shake keep their old keys).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -18,8 +18,18 @@ window.LDD = window.LDD || {};
   var GameScene = LDD.GameScene;
 
   var AUTO_KEY = 'laserdash.auto.v1';
+  var HAPTIC_KEY = 'laserdash.haptic.v1';
 
   LDD.AUTO_KEY = AUTO_KEY;
+  LDD.HAPTIC_KEY = HAPTIC_KEY;
+
+  LDD.hapticOn = function () {
+    return LDD.safeGet(HAPTIC_KEY, '1') !== '0';
+  };
+
+  LDD.setHaptic = function (on) {
+    LDD.safeSet(HAPTIC_KEY, on ? '1' : '0');
+  };
 
   LDD.autoFireOn = function () {
     return LDD.safeGet(AUTO_KEY, '1') !== '0';
@@ -29,7 +39,9 @@ window.LDD = window.LDD || {};
     LDD.safeSet(AUTO_KEY, on ? '1' : '0');
   };
 
+  // One switch for every buzz in the game. A phone without vibration is fine.
   LDD.haptic = function (pattern) {
+    if (!LDD.hapticOn()) return;
     try {
       if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pattern);
     } catch (e) { /* not supported: stay silent */ }
@@ -42,7 +54,7 @@ window.LDD = window.LDD || {};
     this.paintSettings();
   };
 
-  var ROWS = [152, 206, 260, 314, 368, 422, 476];
+  var ROWS = [146, 196, 246, 296, 346, 396, 446, 496];
 
   /* -------------------------------------------------------------- settings --- */
 
@@ -57,9 +69,9 @@ window.LDD = window.LDD || {};
     dim.fillRect(0, -1400, W, 3400);
     var panel = this.add.graphics();
     panel.fillStyle(C.bg, 0.98);
-    panel.fillRoundedRect(20, 70, W - 40, 516, 18);
+    panel.fillRoundedRect(20, 70, W - 40, 508, 18);
     panel.lineStyle(1.6, C.cyan, 0.65);
-    panel.strokeRoundedRect(20, 70, W - 40, 516, 18);
+    panel.strokeRoundedRect(20, 70, W - 40, 508, 18);
     var head = this.add.text(42, 96, 'SETTINGS', {
       fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#ffb800',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
@@ -72,7 +84,7 @@ window.LDD = window.LDD || {};
     rule.lineBetween(42, 124, W - 42, 124);
     layer.add([dim, panel, head, closeX, rule]);
 
-    var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'SOUND FX',
+    var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'VIBRATION', 'SOUND FX',
       'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS'];
     for (var i = 0; i < labels.length; i++) {
       var y = ROWS[i];
@@ -115,20 +127,27 @@ window.LDD = window.LDD || {};
       LDD.audio.ui();
     });
 
-    this.menuSoundBtn = mk('ON', ROWS[3], C.gold, function () {
+    this.menuHapticBtn = mk('ON', ROWS[3], COL.violet, function () {
+      LDD.setHaptic(!LDD.hapticOn());
+      self.paintSettings();
+      LDD.audio.ui();
+      if (LDD.hapticOn()) LDD.haptic(12);
+    });
+
+    this.menuSoundBtn = mk('ON', ROWS[4], C.gold, function () {
       self.audio.toggleMute();
       self.drawTop();
       self.paintSettings();
       LDD.audio.ui();
     });
 
-    this.menuLangBtn = mk('ENGLISH', ROWS[4], C.cyan, function () {
+    this.menuLangBtn = mk('ENGLISH', ROWS[5], C.cyan, function () {
       LDD.toggleLang();
       self.paintSettings();
       LDD.audio.ui();
     });
 
-    this.menuVolBtn = mk('100%', ROWS[5], COL.orb, function () {
+    this.menuVolBtn = mk('100%', ROWS[6], COL.orb, function () {
       var steps = [0.25, 0.5, 0.75, 1];
       var cur = self.audio.getVolume ? self.audio.getVolume() : 1;
       var i = 0;
@@ -138,7 +157,7 @@ window.LDD = window.LDD || {};
       LDD.audio.ui();
     });
 
-    this.menuClearBtn = mk('CLEAR', ROWS[6], C.laser, function () {
+    this.menuClearBtn = mk('CLEAR', ROWS[7], C.laser, function () {
       var now = Date.now();
       if (!self._clearArm || now - self._clearArm > 4000) {
         self._clearArm = now;
@@ -150,7 +169,7 @@ window.LDD = window.LDD || {};
       LDD.clearProgress();
     });
 
-    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 554, 200, 40, function () {
+    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 548, 200, 40, function () {
       self.closeSettings();
     }, { size: 12, color: C.cyan });
     this.settingsCloseBtn.group = 'settings';
@@ -208,6 +227,11 @@ window.LDD = window.LDD || {};
     if (this.menuShakeBtn) {
       this.menuShakeBtn.t.setText(LDD.shakeOn() ? 'ON' : 'OFF');
       this.menuShakeBtn.t.setColor(LDD.shakeOn() ? '#9dff6b' : '#94a3b8');
+    }
+    if (this.menuHapticBtn) {
+      var hzOn = LDD.hapticOn();
+      this.menuHapticBtn.t.setText(hzOn ? 'ON' : 'OFF');
+      this.menuHapticBtn.t.setColor(hzOn ? '#9dff6b' : '#94a3b8');
     }
     if (this.menuSoundBtn) {
       var off = this.audio.isMuted();
