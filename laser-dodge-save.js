@@ -97,8 +97,8 @@ window.LDD = window.LDD || {};
 
   var profile = {
     coins: 0,
-    owned: { cyan: true },
-    equipped: 'cyan',
+    owned: { v1a: true },
+    equipped: 'v1a',
     daily: 0,
     dailyDate: '',
     scores: [],
@@ -116,8 +116,15 @@ window.LDD = window.LDD || {};
       }
       if (typeof saved.equipped === 'string') profile.equipped = saved.equipped;
     }
-    profile.owned.cyan = true;
-    if (!profile.owned[profile.equipped]) profile.equipped = 'cyan';
+    // v1a is the free starter ship. Old code-drawn skins (cyan..abyss) are
+    // hidden and have no picture, so any save still pointing at one is moved
+    // to v1a here and written back at once. Coins, upgrades and progress stay.
+    profile.owned.v1a = true;
+    var migrated = false;
+    if (isHiddenSkin(getSkin(profile.equipped)) || !profile.owned[profile.equipped]) {
+      profile.equipped = 'v1a';
+      migrated = true;
+    }
 
     var up = readJSON(KEYS.upgrades, null);
     if (up && typeof up === 'object') {
@@ -143,6 +150,9 @@ window.LDD = window.LDD || {};
     }
 
     profile.mute = safeGet(KEYS.mute, '0') === '1';
+    // Write the migrated save only after every field is loaded, so coins,
+    // upgrades, missions and daily scores are never overwritten with zeros.
+    if (migrated) saveProfile();
     return profile;
   }
 
@@ -158,6 +168,11 @@ window.LDD = window.LDD || {};
   function getSkin(id) {
     for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i];
     return SKINS[0];
+  }
+
+  /** Old code-drawn ships (cyan..abyss) have no picture and stay hidden. */
+  function isHiddenSkin(sk) {
+    return !!sk && !sk.showroom && !/^v[1-6][abc]$/.test(sk.id);
   }
 
   function equippedSkin() {
@@ -209,7 +224,7 @@ window.LDD = window.LDD || {};
 
   function buySkin(id) {
     var sk = getSkin(id);
-    if (!sk || sk.boss || owned(id) || id === 'cyan') return false;
+    if (!sk || sk.boss || isHiddenSkin(sk) || owned(id) || id === 'v1a') return false;
     if (!skinUnlocked(sk)) return false;
     if (profile.coins < sk.price) return false;
     profile.coins -= sk.price;
@@ -221,7 +236,7 @@ window.LDD = window.LDD || {};
 
   function equipSkin(id) {
     var sk = getSkin(id);
-    if (!owned(id) || !skinUnlocked(sk)) return false;
+    if (!sk || isHiddenSkin(sk) || !owned(id) || !skinUnlocked(sk)) return false;
     profile.equipped = id;
     saveProfile();
     return true;
@@ -447,6 +462,7 @@ window.LDD = window.LDD || {};
   LDD.loadProfile = loadProfile;
   LDD.saveProfile = saveProfile;
   LDD.getSkin = getSkin;
+  LDD.isHiddenSkin = isHiddenSkin;
   LDD.equippedSkin = equippedSkin;
   LDD.skinOwned = owned;
   LDD.skinUnlocked = skinUnlocked;
