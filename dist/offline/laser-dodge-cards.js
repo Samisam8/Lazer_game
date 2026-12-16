@@ -1,9 +1,9 @@
 /* ============================================================================
- *  LASER DODGE & DASH — upgrade cards between levels
- *  Win a level, then pick one of three random cards before the next level.
- *  The pick lasts for the whole campaign run (death and replay included) and
- *  is saved in laserdash.cards.v1, so leaving and coming back keeps it.
- *  A new run (a level outside the run, or endless) clears the cards.
+ *  LASER DODGE & DASH — run upgrade cards (TACTICAL ORANGE)
+ *  Clear a level, then pick one of three random cards right on the win screen.
+ *  The pick lasts for the whole run (next levels and replays included) and is
+ *  kept only in memory: a new run starts with no cards. Death ends the run,
+ *  so the next start is fresh. laserdash.upgrades.v1 (the dock) is untouched.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -12,129 +12,105 @@ window.LDD = window.LDD || {};
   'use strict';
 
   var W = LDD.W;
-  var COL = LDD.COL;
   var FONT = LDD.FONT;
   var MONO = LDD.MONO;
   var GameScene = LDD.GameScene;
   if (!GameScene) return;
 
-  var KEY = 'laserdash.cards.v1';
+  var C = {
+    bg0: 0x07080b,
+    panel: 0x14171d,
+    panelHi: 0x1c2027,
+    orange: 0xff7b00,
+    amber: 0xffb700,
+    gold: 0xffd257,
+    text: '#f3f5f8',
+    grey: '#8a94a6',
+    orangeHex: '#ff7b00',
+    amberHex: '#ffb700'
+  };
 
+  // Ten balanced run cards. max = how many times it can be picked in one run.
   var CARDS = [
-    { id: 'rapid', name: 'RAPID FIRE', desc: 'Shots 12% faster', col: COL.cyan },
-    { id: 'power', name: 'HEAVY SHOTS', desc: '+15% damage', col: COL.magenta },
-    { id: 'shield', name: 'EXTRA PLATING', desc: 'Absorbs one hit', col: COL.ice },
-    { id: 'coins', name: 'SALVAGE', desc: '+25% coins', col: COL.gold },
-    { id: 'life', name: 'SECOND WIND', desc: 'Survive one fatal hit', col: COL.orb },
-    { id: 'magnet', name: 'MAGNET COIL', desc: 'Pulls coins to you', col: COL.cyan },
-    { id: 'slow', name: 'CHRONO FIELD', desc: 'Enemies 8% slower', col: COL.violet },
-    { id: 'double', name: 'TWIN CANNON', desc: 'Fire two shots', col: COL.laser }
+    { id: 'rapid', name: 'RAPID FIRE', desc: 'Shots 12% faster', max: 4 },
+    { id: 'power', name: 'HEAVY SHOTS', desc: '+15% damage', max: 4 },
+    { id: 'hull', name: 'EXTRA HULL', desc: '+20 max shield', max: 3 },
+    { id: 'speed', name: 'AFTERBURNER', desc: 'Ship 10% faster', max: 3 },
+    { id: 'shield', name: 'EXTRA PLATING', desc: 'Blocks one hit each level', max: 2 },
+    { id: 'coins', name: 'SALVAGE', desc: '+20% coins', max: 3 },
+    { id: 'magnet', name: 'MAGNET COIL', desc: 'Pulls orbs from farther', max: 2 },
+    { id: 'slow', name: 'CHRONO FIELD', desc: 'Enemies 7% slower', max: 3 },
+    { id: 'double', name: 'TWIN CANNON', desc: 'Fire two shots', max: 1 },
+    { id: 'life', name: 'SECOND WIND', desc: 'Survive one fatal hit', max: 1 }
   ];
   var BY_ID = {};
   for (var ci = 0; ci < CARDS.length; ci++) BY_ID[CARDS[ci].id] = CARDS[ci];
 
-  /* ------------------------------------------------------------- storage --- */
+  /* ------------------------------------------------------------ run state --- */
 
-  function blank(level) {
-    return { level: level || 0, cards: [], pending: null, usedLife: false };
-  }
+  // Memory only: nothing here is written to storage.
+  var run = { cards: [], level: 0, lifeUsed: false, dead: false };
+  var lastOfferKey = '';
 
-  function load() {
-    var o = null;
-    try {
-      var raw = LDD.safeGet(KEY, '');
-      o = raw ? JSON.parse(raw) : null;
-    } catch (e) { o = null; }
-    if (!o || typeof o !== 'object') return blank(0);
-    var st = blank(o.level | 0);
-    if (Array.isArray(o.cards)) {
-      for (var i = 0; i < o.cards.length; i++) {
-        if (BY_ID[o.cards[i]]) st.cards.push(o.cards[i]);
-      }
-    }
-    if (o.pending && typeof o.pending.from === 'number' && Array.isArray(o.pending.offer)) {
-      var offer = [];
-      for (var j = 0; j < o.pending.offer.length; j++) {
-        if (BY_ID[o.pending.offer[j]] && offer.indexOf(o.pending.offer[j]) < 0) {
-          offer.push(o.pending.offer[j]);
-        }
-      }
-      if (offer.length === 3) st.pending = { from: o.pending.from, offer: offer };
-    }
-    st.usedLife = !!o.usedLife;
-    return st;
-  }
-
-  function save(st) {
-    try { LDD.safeSet(KEY, JSON.stringify(st)); } catch (e) { /* storage blocked */ }
-  }
-
-  var state = load();
+  LDD.cards = {
+    list: run.cards,
+    all: CARDS,
+    max: function (id) { return BY_ID[id] ? BY_ID[id].max : 0; },
+    has: function (id) { return run.cards.indexOf(id) >= 0; },
+    count: function (id) {
+      var n = 0;
+      for (var i = 0; i < run.cards.length; i++) if (run.cards[i] === id) n++;
+      return n;
+    },
+    mul: function (id, per) { return Math.pow(per, LDD.cards.count(id)); },
+    run: function () { return run; }
+  };
 
   /* --------------------------------------------------------------- effects --- */
 
-  var run = { list: [], active: false, lifeUsed: false };
-
-  LDD.cards = {
-    list: run.list,
-    active: false,
-    has: function (id) {
-      return run.active && run.list.indexOf(id) >= 0;
-    },
-    count: function (id) {
-      if (!run.active) return 0;
-      var n = 0;
-      for (var i = 0; i < run.list.length; i++) if (run.list[i] === id) n++;
-      return n;
-    },
-    mul: function (id, per) {
-      return Math.pow(per, LDD.cards.count(id));
-    },
-    all: CARDS,
-    state: function () { return state; }
-  };
-
-  // Fire rate: +12% per card.
   var baseFire = LDD.fireCooldown;
   LDD.fireCooldown = function () {
-    var v = baseFire();
-    if (run.active) v *= LDD.cards.mul('rapid', 0.88);
-    return v;
+    return baseFire() * LDD.cards.mul('rapid', 0.88);
   };
 
-  // Twin cannon: never fewer than two shots.
   var baseShots = LDD.shotCount;
   LDD.shotCount = function () {
     var n = baseShots();
-    if (run.active && LDD.cards.count('double') > 0) n = Math.max(2, n);
+    if (LDD.cards.count('double') > 0) n = Math.max(2, n);
     return n;
   };
 
-  // Magnet: a wider pull circle.
   var baseMag = LDD.magnetRadius;
   LDD.magnetRadius = function () {
-    var r = baseMag();
-    if (run.active) r += 150 * LDD.cards.count('magnet');
-    return r;
+    return baseMag() + 110 * LDD.cards.count('magnet');
   };
 
-  // Damage: +15% per card, on every enemy hit.
+  var baseShieldMax = LDD.shieldMax;
+  LDD.shieldMax = function () {
+    return baseShieldMax() + 20 * LDD.cards.count('hull');
+  };
+
+  var baseSpeed = LDD.speedMul;
+  LDD.speedMul = function () {
+    return baseSpeed() * LDD.cards.mul('speed', 1.10);
+  };
+
+  // Damage: +15% per stack on every enemy hit.
   var baseHit = GameScene.prototype.hitEnemy;
   GameScene.prototype.hitEnemy = function (e, dmg) {
-    if (run.active && dmg < 90) dmg *= LDD.cards.mul('power', 1.15);
+    if (dmg < 90) dmg *= LDD.cards.mul('power', 1.15);
     return baseHit.call(this, e, dmg);
   };
 
-  // Slow: the whole enemy step runs 8% slower per card.
+  // Slow: the enemy step runs 7% slower per stack.
   var baseEnemies = GameScene.prototype.updateEnemies;
   GameScene.prototype.updateEnemies = function (dt) {
-    if (run.active) dt *= LDD.cards.mul('slow', 0.92);
-    return baseEnemies.call(this, dt);
+    return baseEnemies.call(this, dt * LDD.cards.mul('slow', 0.93));
   };
 
-  // Damage cards also shorten boss health, so the bonus shows on the boss bar.
+  // Damage stacks also shorten boss health, so the bonus shows on the boss bar.
   function scaleBoss(scene) {
-    if (!run.active || !scene.boss) return;
+    if (!scene.boss) return;
     var m = LDD.cards.mul('power', 1.15);
     if (m <= 1) return;
     scene.boss.maxHp = Math.max(1, Math.round(scene.boss.maxHp / m));
@@ -155,45 +131,32 @@ window.LDD = window.LDD || {};
     };
   }
 
-  // Coins: +25% on the coins collected during the level.
+  // Coins: +20% per stack on the coins collected during the level.
   function boostCoins(scene) {
-    if (!run.active) return;
-    var m = LDD.cards.mul('coins', 1.25);
+    var m = LDD.cards.mul('coins', 1.20);
     if (m > 1) scene.coinsRun = Math.round(scene.coinsRun * m);
   }
-  var baseWin = GameScene.prototype.campaignWin;
-  GameScene.prototype.campaignWin = function () {
-    boostCoins(this);
-    return baseWin.apply(this, arguments);
-  };
-  var baseFail = GameScene.prototype.campaignFail;
-  GameScene.prototype.campaignFail = function () {
-    boostCoins(this);
-    return baseFail.apply(this, arguments);
-  };
 
-  // Shield card: one free hit per level. Life card: one revive per run.
+  // Shield card: blocks one hit per stack each level. Life card: one revive.
   var baseDamage = GameScene.prototype.damagePlayer;
   GameScene.prototype.damagePlayer = function (dmg, sx, sy) {
-    if (this.campaign && this.mode === 'play' && run.active && this.invulnMs <= 0) {
+    if (this.campaign && this.mode === 'play' && this.invulnMs <= 0) {
       if (this.power && this.power.shield > 0) return baseDamage.call(this, dmg, sx, sy);
       if (this.cardShield > 0) {
         this.cardShield--;
         this.invulnMs = 500;
-        this.ringPulse(this.ship.x, this.ship.y, COL.cyan, 24, 2.6, 320);
-        this.showPopup(this.ship.x, this.ship.y - 34, 'SHIELD', COL.cyan);
+        this.ringPulse(this.ship.x, this.ship.y, C.orange, 24, 2.6, 320);
+        this.showPopup(this.ship.x, this.ship.y - 34, 'SHIELD', C.orange);
         this.audio.hit();
         return;
       }
       if (this.hitsLeft <= 1 && LDD.cards.has('life') && !run.lifeUsed) {
         run.lifeUsed = true;
-        state.usedLife = true;
-        save(state);
         this.hitsLeft = 1;
         this.invulnMs = LDD.INVULN * 1000;
         this.borderFlash = 1;
-        this.ringPulse(this.ship.x, this.ship.y, COL.orb, 26, 3, 420);
-        this.showPopup(this.ship.x, this.ship.y - 34, 'EXTRA LIFE', COL.orb);
+        this.ringPulse(this.ship.x, this.ship.y, C.amber, 26, 3, 420);
+        this.showPopup(this.ship.x, this.ship.y - 34, 'EXTRA LIFE', C.amber);
         this.audio.power();
         return;
       }
@@ -201,55 +164,90 @@ window.LDD = window.LDD || {};
     return baseDamage.call(this, dmg, sx, sy);
   };
 
-  // Apply the saved cards at the start of every level of the run.
-  var baseReset = GameScene.prototype.resetRun;
-  GameScene.prototype.resetRun = function (daily, level) {
-    baseReset.call(this, daily, level);
-    run.list.length = 0;
-    run.active = false;
-    run.lifeUsed = false;
-    if (this.campaign && level && state.level === level) {
-      for (var i = 0; i < state.cards.length; i++) run.list.push(state.cards[i]);
-      run.active = true;
-      run.lifeUsed = !!state.usedLife;
+  /* ------------------------------------------------------------ run wiring --- */
+
+  // A new run starts on: a level outside the chain (not current, not next),
+  // endless/daily, or any start after a death. Cards never cross runs.
+  var baseStartLevel = GameScene.prototype.startLevel;
+  GameScene.prototype.startLevel = function (n) {
+    if (!n) {
+      run.cards.length = 0;
+      run.level = 0;
+      run.lifeUsed = false;
+      run.dead = false;
+      return baseStartLevel.apply(this, arguments);
     }
-    LDD.cards.active = run.active;
-    this.cardShield = run.active ? LDD.cards.count('shield') : 0;
-    this.cardLifeUsed = run.lifeUsed;
+    var keep = !run.dead && run.level > 0 && (n === run.level || n === run.level + 1);
+    if (!keep) {
+      run.cards.length = 0;
+      run.lifeUsed = false;
+    }
+    run.dead = false;
+    run.level = n;
+    return baseStartLevel.apply(this, arguments);
   };
 
-  // Endless and daily are a new run: the campaign cards go away.
   var baseStartGame = GameScene.prototype.startGame;
   GameScene.prototype.startGame = function (daily, level) {
     if (!level) {
-      state = blank(0);
-      save(state);
+      run.cards.length = 0;
+      run.level = 0;
+      run.lifeUsed = false;
+      run.dead = false;
     }
     return baseStartGame.apply(this, arguments);
   };
 
+  var baseReset = GameScene.prototype.resetRun;
+  GameScene.prototype.resetRun = function (daily, level) {
+    baseReset.call(this, daily, level);
+    this.cardShield = this.campaign ? LDD.cards.count('shield') : 0;
+  };
+
+  var baseWin = GameScene.prototype.campaignWin;
+  GameScene.prototype.campaignWin = function () {
+    boostCoins(this);
+    var out = baseWin.apply(this, arguments);
+    // Right on the win screen: offer the cards before the player can leave.
+    if (this.campaign && this.levelDone && this.mode === 'over' && this.levelNum > 0 &&
+      !this.cardPickerOpen && !this.gateLayer && !this.introCard) {
+      var offer = makeOffer();
+      if (offer.length) this.showCardPicker(offer, this.levelNum);
+    }
+    return out;
+  };
+
+  var baseFail = GameScene.prototype.campaignFail;
+  GameScene.prototype.campaignFail = function () {
+    boostCoins(this);
+    run.dead = true;
+    return baseFail.apply(this, arguments);
+  };
+
   /* ---------------------------------------------------------------- offers --- */
 
-  function makeOffer(owned) {
+  function makeOffer() {
     var pool = [];
     for (var i = 0; i < CARDS.length; i++) {
-      var c = CARDS[i];
-      if (c.id === 'life' && owned.indexOf('life') >= 0) continue;
-      pool.push(c.id);
+      if (LDD.cards.count(CARDS[i].id) < CARDS[i].max) pool.push(CARDS[i].id);
     }
-    for (var j = pool.length - 1; j > 0; j--) {
-      var k = Math.floor(Math.random() * (j + 1));
-      var t = pool[j]; pool[j] = pool[k]; pool[k] = t;
+    var offer = [];
+    for (var tries = 0; tries < 10; tries++) {
+      for (var j = pool.length - 1; j > 0; j--) {
+        var k = Math.floor(Math.random() * (j + 1));
+        var t = pool[j]; pool[j] = pool[k]; pool[k] = t;
+      }
+      offer = pool.slice(0, Math.min(3, pool.length));
+      var key = offer.slice().sort().join(',');
+      if (key !== lastOfferKey || pool.length <= 3) {
+        lastOfferKey = key;
+        break;
+      }
     }
-    return pool.slice(0, 3);
+    return offer;
   }
 
-  function isNewGalaxy(n) {
-    if (!LDD.levelGalaxy || n <= 1) return false;
-    return LDD.levelGalaxy(n) !== LDD.levelGalaxy(n - 1);
-  }
-
-  /* ------------------------------------------------------------- picker UI --- */
+  /* ----------------------------------------------------------------- icons --- */
 
   function drawIcon(g, id, x, y, col) {
     g.clear();
@@ -275,6 +273,32 @@ window.LDD = window.LDD || {};
       g.lineBetween(x + 14, y, x + 20, y);
       g.fillStyle(0xffffff, 0.9);
       g.fillCircle(x, y, 4.5);
+    } else if (id === 'hull') {
+      g.beginPath();
+      g.moveTo(x, y - 17);
+      g.lineTo(x + 14, y - 9);
+      g.lineTo(x + 14, y + 4);
+      g.lineTo(x, y + 17);
+      g.lineTo(x - 14, y + 4);
+      g.lineTo(x - 14, y - 9);
+      g.closePath();
+      g.fillPath();
+      g.strokePath();
+      g.lineStyle(2.6, col, 1);
+      g.lineBetween(x - 6, y, x + 6, y);
+      g.lineBetween(x, y - 6, x, y + 6);
+    } else if (id === 'speed') {
+      g.lineStyle(2.8, col, 1);
+      for (i = 0; i < 2; i++) {
+        var ox = x - 8 + i * 11;
+        g.beginPath();
+        g.moveTo(ox, y - 11);
+        g.lineTo(ox + 9, y);
+        g.lineTo(ox, y + 11);
+        g.strokePath();
+      }
+      g.lineStyle(1.6, col, 0.6);
+      g.lineBetween(x - 14, y - 14, x - 14, y + 14);
     } else if (id === 'shield') {
       g.beginPath();
       g.moveTo(x, y - 16);
@@ -329,43 +353,72 @@ window.LDD = window.LDD || {};
     }
   }
 
+  /* ------------------------------------------------------------- picker UI --- */
+
   GameScene.prototype.buildCardPicker = function () {
     if (this.cardLayer) return;
-    var self = this;
     var layer = this.add.container(0, 0).setDepth(90).setVisible(false).setAlpha(0);
     var dim = this.add.graphics();
-    dim.fillStyle(0x04060f, 0.94);
+    dim.fillStyle(C.bg0, 1);
     dim.fillRect(0, -1200, W, 3000);
+    // tactical grid and orange wash
+    var i;
+    dim.lineStyle(1, C.orange, 0.05);
+    for (i = 0; i < 16; i++) dim.lineBetween(8 + i * 26, -40, 8 + i * 26, 720);
+    for (i = 0; i < 28; i++) dim.lineBetween(0, -40 + i * 26, W, -40 + i * 26);
+    dim.fillStyle(C.orange, 0.06);
+    dim.fillRect(0, -40, W, 4);
+    dim.fillRect(0, 676, W, 4);
+
+    var cap = this.add.text(W / 2, 0, 'RUN CARDS', {
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: C.orangeHex,
+      letterSpacing: 3
+    }).setOrigin(0.5);
     var head = this.add.text(W / 2, 0, 'CHOOSE AN UPGRADE', {
-      fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: '#bdfbff',
-      shadow: { offsetX: 0, offsetY: 0, color: '#2ff3ff', blur: 20, fill: true }
+      fontFamily: FONT, fontSize: '24px', fontStyle: 'bold', color: C.text,
+      shadow: { offsetX: 0, offsetY: 0, color: '#ff7b00', blur: 18, fill: true }
     }).setOrigin(0.5);
-    var sub = this.add.text(W / 2, 0, 'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN', {
-      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#7ea6bd'
+    var sub = this.add.text(W / 2, 0, 'PICK ONE CARD · IT LASTS FOR THE WHOLE RUN', {
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: C.grey
     }).setOrigin(0.5);
-    layer.add([dim, head, sub]);
+    layer.add([dim, cap, head, sub]);
+    this.cardCap = cap;
+    this.cardHead = head;
+    this.cardSub = sub;
 
     this.cardSlots = [];
-    for (var i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++) {
       var g = this.add.graphics();
+      var iconBg = this.add.graphics();
       var icon = this.add.graphics();
+      var num = this.add.text(0, 0, '', {
+        fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: C.orangeHex
+      }).setOrigin(0, 0.5);
       var name = this.add.text(0, 0, '', {
-        fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#eafcff'
+        fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: C.text
       }).setOrigin(0, 0.5);
       var desc = this.add.text(0, 0, '', {
-        fontFamily: MONO, fontSize: '10px', color: '#9fc0d4'
+        fontFamily: MONO, fontSize: '10px', color: C.grey
       }).setOrigin(0, 0.5);
       var tag = this.add.text(0, 0, 'TAP', {
-        fontFamily: MONO, fontSize: '8px', fontStyle: 'bold', color: '#5f8ba3'
+        fontFamily: MONO, fontSize: '8px', fontStyle: 'bold', color: C.amberHex
       }).setOrigin(1, 0.5);
-      layer.add([g, icon, name, desc, tag]);
-      this.cardSlots.push({ g: g, icon: icon, name: name, desc: desc, tag: tag, cx: W / 2, cy: 0, w: W - 48, h: 104 });
+      var pips = this.add.graphics();
+      layer.add([g, iconBg, icon, num, name, desc, tag, pips]);
+      this.cardSlots.push({
+        g: g, iconBg: iconBg, icon: icon, num: num, name: name, desc: desc, tag: tag, pips: pips,
+        cx: W / 2, cy: 0, w: W - 44, h: 106
+      });
     }
 
-    this.cardFoot = this.add.text(W / 2, 0, '', {
-      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#5f8ba3'
+    // SKIP: leave without a card
+    var skipG = this.add.graphics();
+    var skipT = this.add.text(W / 2, 0, 'SKIP', {
+      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: C.amberHex, letterSpacing: 1
     }).setOrigin(0.5);
-    layer.add(this.cardFoot);
+    layer.add([skipG, skipT]);
+    this.cardSkipG = skipG;
+    this.cardSkipT = skipT;
 
     this.cardLayer = layer;
     this.cardPickerOpen = false;
@@ -377,66 +430,126 @@ window.LDD = window.LDD || {};
   GameScene.prototype.layoutCardPicker = function () {
     if (!this.cardLayer) return;
     var h = this.H;
-    var ch = 104, gap = 14;
-    var total = 3 * ch + 2 * gap;
-    var y0 = h / 2 - total / 2 + 8;
-    this.cardHeadY = y0 - 62;
-    this.cardSubY = y0 - 38;
-    this.cardLayer.list[1].setPosition(W / 2, this.cardHeadY);
-    this.cardLayer.list[2].setPosition(W / 2, this.cardSubY);
+    var n = Math.max(1, Math.min(3, this.cardOffer.length || 3));
+    var ch = 106, gap = 14;
+    var total = n * ch + (n - 1) * gap;
+    var y0 = Math.round(h / 2 - total / 2 + 6);
+    this.cardHeadY = y0 - 66;
+    this.cardCapY = y0 - 98;
+    this.cardSubY = y0 - 42;
+    this.cardCap.setPosition(W / 2, this.cardCapY);
+    this.cardHead.setPosition(W / 2, this.cardHeadY);
+    this.cardSub.setPosition(W / 2, this.cardSubY);
     for (var i = 0; i < this.cardSlots.length; i++) {
       var c = this.cardSlots[i];
       c.cy = y0 + i * (ch + gap) + ch / 2;
-      c.w = W - 48;
+      c.w = W - 44;
       c.h = ch;
     }
-    if (this.cardFoot) this.cardFoot.setPosition(W / 2, y0 + total + 24);
-    if (this.cardPickerOpen) this.paintCardPicker();
+    this.cardSkipY = y0 + total + 32;
+    this.cardSkip = { cx: W / 2, cy: this.cardSkipY, w: 140, h: 30 };
+    this.cardSkipT.setPosition(W / 2, this.cardSkipY);
+    this.paintCardSkip();
+  };
+
+  GameScene.prototype.paintCardSkip = function () {
+    if (!this.cardSkipG || !this.cardSkip) return;
+    var s = this.cardSkip;
+    var g = this.cardSkipG;
+    g.clear();
+    g.fillStyle(0x120d08, 0.9);
+    g.fillRoundedRect(s.cx - s.w / 2, s.cy - s.h / 2, s.w, s.h, 10);
+    g.lineStyle(1.3, C.orange, 0.65);
+    g.strokeRoundedRect(s.cx - s.w / 2, s.cy - s.h / 2, s.w, s.h, 10);
   };
 
   GameScene.prototype.paintCardPicker = function () {
     if (!this.cardSlots) return;
-    var owned = state.cards;
-    for (var i = 0; i < 3; i++) {
+    var n = this.cardOffer.length;
+    for (var i = 0; i < this.cardSlots.length; i++) {
       var c = this.cardSlots[i];
       var id = this.cardOffer[i];
       var def = BY_ID[id];
-      if (!def) continue;
+      var on = !!def && i < n;
+      c.g.setVisible(on);
+      c.iconBg.setVisible(on);
+      c.icon.setVisible(on);
+      c.num.setVisible(on);
+      c.name.setVisible(on);
+      c.desc.setVisible(on);
+      c.tag.setVisible(on);
+      c.pips.setVisible(on);
+      if (!on) continue;
       var x = c.cx, y = c.cy, w = c.w, h = c.h;
-      var col = def.col;
+      var col = C.orange;
+
       c.g.clear();
-      c.g.fillStyle(0x0c0e12, 0.98);
-      c.g.fillRoundedRect(x - w / 2, y - h / 2, w, h, 14);
-      c.g.lineStyle(1.6, col, 0.9);
-      c.g.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 14);
-      c.g.fillStyle(col, 0.9);
-      c.g.fillRoundedRect(x - w / 2 + 1, y - h / 2 + 12, 3, h - 24, 1.5);
-      drawIcon(c.icon, id, x - w / 2 + 46, y, col);
-      var stack = 0;
-      for (var k = 0; k < owned.length; k++) if (owned[k] === id) stack++;
-      c.name.setText(def.name + (stack > 0 ? '  \u00D7' + (stack + 1) : ''))
-        .setPosition(x - w / 2 + 84, y - 18);
-      c.desc.setText(def.desc).setPosition(x - w / 2 + 84, y + 8);
-      c.tag.setText('TAP').setPosition(x + w / 2 - 14, y - h / 2 + 16);
+      // card body with cut corners
+      var x0 = x - w / 2, y0 = y - h / 2, cut = 12;
+      c.g.fillStyle(0x0a0c10, 0.6);
+      c.g.fillRoundedRect(x0 - 4, y0 - 4, w + 8, h + 8, 16);
+      c.g.fillStyle(C.panel, 0.99);
+      c.g.beginPath();
+      c.g.moveTo(x0 + cut, y0);
+      c.g.lineTo(x0 + w - cut, y0);
+      c.g.lineTo(x0 + w, y0 + cut);
+      c.g.lineTo(x0 + w, y0 + h - cut);
+      c.g.lineTo(x0 + w - cut, y0 + h);
+      c.g.lineTo(x0 + cut, y0 + h);
+      c.g.lineTo(x0, y0 + h - cut);
+      c.g.lineTo(x0, y0 + cut);
+      c.g.closePath();
+      c.g.fillPath();
+      c.g.lineStyle(1.8, col, 0.9);
+      c.g.strokePath();
+      // orange bar on the left + corner accents
+      c.g.fillStyle(col, 0.95);
+      c.g.fillRoundedRect(x0 + 1, y0 + 14, 4, h - 28, 2);
+      c.g.lineStyle(2, C.amber, 0.9);
+      c.g.lineBetween(x0 + cut, y0, x0 + cut + 22, y0);
+      c.g.lineBetween(x0 + w - cut - 22, y0 + h, x0 + w - cut, y0 + h);
+
+      // icon medallion
+      var ix = x0 + 52;
+      c.iconBg.clear();
+      c.iconBg.fillStyle(0x0b0e13, 0.95);
+      c.iconBg.fillCircle(ix, y, 30);
+      c.iconBg.lineStyle(1.6, col, 0.9);
+      c.iconBg.strokeCircle(ix, y, 30);
+      c.iconBg.lineStyle(1, C.amber, 0.35);
+      c.iconBg.strokeCircle(ix, y, 25);
+      drawIcon(c.icon, id, ix, y, col);
+
+      var owned = LDD.cards.count(id);
+      c.num.setText('0' + (i + 1)).setPosition(x0 + 20, y0 + 16);
+      c.tag.setText('TAP').setPosition(x0 + w - 16, y0 + 16);
+      c.name.setText(def.name + (owned > 0 ? '  ×' + (owned + 1) : ''))
+        .setPosition(x0 + 96, y - 20);
+      c.desc.setText(def.desc).setPosition(x0 + 96, y + 6);
+
+      // stack pips (owned filled amber, rest dark)
+      c.pips.clear();
+      var px = x0 + 96;
+      for (var p = 0; p < def.max; p++) {
+        c.pips.fillStyle(p < owned ? C.amber : 0x231a10, 1);
+        c.pips.fillRoundedRect(px, y + 24, 10, 5, 2);
+        px += 13;
+      }
     }
-    var n = state.cards.length;
-    this.cardFoot.setText('RUN CARDS: ' + n);
   };
 
   GameScene.prototype.showCardPicker = function (offer, level, onPick) {
     this.buildCardPicker();
     this.cardOffer = offer.slice(0, 3);
-    this.cardPickCb = onPick;
-    this.cardPickerLevel = level;
+    this.cardPickCb = onPick || null;
+    this.cardPickerLevel = level || 0;
     this.cardPickerOpen = true;
     this.paused = true;
-    if (this.resultLayer) this.resultLayer.setVisible(false);
-    this.setGroup('result', false);
-    this.paintCardPicker();
     this.layoutCardPicker();
+    this.paintCardPicker();
     this.cardLayer.setVisible(true).setAlpha(0);
     this.tweens.killTweensOf(this.cardLayer);
-    this.tweens.add({ targets: this.cardLayer, alpha: 1, duration: 160 });
+    this.tweens.add({ targets: this.cardLayer, alpha: 1, duration: 100 });
     this.audio.ui();
   };
 
@@ -448,108 +561,146 @@ window.LDD = window.LDD || {};
       this.tweens.killTweensOf(this.cardLayer);
       this.cardLayer.setVisible(false).setAlpha(0);
     }
+    // the win screen underneath is usable again
+    if (this.resultLayer && this.resultLayer.visible && this.mode === 'over') {
+      this.setGroup('result', true);
+    }
   };
 
   GameScene.prototype.clickCardPicker = function (p) {
     if (!this.cardPickerOpen) return false;
-    for (var i = 0; i < this.cardSlots.length; i++) {
-      var c = this.cardSlots[i];
+    var i, c;
+    for (i = 0; i < this.cardSlots.length; i++) {
+      c = this.cardSlots[i];
       if (Math.abs(p.x - c.cx) <= c.w / 2 && Math.abs(p.y - c.cy) <= c.h / 2) {
         var id = this.cardOffer[i];
+        if (!id) return true;
         var cb = this.cardPickCb;
-        if (!id || !cb) return true;
         this.audio.card();
         this.hideCardPicker();
-        cb(id);
+        if (cb) cb(id);
+        else this.gainCard(id);
         return true;
       }
+    }
+    var s = this.cardSkip;
+    if (s && Math.abs(p.x - s.cx) <= s.w / 2 && Math.abs(p.y - s.cy) <= s.h / 2) {
+      this.hideCardPicker();
+      this.audio.ui();
+      return true;
     }
     return true;
   };
 
-  /* ------------------------------------------------------------ run wiring --- */
-
-  GameScene.prototype.pickCard = function (id, level) {
-    if (id === 'life') {
-      if (state.cards.indexOf('life') < 0) state.cards.push('life');
-    } else {
-      state.cards.push(id);
-    }
-    state.level = level;
-    state.pending = null;
-    save(state);
-    this._cardSkip = true;
-    this.startLevel(level);
+  /** Add the picked card to this run and refresh the HUD row at once. */
+  GameScene.prototype.gainCard = function (id) {
+    var def = BY_ID[id];
+    if (!def) return;
+    if (LDD.cards.count(id) >= def.max) return;
+    run.cards.push(id);
+    if (this.paintRunHud) this.paintRunHud(true);
   };
 
-  var baseStartLevel = GameScene.prototype.startLevel;
-  GameScene.prototype.startLevel = function (n) {
-    if (this._cardSkip) {
-      this._cardSkip = false;
-      return baseStartLevel.call(this, n);
-    }
-    if (!n) return baseStartLevel.call(this, n);
+  /* ---------------------------------------------------------------- HUD row --- */
 
-    var self = this;
-    var advance = this.mode === 'over' && this.levelDone &&
-      this.resultLayer && this.resultLayer.visible && n === this.levelNum + 1;
-
-    if (advance) {
-      if (this.gateLayer || this.introCard || isNewGalaxy(n)) {
-        state.level = n;
-        state.pending = null;
-        save(state);
-        return baseStartLevel.call(this, n);
-      }
-      var offer = makeOffer(state.cards);
-      state.pending = { from: n - 1, offer: offer };
-      save(state);
-      this.showCardPicker(offer, n, function (id) { self.pickCard(id, n); });
-      return;
+  GameScene.prototype.buildRunHud = function () {
+    if (this.runHudLayer) return;
+    var layer = this.add.container(0, 0).setDepth(24).setVisible(false);
+    var bg = this.add.graphics();
+    layer.add(bg);
+    this.runHudBg = bg;
+    this.runHudIcons = [];
+    this.runHudCounts = [];
+    for (var i = 0; i < CARDS.length; i++) {
+      var ic = this.add.graphics();
+      var cnt = this.add.text(0, 0, '', {
+        fontFamily: MONO, fontSize: '8px', fontStyle: 'bold', color: '#ffd257'
+      }).setOrigin(0.5);
+      layer.add([ic, cnt]);
+      ic.setVisible(false);
+      cnt.setVisible(false);
+      this.runHudIcons.push(ic);
+      this.runHudCounts.push(cnt);
     }
-
-    if (!state.level || (state.level !== n && state.level !== n - 1)) {
-      state = blank(n);
-      save(state);
-    } else if (state.level === n) {
-      if (state.pending) {
-        state.pending = null;
-        save(state);
-      }
-    }
-
-    var blocked = !!(this.gateLayer || this.introCard);
-    if (!blocked && state.pending && state.pending.from === n - 1) {
-      var saved = state.pending.offer;
-      this.showCardPicker(saved, n, function (id) { self.pickCard(id, n); });
-      return;
-    }
-    if (!blocked && state.level === n - 1) {
-      var fresh = makeOffer(state.cards);
-      state.pending = { from: n - 1, offer: fresh };
-      save(state);
-      this.showCardPicker(fresh, n, function (id) { self.pickCard(id, n); });
-      return;
-    }
-    if (state.pending) {
-      state.pending = null;
-      save(state);
-    }
-
-    state.level = n;
-    save(state);
-    return baseStartLevel.call(this, n);
+    this.runHudLayer = layer;
+    this.runHudSig = '';
   };
+
+  /** Small orange icon chips under the health card: one per card in the run. */
+  GameScene.prototype.paintRunHud = function (force) {
+    if (!this.mode || this.mode !== 'play' || this.levelNum <= 0 || !run.cards.length ||
+      this.cardPickerOpen || this.introCard || this.gateLayer || this.levelDone) {
+      if (this.runHudLayer && this.runHudLayer.visible) this.runHudLayer.setVisible(false);
+      return;
+    }
+    this.buildRunHud();
+    var sig = run.cards.join(',') + '|' + this.H + '|' + (LDD.lang ? LDD.lang() : '');
+    if (!force && sig === this.runHudSig) {
+      if (!this.runHudLayer.visible) this.runHudLayer.setVisible(true);
+      return;
+    }
+    this.runHudSig = sig;
+    var items = [];
+    var seen = {};
+    for (var i = 0; i < run.cards.length; i++) {
+      var id = run.cards[i];
+      if (seen[id] === undefined) {
+        seen[id] = items.length;
+        items.push({ id: id, n: 1 });
+      } else {
+        items[seen[id]].n++;
+      }
+    }
+    var H = this.H;
+    var x0 = 12;
+    var y0 = Math.round(H * 0.39) + 66;
+    var size = 26, gap = 5;
+    var bg = this.runHudBg;
+    bg.clear();
+    for (var k = 0; k < this.runHudIcons.length; k++) {
+      this.runHudIcons[k].setVisible(false);
+      this.runHudCounts[k].setVisible(false);
+    }
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      var bx = x0 + j * (size + gap);
+      bg.fillStyle(0x120d08, 0.86);
+      bg.fillRoundedRect(bx, y0, size, size, 7);
+      bg.lineStyle(1.3, C.orange, 0.85);
+      bg.strokeRoundedRect(bx, y0, size, size, 7);
+      bg.fillStyle(C.orange, 0.9);
+      bg.fillRoundedRect(bx + 1, y0 + 5, 2, size - 10, 1);
+      var ic = this.runHudIcons[j];
+      ic.clear();
+      ic.setPosition(bx + size / 2, y0 + size / 2).setScale(0.56).setVisible(true);
+      drawIcon(ic, it.id, 0, 0, C.orange);
+      var cnt = this.runHudCounts[j];
+      if (it.n > 1) {
+        cnt.setText('×' + it.n).setPosition(bx + size - 2, y0 + 2).setVisible(true);
+      }
+    }
+    this.runHudLayer.setVisible(true);
+  };
+
+  /* -------------------------------------------------------------- wrappers --- */
 
   var baseLayout = GameScene.prototype.layout;
   GameScene.prototype.layout = function () {
     baseLayout.call(this);
     if (this.cardLayer) this.layoutCardPicker();
+    if (this.runHudLayer) this.runHudSig = '';
   };
 
   var baseShowMenu = GameScene.prototype.showMenu;
   GameScene.prototype.showMenu = function () {
     if (this.cardPickerOpen) this.hideCardPicker();
+    if (this.runHudLayer) this.runHudLayer.setVisible(false);
     return baseShowMenu.apply(this, arguments);
+  };
+
+  var baseUpdate = GameScene.prototype.update;
+  GameScene.prototype.update = function (time, delta) {
+    baseUpdate.call(this, time, delta);
+    if (this.runHudLayer || (this.mode === 'play' && run.cards.length)) this.paintRunHud(false);
   };
 })(window.LDD);
