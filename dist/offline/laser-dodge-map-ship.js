@@ -1,8 +1,8 @@
 /* ============================================================================
- *  LASER DODGE & DASH — the ship on the galaxy map
- *  One small ship hovers over the level that comes next, on every tower style.
- *  It bobs up and down, follows the node when the galaxy changes, scrolls with
- *  the map, and stays clear of the boss node. Load after the galaxy map.
+ *  LASER DODGE & DASH — the ship on the Lightway map
+ *  One small ship hovers on the road right above the current level node.
+ *  It bobs up and down and glides smoothly along the road when the current
+ *  level changes or the galaxy is switched. Load after the galaxy map.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -46,6 +46,8 @@ window.LDD = window.LDD || {};
     scene.mapShip = c;
     scene.mapShipG = g;
     scene.mapShipGlow = glow;
+    scene.mapShipPos = { x: 0, y: 0 };
+    scene.mapShipTarget = { x: 0, y: 0 };
     return c;
   }
 
@@ -57,28 +59,40 @@ window.LDD = window.LDD || {};
   var basePaint = GameScene.prototype.paintLevels;
   GameScene.prototype.paintLevels = function () {
     basePaint.call(this);
+    if (!this.mapShip && !this.mapScroll) return;
     var c = ensure(this);
-    var nodes = this.towerNodes || [];
-    var target = (LDD.levelsGot() || {}).unlocked || 1;
-    var next = null;
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].n === target) next = nodes[i];
-    }
-    if (!next && nodes.length) next = nodes[0];
-    if (!next || !this.levelsOpen) {
+    var node = this.mapPulseNode || null;
+    if (!node) {
+      // locked galaxy or no current node: hide the ship
       c.setVisible(false);
+      this.mapShipActive = false;
       return;
     }
     var acc = accentOf(this);
-    var sx = next.x;
-    var sy = next.y - next.r - 18;
-    // keep the ship clear of the boss node at the top
-    if (sy < 108) {
-      sy = next.y - 2;
-      sx = next.x + (next.x < W / 2 ? 38 : -38);
+    var tx, ty;
+    if (LDD.lightwayX) {
+      ty = node.y - node.r - 24;
+      tx = LDD.lightwayX(ty, this.mapGalaxy);
+    } else {
+      tx = node.x;
+      ty = node.y - node.r - 18;
     }
-    this.mapShipY = sy;
-    c.setPosition(sx, sy).setVisible(true);
+    this.mapShipTarget.x = tx;
+    this.mapShipTarget.y = ty;
+    this.mapShipY = ty;
+    this.mapShipAnchorX = node.x;
+    this.mapShipAnchorY = node.y;
+
+    // snap on first show or when the galaxy changes; glide when the level changes
+    var snap = !this.mapShipActive || this.mapShipGalaxy !== this.mapGalaxy;
+    if (snap) {
+      this.mapShipPos.x = tx;
+      this.mapShipPos.y = ty;
+      c.setPosition(tx, ty);
+    }
+    this.mapShipActive = true;
+    this.mapShipGalaxy = this.mapGalaxy;
+    c.setVisible(true);
     this.mapShipG.clear();
     drawShip(this.mapShipG, 0, 0, acc);
     this.mapShipGlow.clear();
@@ -93,10 +107,17 @@ window.LDD = window.LDD || {};
     if (!c) return;
     if (!this.levelsOpen) {
       if (c.visible) c.setVisible(false);
+      this.mapShipActive = false;
       return;
     }
-    if (c.visible) {
-      c.y = this.mapShipY + Math.sin((time / 3000) * Math.PI * 2) * 5;
-    }
+    if (!c.visible || !this.mapShipTarget || !this.mapShipPos) return;
+    // ease toward the target node along the road, then bob
+    var dt = Math.max(1, Math.min(delta || 16, 50));
+    var k = 1 - Math.pow(0.0008, dt / 1000);
+    this.mapShipPos.x += (this.mapShipTarget.x - this.mapShipPos.x) * k;
+    this.mapShipPos.y += (this.mapShipTarget.y - this.mapShipPos.y) * k;
+    var bob = Math.sin((time / 3000) * Math.PI * 2) * 4;
+    c.x = this.mapShipPos.x;
+    c.y = this.mapShipPos.y + bob;
   };
 })(window.LDD);

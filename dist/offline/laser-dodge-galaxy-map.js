@@ -1,9 +1,10 @@
 /* ============================================================================
- *  LASER DODGE & DASH — galaxy tower maps
- *  One galaxy at a time. The levels climb a single zig-zag path around the
- *  tower picture, from the base (level 1) to the boss at the top. The path
- *  scrolls vertically; a horizontal drag changes the galaxy.
- *  Every text goes through LDD.t, so Arabic covers galaxy, tower and boss.
+ *  LASER DODGE & DASH — THE LIGHTWAY galaxy map
+ *  No towers. Each galaxy is a curved highway of light that runs from the
+ *  bottom (level 1) to the top (boss) with soft S curves and no crossings.
+ *  The header (galaxy dots, galaxy name, star counter) stays fixed. Vertical
+ *  drag scrolls with inertia, horizontal drag changes the galaxy, a tap picks
+ *  a node and the bottom panel launches it with PLAY.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -17,27 +18,35 @@ window.LDD = window.LDD || {};
   var MONO = LDD.MONO;
   var GameScene = LDD.GameScene;
 
-  var VIEW_TOP = 114;       // first visible pixel of the scrolling window
-  var VIEW_H = 452;         // height of the scrolling window
-  var NODE_R = 19;          // level circle radius
-  var BOSS_R = 30;
+  var VIEW_TOP = 100;       // first visible pixel of the scrolling window
+  var VIEW_H = 392;         // height of the scrolling window
+  var NODE_R = 18;          // level circle radius
+  var CUR_R = 22;           // current level circle radius
+  var BOSS_R = 28;
+  var ROAD_HALF = 13;       // half width of the lit road edge
 
-  // One lane per tower. sx keeps the picture narrow enough for the path, and
-  // amp[i] is how far from the centre level i sits, measured from the real
-  // tower shape, so circles climb around it and never cover the picture.
-  var TOWER_LANE = [
-    { sx: 0.91, amp: [110, 134, 121, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110, 110] }, // 1 rings
-    { sx: 0.89, amp: [130, 110, 110, 110, 110, 110, 110, 110, 110, 110] }, // 2 crystal
-    { sx: 1.13, amp: [113, 113, 110, 110, 110, 110, 110, 110, 110, 110] }, // 3 spire
-    { sx: 0.98, amp: [110, 110, 113, 110, 110, 110, 110, 110, 118, 110] }, // 4 vortex
-    { sx: 1.10, amp: [120, 110, 110, 118, 122, 138, 155, 110, 110, 110] }, // 5 plasma
-    { sx: 0.91, amp: [110, 110, 110, 133, 133, 134, 134, 134, 110, 110] }, // 6 circuit
-    { sx: 1.20, amp: [125, 126, 118, 126, 131, 135, 110, 120, 117, 110] }, // 7 asteroid
-    { sx: 0.90, amp: [133, 110, 110, 110, 110, 110, 110, 110, 127, 110] }, // 8 wormhole
-    { sx: 0.98, amp: [110, 110, 112, 110, 110, 110, 110, 110, 110, 110] }, // 9 starlight
-    { sx: 1.15, amp: [110, 110, 110, 110, 110, 110, 110, 110, 110, 128] } // 10 railgun
-  ];
+  var TITLE_EN = ['GALAXY 1 \u00B7 ORION GATE', 'GALAXY 2 \u00B7 CYGNUS VEIL',
+    'GALAXY 3 \u00B7 ANDROMEDA RIFT', 'GALAXY 4 \u00B7 SIRIUS BURN',
+    'GALAXY 5 \u00B7 VEGA DRIFT', 'GALAXY 6 \u00B7 LYRA HALO',
+    'GALAXY 7 \u00B7 TAURUS MAW', 'GALAXY 8 \u00B7 DRACO COIL',
+    'GALAXY 9 \u00B7 PHOENIX CORE', 'GALAXY 10 \u00B7 QUEEN\'S ABYSS'];
 
+  /**
+   * The Lightway curve. One smooth function x(y) for every galaxy: a sum of
+   * three sines, so the road always goes down, never crosses itself and has
+   * no sharp corner. Only the angles change from one galaxy to another.
+   */
+  function roadX(y, g) {
+    g = g || 1;
+    var p1 = 0.9 + g * 0.55;
+    var p2 = 1.6 + g * 0.83;
+    var p3 = 0.4 + g * 0.37;
+    return W / 2 +
+      66 * Math.sin(y * 0.0082 + p1) +
+      26 * Math.sin(y * 0.0195 + p2) +
+      12 * Math.sin(y * 0.0041 + p3);
+  }
+  LDD.lightwayX = roadX;
 
   function star(g, cx, cy, r, filled, color) {
     g.beginPath();
@@ -77,12 +86,6 @@ window.LDD = window.LDD || {};
     return '#' + ('000000' + c.toString(16)).slice(-6);
   }
 
-  var TITLE_EN = ['GALAXY 1 \u00B7 ORION GATE', 'GALAXY 2 \u00B7 CYGNUS VEIL',
-    'GALAXY 3 \u00B7 ANDROMEDA RIFT', 'GALAXY 4 \u00B7 SIRIUS BURN',
-    'GALAXY 5 \u00B7 VEGA DRIFT', 'GALAXY 6 \u00B7 LYRA HALO',
-    'GALAXY 7 \u00B7 TAURUS MAW', 'GALAXY 8 \u00B7 DRACO COIL',
-    'GALAXY 9 \u00B7 PHOENIX CORE', 'GALAXY 10 \u00B7 QUEEN\'S ABYSS'];
-
   GameScene.prototype.mapGalaxy = 1;
 
   /* ---------------------------------------------------------------- build --- */
@@ -94,40 +97,46 @@ window.LDD = window.LDD || {};
     this.levelsLayer = layer;
 
     var dim = this.add.graphics();
-    dim.fillStyle(COL.ink, 0.95);
+    dim.fillStyle(COL.ink, 0.96);
     dim.fillRect(0, -1200, W, 3000);
     layer.add(dim);
 
-    if (this.textures && this.textures.exists('bgMap')) {
-      var img = this.add.image(W / 2, 330, 'bgMap');
-      img.setScale(Math.max(W / 752, 660 / 1392));
-      img.setAlpha(0.55);
-      layer.add(img);
-    }
+    // galaxy picture fixed behind the scrolling road
+    this.mapBg = this.add.image(W / 2, VIEW_TOP + VIEW_H / 2, 'bgGalaxy1');
+    this.mapBg.setDisplaySize(W, VIEW_H);
+    layer.add(this.mapBg);
 
-    var panel = this.add.graphics();
-    panel.fillStyle(0x040912, 0.9);
-    panel.fillRoundedRect(10, 10, W - 20, 640, 20);
-    panel.lineStyle(1.4, COL.cyan, 0.35);
-    panel.strokeRoundedRect(10, 10, W - 20, 640, 20);
-    layer.add(panel);
+    this.gWash = this.add.graphics();
+    this.gWash.fillStyle(0x040912, 0.42);
+    this.gWash.fillRect(0, VIEW_TOP, W, VIEW_H);
+    layer.add(this.gWash);
 
-    this.mapTitle = this.add.text(W / 2, 26, 'GALAXY 1', {
-      fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#ffd166'
+    // frame and fixed header
+    this.gFrame = this.add.graphics();
+    layer.add(this.gFrame);
+
+    this.mapCaption = this.add.text(W / 2, 15, 'THE LIGHTWAY', {
+      fontFamily: MONO, fontSize: '8px', fontStyle: 'bold', color: '#7ea6bd',
+      letterSpacing: 2
+    }).setOrigin(0.5);
+    layer.add(this.mapCaption);
+
+    this.mapTitle = this.add.text(W / 2, 60, 'GALAXY 1', {
+      fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#ffd166'
     }).setOrigin(0.5);
     layer.add(this.mapTitle);
 
-    this.mapLine = this.add.text(W / 2, 45, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#7ea6bd'
+    this.mapLine = this.add.text(W / 2, 79, '', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#7ea6bd'
     }).setOrigin(0.5);
     layer.add(this.mapLine);
 
-    this.levelsStarsText = this.add.text(20, 48, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#ffb800'
-    }).setOrigin(0, 0.5);
-    this.levelsCoinsText = this.add.text(W - 20, 48, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#e0b44d'
+    this.levelsStarsText = this.add.text(W - 22, 79, '', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#ffb800'
     }).setOrigin(1, 0.5);
+    this.levelsCoinsText = this.add.text(22, 79, '', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#e0b44d'
+    }).setOrigin(0, 0.5);
     layer.add([this.levelsStarsText, this.levelsCoinsText]);
 
     // ten galaxy dots
@@ -142,37 +151,30 @@ window.LDD = window.LDD || {};
       this.galNums.push(t);
     }
 
-    // tower name strip
-    this.gRibbon = this.add.graphics();
-    layer.add(this.gRibbon);
-    this.towerName = this.add.text(W / 2, 101, '', {
-      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#eafcff',
-      letterSpacing: 0.6
-    }).setOrigin(0.5);
-    layer.add(this.towerName);
+    // scrolling map content: parallax stars, road, nodes, pulse, ship
+    this.mapStars = this.add.container(0, 0);
+    layer.add(this.mapStars);
+    this.gStars = this.add.graphics();
+    this.mapStars.add(this.gStars);
 
-    // scrolling map content: tower picture, path, circles, boss, ship
     this.mapScroll = this.add.container(0, 0);
     layer.add(this.mapScroll);
     this.mapScrollY = 0;
+    this.mapVel = 0;
     this.mapContentH = 0;
     this.mapScrollMin = 0;
     this.mapScrollMax = 0;
     this.mapNeedReset = true;
+    this.mapSel = 0;
 
-    this.gPath = this.add.graphics();
-    this.gTower = this.add.graphics();
+    this.gRoad = this.add.graphics();
     this.gNodes = this.add.graphics();
-    // the path sits behind the tower picture, so it wraps around it
-    this.mapScroll.add([this.gPath, this.gTower, this.gNodes]);
-    this.towerArt = null;
-    this.towerUpdate = null;
-
+    this.mapScroll.add([this.gRoad, this.gNodes]);
     this.towerNodes = [];
     this.towerNums = [];
     for (var s = 0; s < 21; s++) {
       var num = this.add.text(0, 0, '', {
-        fontFamily: MONO, fontSize: '15px', fontStyle: 'bold', color: '#eafcff'
+        fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0.5);
       num.setVisible(false);
       this.mapScroll.add(num);
@@ -180,22 +182,42 @@ window.LDD = window.LDD || {};
     }
 
     this.bossLabel = this.add.text(W / 2, 0, '', {
-      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#ff8aa6'
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#ff8aa6'
     }).setOrigin(0.5).setVisible(false);
     this.mapScroll.add(this.bossLabel);
 
-    // fixed scroll hint arrows, outside the mask
+    this.mapPulse = this.add.graphics().setVisible(false);
+    this.mapPulseNode = null;
+    this.mapScroll.add(this.mapPulse);
+
+    // fixed scroll hint arrows and lock sign, outside the mask
     this.gScroll = this.add.graphics();
-    layer.add(this.gScroll);
+    this.gLock = this.add.graphics();
+    layer.add([this.gScroll, this.gLock]);
 
-    this.mapHint = this.add.text(W / 2, 578, 'TAP A NODE TO LAUNCH', {
-      fontFamily: MONO, fontSize: '11px', color: '#7ea6bd'
+    // bottom panel for the selected node
+    this.panelG = this.add.graphics();
+    layer.add(this.panelG);
+    this.selLv = this.add.text(W / 2, 510, '', {
+      fontFamily: MONO, fontSize: '8px', fontStyle: 'bold', color: '#7ea6bd', letterSpacing: 1
     }).setOrigin(0.5);
-    layer.add(this.mapHint);
+    this.selName = this.add.text(W / 2, 524, '', {
+      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#eafcff'
+    }).setOrigin(0.5);
+    this.gSelStars = this.add.graphics();
+    this.selTime = this.add.text(W / 2, 551, '', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#9fc0d4'
+    }).setOrigin(0.5);
+    layer.add([this.selLv, this.selName, this.gSelStars, this.selTime]);
 
-    this.levelsBack = this.addButton(layer, 'BACK', W / 2, 612, 160, 30, function () {
-      self.closeLevels();
+    this.playBtn = this.addButton(layer, 'PLAY', W / 2, 581, 140, 26, function () {
+      self.playSelected();
     }, { size: 12 });
+    this.playBtn.group = 'levels';
+
+    this.levelsBack = this.addButton(layer, 'BACK', W / 2, 622, 120, 22, function () {
+      self.closeLevels();
+    }, { size: 10 });
     this.levelsBack.group = 'levels';
     this.setGroup('levels', false);
 
@@ -204,6 +226,7 @@ window.LDD = window.LDD || {};
     this.paintMapMask();
     this.mapMask = this.mapMaskG.createGeometryMask();
     this.mapScroll.setMask(this.mapMask);
+    this.mapStars.setMask(this.mapMask);
 
     this.buildIntro();
     this.buildLevelResult();
@@ -219,43 +242,6 @@ window.LDD = window.LDD || {};
   };
 
   /* ---------------------------------------------------------------- paint --- */
-
-  /**
-   * Build the tower art once and keep its update callback for the frame loop.
-   * A loaded sheet wins; the code-drawn tower stays as the fallback.
-   */
-  GameScene.prototype.setTowerArt = function (tower, lay, acc, soft, dim) {
-    if (this.towerArt) {
-      this.towerArt.destroy(true);
-      this.towerArt = null;
-      this.towerUpdate = null;
-    }
-    this.towerArtBox = null;
-    var art = null;
-    if (LDD.createTowerArt) art = LDD.createTowerArt(this, tower, acc, soft);
-    if (!art) art = LDD.createTower(this, tower, lay, acc, soft);
-    if (art.container && dim) art.container.setAlpha(dim);
-    if (this.mapScroll) this.mapScroll.addAt(art.container, 1);
-    else if (this.levelsLayer && this.gTower) {
-      var at = this.levelsLayer.list.indexOf(this.gTower);
-      this.levelsLayer.addAt(art.container, at < 0 ? this.levelsLayer.length : at);
-    }
-    this.towerArt = art.container;
-    this.towerUpdate = art.update;
-    this.towerArtBox = art.box || null;
-  };
-
-  /** Stretch the tower picture so it reaches from the first level to the boss. */
-  GameScene.prototype.fitTowerArt = function (targetTop, targetBottom, sx) {
-    if (!this.towerArt || !this.towerArtBox) return;
-    var box = this.towerArtBox;
-    var h = box.bottom - box.top;
-    if (h <= 0) return;
-    var sy = Math.max(0.5, (targetBottom - targetTop) / h);
-    sx = sx || 1.2;
-    this.towerArt.setScale(sx, sy);
-    this.towerArt.setPosition(W / 2 - sx * (W / 2), targetBottom - sy * box.bottom);
-  };
 
   GameScene.prototype.mapGalaxyList = function () {
     var g = this.mapGalaxy;
@@ -277,43 +263,58 @@ window.LDD = window.LDD || {};
       var now = i === this.mapGalaxy;
       var th = LDD.galaxyTheme ? LDD.galaxyTheme(i) : null;
       var acc = th ? th.accent : COL.gold;
-      g.fillStyle(now ? 0x2a2208 : 0x0a1420, 0.95);
-      g.fillCircle(x, 67, 9);
+      g.fillStyle(now ? acc : 0x0a1420, now ? 0.22 : 0.95);
+      g.fillCircle(x, 37, 10);
       g.lineStyle(now ? 1.8 : 1.2, now ? acc : on ? COL.cyan : 0x2a4a5c,
         now || on ? 0.95 : 0.7);
-      g.strokeCircle(x, 67, 9);
-      if (!on) padlock(g, x, 67, 0x55707f, 0.46);
+      g.strokeCircle(x, 37, 10);
+      if (!on) padlock(g, x, 37, 0x55707f, 0.44);
       var t = this.galNums[i - 1];
-      t.setPosition(x, on ? 67 : 79).setColor(now ? '#ffd257' : on ? '#9fd8e8' : '#4c6d7d');
+      t.setPosition(x, on ? 37 : 50).setColor(now ? hex(acc) : on ? '#9fd8e8' : '#4c6d7d');
       t.setText(on ? String(i) : '');
       t.setVisible(on);
     }
   };
 
-  /** Smooth Catmull-Rom sample between node i and i+1. */
-  function curvePoints(nodes, i, out) {
-    var p0 = nodes[i - 1] || nodes[i];
-    var p1 = nodes[i];
-    var p2 = nodes[i + 1];
-    var p3 = nodes[i + 2] || p2;
-    var steps = 12;
-    for (var s = 0; s <= steps; s++) {
-      var t = s / steps;
-      var t2 = t * t;
-      var t3 = t2 * t;
-      out.push({
-        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t +
-          (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-          (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t +
-          (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-          (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
-      });
+  /** A filled ribbon that follows the Lightway curve between two heights. */
+  function ribbon(g, y0, y1, off, halfW, color, alpha, gal) {
+    var left = [];
+    var right = [];
+    for (var y = y0; y <= y1; y += 6) {
+      var x = roadX(y, gal) + off;
+      left.push({ x: x - halfW, y: y });
+      right.push({ x: x + halfW, y: y });
     }
+    if (left.length < 2) return;
+    right.reverse();
+    g.fillStyle(color, alpha);
+    g.fillPoints(left.concat(right), true);
   }
 
+  GameScene.prototype.paintLightwayStars = function (gal) {
+    var g = this.gStars;
+    if (!g) return;
+    g.clear();
+    // small fixed seed so the stars never jump between repaints
+    var seed = 1337 + gal * 97;
+    function rnd() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    var th = LDD.galaxyTheme ? LDD.galaxyTheme(gal) : null;
+    var soft = th ? th.soft : COL.ice;
+    for (var i = 0; i < 46; i++) {
+      var sx = 14 + rnd() * (W - 28);
+      var sy = rnd() * 640;
+      var sr = 0.6 + rnd() * 1.3;
+      var sa = 0.18 + rnd() * 0.4;
+      g.fillStyle(i % 7 === 0 ? soft : 0xffffff, sa);
+      g.fillCircle(sx, sy, sr);
+    }
+  };
+
   GameScene.prototype.paintLevels = function () {
-    if (!this.towerNums) return;
+    if (!this.towerNums || !this.gRoad) return;
     var gsel = this.mapGalaxy;
     var th = LDD.galaxyTheme ? LDD.galaxyTheme(gsel) : null;
     var acc = th ? th.accent : COL.cyan;
@@ -321,184 +322,251 @@ window.LDD = window.LDD || {};
     var accHex = hex(acc);
     var open = LDD.galaxyUnlocked(gsel);
     var def = LDD.galaxyDef(gsel);
-    var tower = LDD.towerForGalaxy(gsel);
     var list = this.mapGalaxyList();
-    var cx = W / 2;
+    var range = LDD.galaxyRange(gsel);
     var count = list.length;
+    var unlocked = LDD.levelsGot().unlocked;
+    var cx = W / 2;
 
-    var title = TITLE_EN[gsel - 1] || ('GALAXY ' + gsel + ' \u00B7 ' + def.name);
-    this.mapTitle.setText(title);
+    // galaxy picture behind the road
+    if (this.mapBg) {
+      var bgKey = 'bgGalaxy' + gsel;
+      if (this.textures && this.textures.exists(bgKey)) {
+        this.mapBg.setTexture(bgKey).setDisplaySize(W, VIEW_H).setVisible(true);
+      } else {
+        this.mapBg.setVisible(false);
+      }
+    }
+
+    // frame + panel border
+    this.gFrame.clear();
+    this.gFrame.fillStyle(0x040912, 0.92);
+    this.gFrame.fillRoundedRect(10, 8, W - 20, 634, 20);
+    this.gFrame.lineStyle(1.4, open ? acc : 0x2b3f4c, open ? 0.4 : 0.3);
+    this.gFrame.strokeRoundedRect(10, 8, W - 20, 634, 20);
+
+    this.mapCaption.setColor(open ? accHex : '#45606f');
+    this.mapTitle.setText(TITLE_EN[gsel - 1] || ('GALAXY ' + gsel + ' \u00B7 ' + def.name));
     this.mapTitle.setColor(open ? accHex : '#55707f');
     this.mapLine.setText(open ? def.line : 'LOCKED \u00B7 FINISH GALAXY ' + (gsel - 1));
     this.mapLine.setColor(open ? '#9fc0d4' : '#5f8ba3');
-    this.levelsStarsText.setText('STARS ' + LDD.levelTotalStars() + '/' + (LDD.LEVELS.length * 3));
+    this.levelsStarsText.setText('STARS ' + LDD.galaxyStars(gsel) + '/' + (count * 3));
     this.levelsCoinsText.setText('COINS ' + LDD.profile.coins);
     this.paintGalaxyDots();
+    this.paintLightwayStars(gsel);
 
-    // header ribbon with the tower name
-    this.gRibbon.clear();
-    this.towerName.setText(tower.name).setColor(open ? accHex : '#45606f');
-    var tw = Math.min(W - 60, Math.max(150, this.towerName.width + 30));
-    this.gRibbon.fillStyle(open ? acc : 0x22323f, 0.14);
-    this.gRibbon.fillRoundedRect(cx - tw / 2, 92, tw, 18, 4);
-    this.gRibbon.lineStyle(1, open ? acc : 0x2b3f4c, 0.5);
-    this.gRibbon.strokeRoundedRect(cx - tw / 2, 92, tw, 18, 4);
-    this.gRibbon.fillStyle(open ? acc : 0x2b3f4c, 0.5);
-    this.gRibbon.fillRect(cx - tw / 2 - 14, 100.5, 10, 1);
-    this.gRibbon.fillRect(cx + tw / 2 + 4, 100.5, 10, 1);
-
-    var gpath = this.gPath;
-    var gt = this.gTower;
-    var gn = this.gNodes;
-    gpath.clear();
-    gt.clear();
-    gn.clear();
-
-    for (var i = 0; i < this.towerNums.length; i++) this.towerNums[i].setVisible(false);
-    this.towerNodes = [];
-    this.bossLabel.setVisible(false);
-
-    // ---- one zig-zag path from the base to the boss -------------------------
-    // Bigger circles and a taller path: 20 levels never share one screen.
-    var spacing = count > 12 ? 52 : 62;
-    var bossY = 62;
-    var topNodeY = 128;
+    // ---- node positions along the road -------------------------------------
+    var spacing = count > 12 ? 54 : 58;
+    var topNodeY = 196;
     var baseY = topNodeY + (count - 1) * spacing;
-    var contentH = baseY + 54;
-    var lane = TOWER_LANE[gsel - 1] || TOWER_LANE[0];
-    var targetTop = bossY + BOSS_R + 20;
-    var targetBottom = baseY + 26;
+    var contentH = baseY + 196;
+    var roadTop = 0;
+    var roadBottom = contentH;
 
     var nodes = [];
+    var i, n;
     for (i = 0; i < count; i++) {
-      var side = i % 2 === 0 ? -1 : 1;
+      n = list[i];
       var ny = Math.round(baseY - i * spacing);
-      // start outside the picture at this height, then weave a little
-      var amp = lane.amp[Math.min(i, lane.amp.length - 1)] || 110;
-      var wob = Math.sin(i * 0.72 + gsel * 1.1) * 8;
-      nodes.push({
-        x: Math.round(LDD.clamp(cx + side * (amp + wob), 40, 350)),
-        y: ny,
-        r: NODE_R,
-        n: list[i]
-      });
+      var boss = i === count - 1;
+      var isCur = open && n === unlocked;
+      var r = boss ? BOSS_R : isCur ? CUR_R : NODE_R;
+      nodes.push({ x: Math.round(roadX(ny, gsel)), y: ny, r: r, n: n, boss: boss, current: isCur });
     }
 
-    // code-drawn fallback tower follows the same nodes
-    var lay = {
-      nodes: nodes.map(function (n, idx) { return { x: n.x, y: n.y, r: n.r, tier: idx }; }),
-      boss: { x: cx, y: bossY, r: BOSS_R }
-    };
+    // ---- the road of light ------------------------------------------------
+    var gr = this.gRoad;
+    gr.clear();
+    if (open) {
+      ribbon(gr, roadTop, roadBottom, 0, 34, acc, 0.07, gsel);
+      ribbon(gr, roadTop, roadBottom, 0, 22, acc, 0.11, gsel);
+      ribbon(gr, roadTop, roadBottom, 0, 12, acc, 0.16, gsel);
+      ribbon(gr, roadTop, roadBottom, -ROAD_HALF, 1.0, soft, 0.85, gsel);
+      ribbon(gr, roadTop, roadBottom, ROAD_HALF, 1.0, soft, 0.85, gsel);
+      // faint inner line down the middle
+      ribbon(gr, roadTop, roadBottom, 0, 0.6, soft, 0.32, gsel);
+    } else {
+      ribbon(gr, roadTop, roadBottom, 0, 18, 0x2b3f4c, 0.14, gsel);
+      ribbon(gr, roadTop, roadBottom, -ROAD_HALF, 0.8, 0x45606f, 0.45, gsel);
+      ribbon(gr, roadTop, roadBottom, ROAD_HALF, 0.8, 0x45606f, 0.45, gsel);
+    }
 
+    // ---- nodes ------------------------------------------------------------
+    var gn = this.gNodes;
+    gn.clear();
+    for (i = 0; i < this.towerNums.length; i++) this.towerNums[i].setVisible(false);
+    this.towerNodes = [];
+    this.bossLabel.setVisible(false);
+    this.gLock.clear();
     if (!open) {
-      this.setTowerArt(tower, lay, 0x36505f, 0x54707f, 0.5);
-      this.fitTowerArt(targetTop, targetBottom, lane.sx);
-      padlock(gn, cx, 330, 0x55707f, 3.2);
-      this.mapHint.setText('FINISH GALAXY ' + (gsel - 1));
-      this.bossLabel.setVisible(false);
-      this.gScroll.clear();
-      this.mapContentH = contentH;
-      this.mapScrollMin = Math.min(0, VIEW_H - contentH);
-      this.mapScrollMax = 0;
-      this.mapScrollY = this.mapScrollMin;
-      this.mapScroll.y = VIEW_TOP + this.mapScrollY;
-      return;
-    }
-    this.mapHint.setText('TAP A NODE TO LAUNCH');
-
-    this.setTowerArt(tower, lay, acc, soft);
-    this.fitTowerArt(targetTop, targetBottom, lane.sx);
-
-    var unlocked = LDD.levelsGot().unlocked;
-
-    // the glowing path: cyan when the next level is open, grey when locked.
-    // it is drawn under the tower art, so it wraps behind the picture.
-    for (i = 0; i < nodes.length - 1; i++) {
-      var linkOpen = LDD.levelOpen(nodes[i + 1].n);
-      var pts = [];
-      curvePoints(nodes, i, pts);
-      var col = linkOpen ? COL.cyan : 0x3b4a56;
-      if (linkOpen) {
-        gpath.lineStyle(6, COL.cyan, 0.12);
-        for (var q = 1; q < pts.length; q++) gpath.lineBetween(pts[q - 1].x, pts[q - 1].y, pts[q].x, pts[q].y);
-      }
-      gpath.lineStyle(linkOpen ? 2.2 : 1.4, col, linkOpen ? 0.95 : 0.5);
-      for (var k = 1; k < pts.length; k++) gpath.lineBetween(pts[k - 1].x, pts[k - 1].y, pts[k].x, pts[k].y);
+      padlock(this.gLock, cx, VIEW_TOP + VIEW_H / 2, 0x55707f, 3.2);
     }
 
-    // level circles
-    for (i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
+    // keep the selected node inside this galaxy; default = current level
+    if (!this.mapSel || list.indexOf(this.mapSel) < 0) {
+      if (unlocked >= range.from && unlocked <= range.to) this.mapSel = unlocked;
+      else if (LDD.levelOpen(range.to)) this.mapSel = range.to;
+      else this.mapSel = range.from;
+    }
+
+    var curNode = null;
+    var bossNode = null;
+    for (i = 0; i < count; i++) {
+      n = nodes[i];
       var lv = n.n;
       var isOpen = LDD.levelOpen(lv);
       var stars = LDD.levelStars(lv);
-      var next = isOpen && lv === unlocked;
+      var completed = isOpen && stars > 0;
       var r = n.r;
 
-      gn.fillStyle(0x061019, 0.96);
-      gn.fillCircle(n.x, n.y, r);
-      if (next) {
-        gn.fillStyle(soft, 0.14);
-        gn.fillCircle(n.x, n.y, r + 10);
+      if (n.boss) bossNode = n;
+
+      if (n.current) {
+        gn.fillStyle(soft, 0.12);
+        gn.fillCircle(n.x, n.y, r + 11);
         gn.lineStyle(1, soft, 0.5);
-        gn.strokeCircle(n.x, n.y, r + 6);
-      }
-      if (!isOpen) {
-        gn.lineStyle(1.4, 0x3b4a56, 0.95);
-      } else if (stars > 0) {
-        gn.lineStyle(2, COL.gold, 0.9);
-      } else {
-        gn.lineStyle(1.8, COL.cyan, 0.85);
-      }
-      gn.strokeCircle(n.x, n.y, r);
-      if (next) {
-        gn.lineStyle(2.4, COL.cyan, 0.95);
-        gn.strokeCircle(n.x, n.y, r);
+        gn.strokeCircle(n.x, n.y, r + 7);
+        curNode = n;
       }
 
-      // the three small stars sit in a short arc under the number, inside the circle
+      if (n.boss) {
+        // boss node: bigger, double ring, skull in the middle
+        gn.fillStyle(completed ? acc : 0x1a0508, completed ? 0.34 : 0.95);
+        gn.fillCircle(n.x, n.y, r);
+        gn.lineStyle(2.4, completed ? acc : COL.laser, 0.92);
+        gn.strokeCircle(n.x, n.y, r);
+        gn.lineStyle(1, completed ? soft : COL.laserSoft, 0.5);
+        gn.strokeCircle(n.x, n.y, r + 7);
+        skull(gn, n.x, n.y - 3, 1.9, completed ? '#eafcff' : '#fb7185');
+        for (var bs = 0; bs < 3; bs++) {
+          star(gn, n.x + (bs - 1) * 8, n.y + 17, 2.5, completed && bs < stars,
+            completed ? COL.gold : 0x3b4a56);
+        }
+        this.bossLabel.setText('L' + lv + ' \u00B7 BOSS')
+          .setColor(open ? '#ff8aa6' : '#6d3b47')
+          .setPosition(n.x, n.y - r - 40)
+          .setVisible(true);
+        this.towerNodes.push({ x: n.x, y: n.y, r: r, n: lv });
+        continue;
+      }
+
+      if (completed) {
+        gn.fillStyle(acc, 0.86);
+        gn.fillCircle(n.x, n.y, r);
+        gn.lineStyle(2, soft, 0.9);
+      } else {
+        gn.fillStyle(0x061019, 0.96);
+        gn.fillCircle(n.x, n.y, r);
+        if (!isOpen) gn.lineStyle(1.2, 0x3b4a56, 0.95);
+        else if (n.current) gn.lineStyle(2.4, acc, 0.95);
+        else gn.lineStyle(1.8, acc, 0.8);
+      }
+      gn.strokeCircle(n.x, n.y, r);
+
+      // three small stars under the number
       for (var s = 0; s < 3; s++) {
-        var sx = n.x + (s - 1) * 6.4;
-        var sy = n.y + 8.4 + (s === 1 ? 1.4 : 0);
-        star(gn, sx, sy, 2.1, isOpen && s < stars, isOpen ? COL.gold : 0x3b4a56);
+        star(gn, n.x + (s - 1) * 6.6, n.y + (n.current ? 9 : 7.5), 2.2,
+          completed && s < stars, completed ? 0x0a1620 : isOpen ? COL.gold : 0x3b4a56);
       }
 
       var tx = this.towerNums[i];
       tx.setText(lv < 10 ? '0' + lv : '' + lv)
-        .setPosition(n.x, n.y - 3)
-        .setFontSize(15)
-        .setColor(isOpen ? (next ? '#bdfbff' : stars > 0 ? '#ffd166' : '#eafcff') : '#5f8ba3')
+        .setPosition(n.x, n.y - 4)
+        .setFontSize(n.current ? 15 : 14)
+        .setColor(!isOpen ? '#5f8ba3' : completed ? '#04121a' : n.current ? '#bdfbff' : '#eafcff')
         .setVisible(true);
 
       this.towerNodes.push({ x: n.x, y: n.y, r: r, n: lv });
     }
 
-    // boss: one big skull fixed at the top of the tower, no slanted red line
-    gn.fillStyle(0x1a0508, 0.95);
-    gn.fillCircle(cx, bossY, BOSS_R);
-    gn.lineStyle(2, COL.laser, 0.9);
-    gn.strokeCircle(cx, bossY, BOSS_R);
-    gn.lineStyle(1, COL.laserSoft, 0.45);
-    gn.strokeCircle(cx, bossY, BOSS_R + 7);
-    skull(gn, cx, bossY - 2, 2.1, COL.laserSoft);
+    // ---- pulsing halo on the current node ----------------------------------
+    this.mapPulse.clear();
+    this.mapPulseNode = null;
+    if (curNode) {
+      this.mapPulse.fillStyle(soft, 0.16);
+      this.mapPulse.fillCircle(0, 0, curNode.r + 9);
+      this.mapPulse.lineStyle(2.2, acc, 0.85);
+      this.mapPulse.strokeCircle(0, 0, curNode.r + 5);
+      this.mapPulse.lineStyle(1, soft, 0.45);
+      this.mapPulse.strokeCircle(0, 0, curNode.r + 14);
+      this.mapPulse.setPosition(curNode.x, curNode.y).setVisible(true);
+      this.mapPulseNode = curNode;
+    } else {
+      this.mapPulse.setVisible(false);
+    }
 
-    var bossLv = list[list.length - 1];
-    this.bossLabel.setText('L' + bossLv + ' \u00B7 BOSS')
-      .setColor('#ff8aa6')
-      .setPosition(cx, bossY + BOSS_R + 16)
-      .setVisible(true);
+    // ---- bottom selected-node panel ---------------------------------------
+    this.paintSelectedPanel(gsel, acc, soft, open);
 
-    // scroll state: base first, then the thumb climbs to the boss
+    // ---- scroll state -----------------------------------------------------
+    var prevMin = this.mapScrollMin;
     this.mapContentH = contentH;
     this.mapScrollMin = Math.min(0, VIEW_H - contentH);
     this.mapScrollMax = 0;
     if (this.mapNeedReset || this.mapScrollY == null) {
-      this.mapScrollY = contentH > VIEW_H ? this.mapScrollMin : (VIEW_H - contentH) / 2;
+      var anchor = curNode || nodes[0];
+      this.mapScrollY = VIEW_H / 2 - anchor.y;
       this.mapNeedReset = false;
+      this.mapVel = 0;
+    } else if (prevMin !== this.mapScrollMin) {
+      // galaxy changed size: keep the anchored node near the same place
+      var selNode = null;
+      for (i = 0; i < nodes.length; i++) if (nodes[i].n === this.mapSel) selNode = nodes[i];
+      if (selNode) {
+        this.mapScrollY = VIEW_H / 2 - selNode.y;
+        this.mapVel = 0;
+      }
     }
     this.mapScrollY = LDD.clamp(this.mapScrollY, this.mapScrollMin, this.mapScrollMax);
     this.mapScroll.y = VIEW_TOP + this.mapScrollY;
+    this.mapStars.y = VIEW_TOP + this.mapScrollY * 0.35;
     this.paintScrollHints();
+  };
+
+  GameScene.prototype.paintSelectedPanel = function (gsel, acc, soft, open) {
+    var W2 = W;
+    var sel = this.mapSel;
+    var def = LDD.levelDef ? LDD.levelDef(sel) : null;
+    var accHex = hex(acc);
+    var pg = this.panelG;
+    pg.clear();
+    pg.fillStyle(0x081622, 0.92);
+    pg.fillRoundedRect(20, 500, W2 - 40, 100, 14);
+    pg.lineStyle(1.2, open ? acc : 0x2b3f4c, open ? 0.45 : 0.3);
+    pg.strokeRoundedRect(20, 500, W2 - 40, 100, 14);
+
+    this.selLv.setText('LEVEL ' + (sel < 10 ? '0' + sel : '' + sel));
+    this.selLv.setColor(open ? accHex : '#55707f');
+    this.selName.setText(def ? def.name : '').setColor(open ? '#eafcff' : '#6d8ea0');
+
+    var gs = this.gSelStars;
+    gs.clear();
+    var stars = open ? LDD.levelStars(sel) : 0;
+    for (var s = 0; s < 3; s++) {
+      star(gs, W2 / 2 + (s - 1) * 14, 539, 4.4, s < stars,
+        open ? COL.gold : 0x3b4a56);
+    }
+    var best = open ? LDD.levelBest(sel) : 0;
+    var timeTxt = best && best.t ? LDD.campaignTimeText(best.t) : '--';
+    this.selTime.setText('BEST ' + timeTxt);
+    this.selTime.setColor(open ? '#9fc0d4' : '#55707f');
+
+    if (this.playBtn) {
+      this.playBtn.active = open;
+      if (this.playBtn.t) this.playBtn.t.setText(open ? 'PLAY' : 'LOCKED');
+      this.playBtn.paint(false);
+    }
+  };
+
+  GameScene.prototype.playSelected = function () {
+    var n = this.mapSel;
+    if (!n) return;
+    if (!LDD.galaxyUnlocked(this.mapGalaxy) || !LDD.levelOpen(n)) {
+      LDD.audio.close();
+      this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (n - 1) + ' FIRST', COL.laser);
+      return;
+    }
+    this.startLevel(n);
   };
 
   GameScene.prototype.paintScrollHints = function () {
@@ -510,7 +578,7 @@ window.LDD = window.LDD || {};
     var canDown = this.mapScrollY < this.mapScrollMax - 2;
     var a = canUp ? 0.8 : 0.2;
     var b = canDown ? 0.8 : 0.2;
-    var x = W - 16;
+    var x = W - 14;
     g.lineStyle(2, COL.cyan, a);
     g.lineBetween(x - 5, VIEW_TOP + 18, x, VIEW_TOP + 12);
     g.lineBetween(x + 5, VIEW_TOP + 18, x, VIEW_TOP + 12);
@@ -520,10 +588,14 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.scrollMap = function (dy) {
-    if (!this.mapScroll || !this.mapScrollMin) return;
-    this.mapScrollY = LDD.clamp(this.mapScrollY + dy, this.mapScrollMin, this.mapScrollMax);
+    if (!this.mapScroll || !this.mapScrollMin) return 0;
+    var ny = LDD.clamp(this.mapScrollY + dy, this.mapScrollMin, this.mapScrollMax);
+    var applied = ny - this.mapScrollY;
+    this.mapScrollY = ny;
     this.mapScroll.y = VIEW_TOP + this.mapScrollY;
+    if (this.mapStars) this.mapStars.y = VIEW_TOP + this.mapScrollY * 0.35;
     this.paintScrollHints();
+    return applied;
   };
 
   /* ---------------------------------------------------------------- input --- */
@@ -533,6 +605,8 @@ window.LDD = window.LDD || {};
     this.showMenu();
     this.mapGalaxy = LDD.currentGalaxy();
     this.mapNeedReset = true;
+    this.mapSel = 0;
+    this.mapVel = 0;
     this.levelsOpen = true;
     if (this.menuLayer) this.menuLayer.setVisible(false);
     this.setButtons(false);
@@ -545,6 +619,8 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.closeLevels = function () {
     this.levelsOpen = false;
+    this.mapVel = 0;
+    this._mapPress = null;
     this.setGroup('levels', false);
     if (this.levelsLayer) this.levelsLayer.setVisible(false);
     this.showMenu();
@@ -557,7 +633,7 @@ window.LDD = window.LDD || {};
     var x0 = W / 2 - 4.5 * gap;
     for (var i = 1; i <= 10; i++) {
       var x = x0 + (i - 1) * gap;
-      if (Math.hypot(p.x - x, py - 67) <= 14) return i;
+      if (Math.hypot(p.x - x, py - 37) <= 15) return i;
     }
     return 0;
   };
@@ -571,10 +647,14 @@ window.LDD = window.LDD || {};
         this.showPopup(W / 2, 470 + this.uiOff, 'FINISH GALAXY ' + (dot - 1) + ' FIRST', COL.laser);
         return;
       }
-      LDD.audio.ui();
-      this.mapGalaxy = dot;
-      this.mapNeedReset = true;
-      this.paintLevels();
+      if (dot !== this.mapGalaxy) {
+        LDD.audio.ui();
+        this.mapGalaxy = dot;
+        this.mapNeedReset = true;
+        this.mapSel = 0;
+        this.mapVel = 0;
+        this.paintLevels();
+      }
       return;
     }
     // only nodes inside the scroll window can be tapped
@@ -582,13 +662,17 @@ window.LDD = window.LDD || {};
       var my = py - VIEW_TOP - this.mapScrollY;
       for (var i = 0; i < this.towerNodes.length; i++) {
         var c = this.towerNodes[i];
-        if (Math.hypot(p.x - c.x, my - c.y) <= c.r + 10) {
-          if (!LDD.levelOpen(c.n)) {
+        if (Math.hypot(p.x - c.x, my - c.y) <= c.r + 12) {
+          if (!LDD.galaxyUnlocked(this.mapGalaxy) || !LDD.levelOpen(c.n)) {
             LDD.audio.close();
             this.showPopup(W / 2, 470 + this.uiOff, 'CLEAR LEVEL ' + (c.n - 1) + ' FIRST', COL.laser);
             return;
           }
-          this.startLevel(c.n);
+          if (this.mapSel !== c.n) {
+            this.mapSel = c.n;
+            LDD.audio.ui();
+            this.paintLevels();
+          }
           return;
         }
       }
@@ -596,9 +680,14 @@ window.LDD = window.LDD || {};
     this.clickButtons(p, this.uiOff);
   };
 
-  /* vertical drag scrolls, horizontal swipe changes the galaxy, tap launches */
+  function nowMs() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
+
+  /* vertical drag scrolls with inertia, horizontal swipe changes the galaxy */
   GameScene.prototype.mapPress = function (p) {
-    this._mapPress = { x: p.x, y: p.y, ly: p.y, axis: '', moved: false };
+    this._mapPress = { x: p.x, y: p.y, ly: p.y, lt: nowMs(), axis: '', moved: false };
+    this.mapVel = 0;
   };
 
   GameScene.prototype.mapMove = function (p) {
@@ -610,8 +699,15 @@ window.LDD = window.LDD || {};
       m.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
     }
     if (m.axis === 'y') {
-      this.scrollMap(p.y - m.ly);
+      var now = nowMs();
+      // clamp the sample window so one slow frame never kills the flick
+      var dt = Math.max(1, Math.min(now - m.lt, 80));
+      var d = p.y - m.ly;
       m.ly = p.y;
+      m.lt = now;
+      var applied = this.scrollMap(d);
+      // px per second, kept for the release inertia
+      this.mapVel = LDD.clamp((applied / (dt / 1000)) * 0.55, -2400, 2400);
       m.moved = true;
     }
   };
@@ -628,13 +724,19 @@ window.LDD = window.LDD || {};
         if (next >= 1 && next <= 10 && LDD.galaxyUnlocked(next)) {
           this.mapGalaxy = next;
           this.mapNeedReset = true;
+          this.mapSel = 0;
+          this.mapVel = 0;
           this.paintLevels();
           LDD.audio.ui();
         }
       }
       return;
     }
-    if (m.axis === 'y') return;
+    if (m.axis === 'y') {
+      // a pause before release kills the throw
+      if (nowMs() - m.lt > 90) this.mapVel = 0;
+      return;
+    }
     this.clickLevel(p);
   };
 
@@ -643,6 +745,8 @@ window.LDD = window.LDD || {};
   var baseShowMenu = GameScene.prototype.showMenu;
   GameScene.prototype.showMenu = function () {
     this.levelsOpen = false;
+    this.mapVel = 0;
+    this._mapPress = null;
     if (this.levelsLayer) {
       this.setGroup('levels', false);
       this.levelsLayer.setVisible(false);
@@ -660,6 +764,23 @@ window.LDD = window.LDD || {};
   var baseUpdateMap = GameScene.prototype.update;
   GameScene.prototype.update = function (time, delta) {
     baseUpdateMap.call(this, time, delta);
-    if (this.levelsOpen && this.towerUpdate) this.towerUpdate(time);
+    if (!this.levelsOpen) return;
+
+    // current node pulse: light alpha and scale, no redraw
+    var pn = this.mapPulseNode;
+    if (pn && this.mapPulse && this.mapPulse.visible) {
+      var s = Math.sin((time || 0) * 0.0042);
+      var k = 1 + 0.07 * s;
+      this.mapPulse.setScale(k, k);
+      this.mapPulse.setAlpha(0.72 + 0.26 * s);
+    }
+
+    // scroll inertia
+    if (Math.abs(this.mapVel) > 6 && !this._mapPress) {
+      var dt = Math.min(delta || 16, 50) / 1000;
+      var applied = this.scrollMap(this.mapVel * dt);
+      this.mapVel *= Math.pow(0.06, dt);
+      if (!applied) this.mapVel = 0;
+    }
   };
 })(window.LDD);
