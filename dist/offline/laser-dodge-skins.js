@@ -60,8 +60,9 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < LDD.SKINS.length; i++) {
       var sk = LDD.SKINS[i];
-      if (sk.showroom) continue;
-      var pos = positions[i % 8];
+      if (sk.showroom || LDD.isHiddenSkin(sk)) continue;
+      var slot = this.skinCards.length;
+      var pos = positions[slot % 8];
       var cw = 176;
       var ch = 48;
       var x0 = pos.x - cw / 2;
@@ -91,7 +92,7 @@ window.LDD = window.LDD || {};
       layer.add([g, swatch, name, stats, state]);
 
       this.skinCards.push({
-        id: sk.id, skin: sk, page: Math.floor(i / 8), x0: x0, y0: y0, w: cw, h: ch,
+        id: sk.id, skin: sk, page: Math.floor(slot / 8), x0: x0, y0: y0, w: cw, h: ch,
         g: g, name: name, stats: stats, state: state, swatch: swatch
       });
     }
@@ -311,7 +312,7 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.pickSkin = function (id) {
     var sk = LDD.getSkin(id);
-    if (!sk) return;
+    if (!sk || LDD.isHiddenSkin(sk)) return;
 
     if (LDD.profile.equipped === id) {
       LDD.audio.ui();

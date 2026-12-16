@@ -113,11 +113,13 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.syncShipArt = function () {
     var sk = LDD.equippedSkin();
-    var tex = LDD.shipKey(sk.id);
+    // The player ship never falls back to the old code drawing: unknown or
+    // hidden skins use the v1a picture, and a missing sheet leaves it hidden.
+    var tex = LDD.shipKey(sk.id) || LDD.shipKey('v1a');
     if (!has(this, tex)) {
       if (this.shipArt) this.shipArt.setVisible(false);
-      if (this.shipBody) this.shipBody.setVisible(true);
-      if (this.shipFlame) this.shipFlame.setVisible(true);
+      if (this.shipBody) this.shipBody.setVisible(false);
+      if (this.shipFlame) this.shipFlame.setVisible(false);
       return;
     }
     if (!this.shipArt) {
