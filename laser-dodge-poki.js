@@ -18,6 +18,7 @@ window.LDD = window.LDD || {};
   var ready = false;
   var loadingDone = false;
   var busy = false;
+  var rewardedOk = true;
 
   function call(name) {
     try {
@@ -76,6 +77,50 @@ window.LDD = window.LDD || {};
       var timeout = new Promise(function (resolve) { setTimeout(resolve, 20000); });
       return Promise.race([ad.then(function () { return true; }, function () { return false; }), timeout])
         .then(function (played) { return done(!!played); });
+    },
+    /** True while a rewarded ad is on screen. */
+    adPlaying: false,
+    /** True when the SDK is ready and rewardedBreak can be offered. */
+    rewardedAvailable: function () {
+      return !!(ready && rewardedOk && sdk && typeof sdk.rewardedBreak === 'function');
+    },
+    /**
+     * One rewarded ad. Resolves true only when the ad finished, false when it
+     * was dismissed, skipped or missing. Never rejects. Music and sounds are
+     * held while the ad plays and come back when it ends.
+     */
+    rewarded: function () {
+      if (!ready || busy || !sdk || typeof sdk.rewardedBreak !== 'function') return Promise.resolve(false);
+      busy = true;
+      LDD.ads.adPlaying = true;
+      call('gameplayStop');
+      var a = LDD.audio;
+      if (a) {
+        if (a.musicStop) a.musicStop();
+        if (a.suspend) a.suspend();
+      }
+      var done = function (ok) {
+        busy = false;
+        LDD.ads.adPlaying = false;
+        if (a && a.resume) a.resume();
+        call('gameplayStart');
+        return ok;
+      };
+      var ad;
+      try {
+        ad = sdk.rewardedBreak();
+      } catch (e) {
+        rewardedOk = false;
+        return Promise.resolve(done(false));
+      }
+      if (!ad || typeof ad.then !== 'function') {
+        rewardedOk = false;
+        return Promise.resolve(done(false));
+      }
+      return ad.then(function (ok) { return done(ok === true); }, function () {
+        rewardedOk = false;
+        return done(false);
+      });
     }
   };
 

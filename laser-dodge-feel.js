@@ -77,6 +77,22 @@ window.LDD = window.LDD || {};
   function paintBtn(b) {
     var g = b.g;
     g.clear();
+    if (b.style === 'double') {
+      if (b.disabled) {
+        g.fillStyle(0x14171d, 0.9);
+        g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+        g.lineStyle(1.4, 0x3a4250, 0.8);
+        g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+        return;
+      }
+      g.fillStyle(0x1a1206, 0.92);
+      g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+      g.fillStyle(0xffb700, 0.14);
+      g.fillRoundedRect(b.x - b.w / 2 + 2, b.y - b.h / 2 + 2, b.w - 4, b.h * 0.45, 10);
+      g.lineStyle(1.8, 0xffb700, 0.95);
+      g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+      return;
+    }
     if (b.style === 'primary') {
       g.fillStyle(0x1a1206, 0.55);
       g.fillRoundedRect(b.x - b.w / 2 - 3, b.y - b.h / 2 - 3, b.w + 6, b.h + 6, 18);
@@ -197,6 +213,9 @@ window.LDD = window.LDD || {};
       if (camp && self.openLevels) self.openLevels();
       else self.showMenu();
     }));
+    ref.buttons.push(makeBtn(sc, layer, 'DOUBLE COINS \u00D72', 'double', function () {
+      onDouble(self);
+    }));
     sc._runEnd = ref;
     return ref;
   }
@@ -230,7 +249,7 @@ window.LDD = window.LDD || {};
     if (b.t._setText) b.t._setText(txt); else b.t.setText(txt);
   }
 
-  function placeEnd(cfg, win, hasNext) {
+  function placeEnd(cfg, win, hasNext, showDouble) {
     var i;
     syncMenuLang(cfg.buttons[2]);
     // hide every button first, then place only the ones this result needs
@@ -240,15 +259,95 @@ window.LDD = window.LDD || {};
       cfg.buttons[i].t.setVisible(false);
     }
     if (win && hasNext) {
-      // win: big orange NEXT, smaller RETRY, small MENU link
-      placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 64, 24, '#1a0d00');
-      placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 50, 16, '#ffd9a8');
-      placeBtn(cfg.buttons[2], 'link', 552, 170, 38, 12.5, '#9aa4b5');
+      if (showDouble) {
+        // win + rewarded ad: NEXT, RETRY, DOUBLE COINS, MENU link
+        placeBtn(cfg.buttons[0], 'primary', 398, W - 64, 64, 24, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 472, W - 64, 48, 16, '#ffd9a8');
+        placeBtn(cfg.buttons[3], 'double', 528, W - 64, 46, 17, '#ffd257');
+        placeBtn(cfg.buttons[2], 'link', 586, 170, 34, 12.5, '#9aa4b5');
+      } else {
+        // win: big orange NEXT, smaller RETRY, small MENU link
+        placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 64, 24, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 50, 16, '#ffd9a8');
+        placeBtn(cfg.buttons[2], 'link', 552, 170, 38, 12.5, '#9aa4b5');
+      }
+    } else if (showDouble) {
+      // loss (or last level) + rewarded ad: RETRY, DOUBLE COINS, MENU
+      placeBtn(cfg.buttons[1], 'primary', 396, W - 64, 64, 24, '#1a0d00');
+      placeBtn(cfg.buttons[3], 'double', 470, W - 64, 48, 17, '#ffd257');
+      placeBtn(cfg.buttons[2], 'secondary', 528, W - 64, 50, 16, '#ffd9a8');
     } else {
       // loss (or last level): big orange RETRY, wide MENU secondary
       placeBtn(cfg.buttons[1], 'primary', 404, W - 64, 64, 24, '#1a0d00');
       placeBtn(cfg.buttons[2], 'secondary', 488, W - 64, 50, 16, '#ffd9a8');
     }
+  }
+
+  function setBtnText(t, en) {
+    t._en = en;
+    var txt = LDD.t ? LDD.t(en) : en;
+    if (t._setText) t._setText(txt); else t.setText(txt);
+  }
+
+  function drawCoinIcon(cfg) {
+    cfg.coinIcon.clear();
+    var cx = W / 2 - cfg.coins.width / 2 - 16;
+    cfg.coinIcon.fillStyle(0xffb400, 1);
+    cfg.coinIcon.fillCircle(cx, 288, 7.5);
+    cfg.coinIcon.lineStyle(1.4, 0xffe08a, 1);
+    cfg.coinIcon.strokeCircle(cx, 288, 7.5);
+    cfg.coinIcon.lineStyle(1.2, 0x8a5a00, 0.9);
+    cfg.coinIcon.strokeCircle(cx, 288, 3.6);
+  }
+
+  function hideDouble(cfg) {
+    var b = cfg.buttons[3];
+    b.visible = false;
+    b.g.setVisible(false);
+    b.t.setVisible(false);
+  }
+
+  function claimDouble(sc, cfg) {
+    if (sc._doubleDone) return;
+    var extra = cfg.coinVal || 0;
+    sc._doubleDone = true;
+    sc._doubleExtra = extra;
+    if (extra > 0) LDD.addCoins(extra);
+    cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(extra * 2));
+    drawCoinIcon(cfg);
+    var b = cfg.buttons[3];
+    b.disabled = true;
+    setBtnText(b.t, 'DOUBLED \u2713');
+    b.t.setColor('#9aa4b5');
+    paintBtn(b);
+    if (sc.showPopup) sc.showPopup(W / 2, 300, '+' + LDD.fmt(extra), COL.gold);
+    if (sc.coinsText) sc.coinsText.setText('COINS ' + ((sc.coinsRun || 0) + LDD.profile.coins));
+    if (LDD.audio && LDD.audio.coin) LDD.audio.coin();
+  }
+
+  function onDouble(sc) {
+    var cfg = sc._runEnd;
+    if (!cfg || !cfg.layer.visible || !sc._runEndActive) return;
+    if (sc._doubleDone || sc._doubleBusy) return;
+    if (!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable())) {
+      hideDouble(cfg);
+      return;
+    }
+    sc._doubleBusy = true;
+    var b = cfg.buttons[3];
+    b.disabled = true;
+    paintBtn(b);
+    LDD.ads.rewarded().then(function (ok) {
+      sc._doubleBusy = false;
+      if (!sc._runEnd || sc._runEnd !== cfg || !sc._runEndActive || !cfg.layer.visible) return;
+      if (ok) {
+        claimDouble(sc, cfg);
+      } else {
+        b.disabled = false;
+        paintBtn(b);
+        if (!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable())) hideDouble(cfg);
+      }
+    });
   }
 
   function hideEnd(sc) {
@@ -266,6 +365,11 @@ window.LDD = window.LDD || {};
 
   function showEnd(sc, win, reason) {
     var cfg = buildEnd(sc);
+    sc._doubleDone = false;
+    sc._doubleBusy = false;
+    sc._doubleExtra = 0;
+    cfg.buttons[3].disabled = false;
+    cfg.buttons[3].t.setColor('#ffd257');
     var camp = !!sc.campaign && sc.levelNum > 0;
     var d = sc.levelDef;
     var last = camp && d && d.n >= LDD.LEVELS.length;
@@ -316,14 +420,8 @@ window.LDD = window.LDD || {};
       starShape(cfg.starsG, W / 2 + (s - 1) * 44, 248, 13, s < got);
     }
     // gold coin icon beside the coins earned
-    cfg.coinIcon.clear();
-    var cx = W / 2 - cfg.coins.width / 2 - 16;
-    cfg.coinIcon.fillStyle(0xffb400, 1);
-    cfg.coinIcon.fillCircle(cx, 288, 7.5);
-    cfg.coinIcon.lineStyle(1.4, 0xffe08a, 1);
-    cfg.coinIcon.strokeCircle(cx, 288, 7.5);
-    cfg.coinIcon.lineStyle(1.2, 0x8a5a00, 0.9);
-    cfg.coinIcon.strokeCircle(cx, 288, 3.6);
+    cfg.coinVal = coinVal;
+    drawCoinIcon(cfg);
 
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
@@ -332,7 +430,9 @@ window.LDD = window.LDD || {};
     sc.setGroup('result', false);
     sc.setHudVisible(false);
 
-    placeEnd(cfg, win, hasNext);
+    var showDouble = !!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable());
+    placeEnd(cfg, win, hasNext, showDouble);
+    if (showDouble) setBtnText(cfg.buttons[3].t, 'DOUBLE COINS \u00D72');
     cfg.layer.y = sc.uiOff || 0;
     cfg.layer.setVisible(true).setAlpha(0);
     sc.tweens.timeScale = 1;
@@ -451,6 +551,14 @@ window.LDD = window.LDD || {};
         coins: cfg.coins.text,
         extra: cfg.extra.text,
         slowTweens: sc.tweens.timeScale,
+        double: {
+          visible: !!(cfg.buttons[3] && cfg.buttons[3].visible),
+          label: cfg.buttons[3] ? cfg.buttons[3].t.text : '',
+          done: !!sc._doubleDone,
+          busy: !!sc._doubleBusy,
+          extra: sc._doubleExtra || 0,
+          coinVal: cfg.coinVal || 0
+        },
         buttons: cfg.buttons.map(function (b) {
           return { label: b.t.text, x: b.x, y: b.y, w: b.w, h: b.h, visible: b.visible };
         })
