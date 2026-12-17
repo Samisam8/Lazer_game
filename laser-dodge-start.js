@@ -88,7 +88,7 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
 
     var tag = this.add.text(W / 2, 116, 'One thumb. A highway of lasers.', {
-      fontFamily: UI, fontSize: '11px', color: '#cbd5e1'
+      fontFamily: UI, fontSize: '12.5px', color: '#cbd5e1'
     }).setOrigin(0.5);
     layer.add([title, title2, tag]);
 
@@ -112,17 +112,17 @@ window.LDD = window.LDD || {};
       this.homeStars.push(st);
     }
 
-    this.homeCardTitle = this.add.text(W / 2, 314, 'LEVELS', {
-      fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#fff8e7',
+    this.homeCardTitle = this.add.text(W / 2, 312, 'LEVELS', {
+      fontFamily: DISPLAY, fontSize: '22px', fontStyle: 'bold', color: '#fff8e7',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
     }).setOrigin(0.5);
 
-    this.homeCardSub = this.add.text(W / 2, 332, '', {
-      fontFamily: UI, fontSize: '11px', fontStyle: 'bold', color: '#fcd34d'
+    this.homeCardSub = this.add.text(W / 2, 334, '', {
+      fontFamily: UI, fontSize: '14px', fontStyle: 'bold', color: '#fcd34d'
     }).setOrigin(0.5);
 
-    this.homeStarText = this.add.text(W / 2, 349, '', {
-      fontFamily: UI, fontSize: '10.5px', color: '#ffffff'
+    this.homeStarText = this.add.text(W / 2, 352, '', {
+      fontFamily: UI, fontSize: '12.5px', color: '#ffffff'
     }).setOrigin(0.5);
     layer.add([this.homeCardTitle, this.homeCardSub, this.homeStarText]);
 
@@ -137,11 +137,11 @@ window.LDD = window.LDD || {};
     this.tileLabels = [];
     for (var i = 0; i < TILES.length; i++) {
       var t = TILES[i];
-      var lab = this.add.text(t.x + TILE_W / 2, TILE_Y + 54, t.label, {
-        fontFamily: DISPLAY, fontSize: '11px', fontStyle: 'bold', color: '#eafcff'
+      var lab = this.add.text(t.x + TILE_W / 2, TILE_Y + 52, t.label, {
+        fontFamily: DISPLAY, fontSize: '13px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0.5);
-      var sub = this.add.text(t.x + TILE_W / 2, TILE_Y + 67, t.sub, {
-        fontFamily: MONO, fontSize: '7px', color: '#94a3b8'
+      var sub = this.add.text(t.x + TILE_W / 2, TILE_Y + 66, t.sub, {
+        fontFamily: MONO, fontSize: '8px', color: '#94a3b8'
       }).setOrigin(0.5);
       layer.add([lab, sub]);
       this.tileLabels.push({ lab: lab, sub: sub });
@@ -150,11 +150,11 @@ window.LDD = window.LDD || {};
     this.statBar = this.add.graphics();
     layer.add(this.statBar);
     var mkStat = function (x, label, colour) {
-      var l = self.add.text(x, 557, label, {
-        fontFamily: MONO, fontSize: '7px', color: '#94a3b8'
+      var l = self.add.text(x, 556, label, {
+        fontFamily: MONO, fontSize: '8.5px', color: '#94a3b8'
       }).setOrigin(0.5);
-      var v = self.add.text(x, 570, '0', {
-        fontFamily: DISPLAY, fontSize: '13px', fontStyle: 'bold', color: colour
+      var v = self.add.text(x, 568, '0', {
+        fontFamily: DISPLAY, fontSize: '17px', fontStyle: 'bold', color: colour
       }).setOrigin(0.5);
       layer.add([l, v]);
       return v;
@@ -164,7 +164,7 @@ window.LDD = window.LDD || {};
     this.statStars = mkStat(302, 'STARS', '#9dff6b');
 
     var hint = this.add.text(W / 2, 626, 'DRAG TO FLY  \u00B7  AUTO-FIRE ON', {
-      fontFamily: MONO, fontSize: '8px', color: '#94a3b8'
+      fontFamily: MONO, fontSize: '10px', color: '#94a3b8'
     }).setOrigin(0.5);
     layer.add(hint);
     this.hintDesktop = hint;
