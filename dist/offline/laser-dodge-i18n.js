@@ -202,6 +202,8 @@ window.LDD = window.LDD || {};
     'SHIP DOWN': 'المركبة طاحت',
     'OUT OF TIME': 'الوقت سالى',
     'CAMPAIGN COMPLETE': 'الحملة كاملة',
+    'DOUBLE COINS ×2': 'ضاعف العملات ×2',
+    'DOUBLED ✓': 'تمت المضاعفة ✓',
     'BEST': 'الأفضل'
   };
 
@@ -275,6 +277,8 @@ window.LDD = window.LDD || {};
     'SHIP DOWN': 'VAISSEAU DÉTRUIT',
     'OUT OF TIME': 'TEMPS ÉCOULÉ',
     'CAMPAIGN COMPLETE': 'CAMPAGNE TERMINÉE',
+    'DOUBLE COINS ×2': 'DOUBLER LES PIÈCES ×2',
+    'DOUBLED ✓': 'PIÈCES DOUBLÉES ✓',
     'MENU': 'MENU',
     'BEST': 'MEILLEUR',
     'SCORE': 'SCORE',
@@ -349,6 +353,8 @@ window.LDD = window.LDD || {};
     'SHIP DOWN': 'NAVE DESTRUIDA',
     'OUT OF TIME': 'SIN TIEMPO',
     'CAMPAIGN COMPLETE': 'CAMPAÑA COMPLETA',
+    'DOUBLE COINS ×2': 'DUPLICAR MONEDAS ×2',
+    'DOUBLED ✓': 'MONEDAS DUPLICADAS ✓',
     'MENU': 'MENÚ',
     'BEST': 'MEJOR',
     'SCORE': 'PUNTOS',
