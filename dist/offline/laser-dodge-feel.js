@@ -70,83 +70,120 @@ window.LDD = window.LDD || {};
 
   /* -------------------------------------------------------------- end screen --- */
 
-  function paintBtn(b, hot) {
+  /* TACTICAL ORANGE DOCK palette for the end card. */
+  var ORANGE = 0xff7b00;
+  var ORANGE_HI = 0xffb347;
+
+  function paintBtn(b) {
     var g = b.g;
     g.clear();
-    if (b.primary) {
-      g.fillStyle(0x1a1206, 0.5);
-      g.fillRoundedRect(b.x - b.w / 2 - 3, b.y - b.h / 2 - 3, b.w + 6, b.h + 6, 16);
-      g.fillStyle(0xffb800, 1);
+    if (b.style === 'primary') {
+      g.fillStyle(0x1a1206, 0.55);
+      g.fillRoundedRect(b.x - b.w / 2 - 3, b.y - b.h / 2 - 3, b.w + 6, b.h + 6, 18);
+      g.fillStyle(0xff8a1f, 1);
+      g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 15);
+      g.fillStyle(ORANGE_HI, 0.85);
+      g.fillRoundedRect(b.x - b.w / 2 + 3, b.y - b.h / 2 + 3, b.w - 6, b.h * 0.45, 12);
+      g.lineStyle(2.5, 0xffe08a, 1);
+      g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 15);
+      g.lineStyle(1, 0x7a3a00, 0.5);
+      g.strokeRoundedRect(b.x - b.w / 2 + 5, b.y - b.h / 2 + 5, b.w - 10, b.h - 10, 11);
+    } else if (b.style === 'secondary') {
+      g.fillStyle(0x14171d, 0.98);
       g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
-      g.lineStyle(1.6, 0xfff0a0, 1);
+      g.lineStyle(1.8, ORANGE, 0.75);
       g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
     } else {
-      g.fillStyle(0x081a28, 0.98);
-      g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
-      g.lineStyle(1.6, COL.cyan, 1);
-      g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+      g.fillStyle(0x14171d, 0.75);
+      g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 10);
+      g.lineStyle(1, 0x3a4250, 0.8);
+      g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 10);
     }
   }
 
-  function makeBtn(sc, layer, label, primary, onClick) {
+  function makeBtn(sc, layer, label, style, onClick) {
     var g = sc.add.graphics();
     var t = sc.add.text(W / 2, 0, label, {
-      fontFamily: FONT, fontSize: '17px', fontStyle: 'bold',
-      color: primary ? '#1a1206' : '#eafcff'
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#f3f5f8'
     }).setOrigin(0.5);
     layer.add([g, t]);
-    return { x: W / 2, y: 0, w: 300, h: 54, g: g, t: t, primary: primary, onClick: onClick, visible: true };
+    return { x: W / 2, y: 0, w: 300, h: 54, g: g, t: t, style: style, primary: style === 'primary', onClick: onClick, visible: true };
+  }
+
+  function starShape(g, cx, cy, r, filled) {
+    g.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + (Math.PI * i) / 5;
+      var rr = i % 2 === 0 ? r : r * 0.45;
+      var x = cx + Math.cos(a) * rr;
+      var y = cy + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath();
+    if (filled) {
+      g.fillStyle(0xffb400, 1);
+      g.fillPath();
+      g.lineStyle(1.2, 0xffe08a, 0.9);
+      g.strokePath();
+    } else {
+      g.lineStyle(1.4, 0x3a4250, 1);
+      g.strokePath();
+    }
   }
 
   function buildEnd(sc) {
     if (sc._runEnd) return sc._runEnd;
     var layer = sc.add.container(0, 0).setDepth(80).setVisible(false).setAlpha(0);
     var dim = sc.add.graphics();
-    dim.fillStyle(0x050811, 0.93);
+    dim.fillStyle(0x05070c, 0.92);
     dim.fillRect(0, -1200, W, 3000);
     var panel = sc.add.graphics();
-    panel.fillStyle(0x070e18, 0.99);
-    panel.fillRoundedRect(18, 56, W - 36, 584, 18);
-    panel.lineStyle(1.5, COL.gold, 0.7);
-    panel.strokeRoundedRect(18, 56, W - 36, 584, 18);
+    panel.fillStyle(0x0c0f14, 0.99);
+    panel.fillRoundedRect(14, 40, W - 28, 596, 20);
+    panel.lineStyle(1.8, ORANGE, 0.85);
+    panel.strokeRoundedRect(14, 40, W - 28, 596, 20);
+    panel.lineStyle(1, ORANGE, 0.22);
+    panel.strokeRoundedRect(19, 45, W - 38, 586, 16);
     var rule = sc.add.graphics();
-    rule.lineStyle(1, 0xffffff, 0.14);
-    rule.lineBetween(42, 150, W - 42, 150);
+    rule.lineStyle(1, ORANGE, 0.35);
+    rule.lineBetween(38, 140, W - 38, 140);
     layer.add([dim, panel, rule]);
 
-    var title = sc.add.text(W / 2, 100, 'SHIP DOWN', {
-      fontFamily: FONT, fontSize: '27px', fontStyle: 'bold', color: '#ff6b8a',
-      shadow: { offsetX: 0, offsetY: 0, color: '#ff2d55', blur: 18, fill: true }
+    var title = sc.add.text(W / 2, 82, 'LEVEL CLEAR', {
+      fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffb347',
+      shadow: { offsetX: 0, offsetY: 0, color: '#ff7b00', blur: 18, fill: true }
     }).setOrigin(0.5);
-    var stage = sc.add.text(W / 2, 133, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#7ea6bd'
+    var stage = sc.add.text(W / 2, 115, '', {
+      fontFamily: MONO, fontSize: '11px', color: '#9aa4b5'
     }).setOrigin(0.5);
-    var scoreTag = sc.add.text(W / 2, 170, 'SCORE', {
-      fontFamily: MONO, fontSize: '9px', color: '#5f8ba3'
+    var scoreTag = sc.add.text(W / 2, 160, 'SCORE', {
+      fontFamily: MONO, fontSize: '10px', color: '#8a94a6'
     }).setOrigin(0.5);
-    var scoreVal = sc.add.text(W / 2, 207, '0', {
-      fontFamily: MONO, fontSize: '38px', fontStyle: 'bold', color: '#eafcff'
+    var scoreVal = sc.add.text(W / 2, 196, '0', {
+      fontFamily: FONT, fontSize: '42px', fontStyle: 'bold', color: '#f3f5f8'
     }).setOrigin(0.5);
-    var best = sc.add.text(W / 2, 244, '', {
-      fontFamily: MONO, fontSize: '11px', color: '#7ea6bd'
+    var starsG = sc.add.graphics();
+    var coinIcon = sc.add.graphics();
+    var coins = sc.add.text(W / 2, 288, '', {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffd257'
     }).setOrigin(0.5);
-    var coins = sc.add.text(W / 2, 274, '', {
-      fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: '#e0b44d'
+    var best = sc.add.text(W / 2, 318, '', {
+      fontFamily: MONO, fontSize: '11px', color: '#9aa4b5'
     }).setOrigin(0.5);
-    var extra = sc.add.text(W / 2, 302, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#9fc0d4'
+    var extra = sc.add.text(W / 2, 342, '', {
+      fontFamily: MONO, fontSize: '11px', color: '#b6bfce'
     }).setOrigin(0.5);
-    layer.add([title, stage, scoreTag, scoreVal, best, coins, extra]);
+    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra]);
 
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, buttons: [] };
+    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, buttons: [] };
     var self = sc;
 
-    ref.buttons.push(makeBtn(sc, layer, 'NEXT', true, function () {
+    ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
       hideEnd(self);
       if (self.levelNum < LDD.LEVELS.length) self.startLevel(self.levelNum + 1);
       else self.openLevels();
     }));
-    ref.buttons.push(makeBtn(sc, layer, 'RETRY', true, function () {
+    ref.buttons.push(makeBtn(sc, layer, 'RETRY', 'secondary', function () {
       var camp = !!self.campaign;
       var lvl = self.levelNum;
       var daily = self.daily;
@@ -154,7 +191,7 @@ window.LDD = window.LDD || {};
       if (camp && lvl) self.startLevel(lvl);
       else self.startGame(daily);
     }));
-    ref.buttons.push(makeBtn(sc, layer, 'MENU', false, function () {
+    ref.buttons.push(makeBtn(sc, layer, 'MENU', 'link', function () {
       var camp = !!self.campaign;
       hideEnd(self);
       if (camp && self.openLevels) self.openLevels();
@@ -164,33 +201,53 @@ window.LDD = window.LDD || {};
     return ref;
   }
 
+  function placeBtn(b, style, y, w, h, size, color) {
+    b.style = style;
+    b.primary = style === 'primary';
+    b.x = W / 2;
+    b.y = y;
+    b.w = w;
+    b.h = h;
+    b.visible = true;
+    b.t.setPosition(W / 2, y);
+    b.t.setFontSize(size);
+    b.t.setColor(color);
+    if (style === 'primary') {
+      b.t.setShadow(0, 1, '#ffe08a', 0, false);
+    } else {
+      b.t.setShadow(0, 0, '#000000', 0, false);
+    }
+    b.g.setVisible(true);
+    b.t.setVisible(true);
+    paintBtn(b);
+  }
+
+  // Arabic DICT has no short MENU key; show its translated MAIN MENU text.
+  function syncMenuLang(b) {
+    var ar = !!(LDD.lang && LDD.lang() === 'ar');
+    b.t._en = ar ? 'MAIN MENU' : 'MENU';
+    var txt = ar ? LDD.t('MAIN MENU') : LDD.t('MENU');
+    if (b.t._setText) b.t._setText(txt); else b.t.setText(txt);
+  }
+
   function placeEnd(cfg, win, hasNext) {
-    var mkW = 300;
-    var i, b;
-    var order = [];
-    // reset and re-add in the wanted order so paint covers are clean
+    var i;
+    syncMenuLang(cfg.buttons[2]);
+    // hide every button first, then place only the ones this result needs
     for (i = 0; i < cfg.buttons.length; i++) {
       cfg.buttons[i].visible = false;
       cfg.buttons[i].g.setVisible(false);
       cfg.buttons[i].t.setVisible(false);
     }
-    if (win && hasNext) order.push(0);
-    order.push(1);
-    order.push(2);
-    var y = win ? (hasNext ? 366 : 440) : 402;
-    for (i = 0; i < order.length; i++) {
-      b = cfg.buttons[order[i]];
-      b.w = mkW;
-      b.h = 54;
-      b.x = W / 2;
-      b.y = y;
-      b.visible = true;
-      b.primary = (b === cfg.buttons[0]) ? true : (b === cfg.buttons[1] ? !(win && hasNext) : false);
-      b.t.setPosition(W / 2, y);
-      b.g.setVisible(true);
-      b.t.setVisible(true);
-      paintBtn(b, false);
-      y += 68;
+    if (win && hasNext) {
+      // win: big orange NEXT, smaller RETRY, small MENU link
+      placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 64, 24, '#1a0d00');
+      placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 50, 16, '#ffd9a8');
+      placeBtn(cfg.buttons[2], 'link', 552, 170, 38, 12.5, '#9aa4b5');
+    } else {
+      // loss (or last level): big orange RETRY, wide MENU secondary
+      placeBtn(cfg.buttons[1], 'primary', 404, W - 64, 64, 24, '#1a0d00');
+      placeBtn(cfg.buttons[2], 'secondary', 488, W - 64, 50, 16, '#ffd9a8');
     }
   }
 
@@ -218,15 +275,13 @@ window.LDD = window.LDD || {};
     var extraText = '';
 
     if (win) {
-      cfg.title.setText(last ? 'CAMPAIGN COMPLETE' : 'LEVEL CLEAR').setColor('#bdfbff');
-      cfg.title.setShadow(0, 0, '#2ff3ff', 16, true);
+      cfg.title.setText(last ? 'CAMPAIGN COMPLETE' : 'LEVEL CLEAR').setColor('#ffb347');
+      cfg.title.setShadow(0, 0, '#ff7b00', 18, true);
       if (camp) {
         var lb = LDD.levelBest ? LDD.levelBest(d.n) : null;
         bestVal = Math.max(sc.score, lb ? lb.s : 0);
         coinVal = sc.levelReward || 0;
-        var st = sc.levelStars || 0;
-        extraText = '\u2605'.repeat(st) + '\u2606'.repeat(Math.max(0, 3 - st)) +
-          '  ' + Math.min(sc.kills, d.kills) + '/' + d.kills + ' KILLS';
+        extraText = Math.min(sc.kills, d.kills) + '/' + d.kills;
       } else {
         bestVal = sc.best || 0;
         coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
@@ -234,13 +289,13 @@ window.LDD = window.LDD || {};
       }
     } else {
       cfg.title.setText(camp ? (reason === 'time' ? 'OUT OF TIME' : 'SHIP DOWN') : 'GAME OVER')
-        .setColor('#ff6b8a');
-      cfg.title.setShadow(0, 0, '#ff2d55', 18, true);
+        .setColor('#ff6b5c');
+      cfg.title.setShadow(0, 0, '#ff3b2f', 18, true);
       if (camp) {
         var lb2 = LDD.levelBest ? LDD.levelBest(d.n) : null;
         bestVal = Math.max(sc.score, lb2 ? lb2.s : 0);
         coinVal = sc.coinsRun || 0;
-        extraText = Math.min(sc.kills, d.kills) + '/' + d.kills + ' KILLS';
+        extraText = Math.min(sc.kills, d.kills) + '/' + d.kills;
       } else {
         bestVal = sc.best || 0;
         coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
@@ -253,6 +308,22 @@ window.LDD = window.LDD || {};
     cfg.best.setText(LDD.t('BEST') + ' ' + LDD.fmt(bestVal));
     cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(coinVal));
     cfg.extra.setText(extraText);
+
+    // three stars: filled by the stars earned on a campaign win
+    var got = (win && camp) ? (sc.levelStars || 0) : 0;
+    cfg.starsG.clear();
+    for (var s = 0; s < 3; s++) {
+      starShape(cfg.starsG, W / 2 + (s - 1) * 44, 248, 13, s < got);
+    }
+    // gold coin icon beside the coins earned
+    cfg.coinIcon.clear();
+    var cx = W / 2 - cfg.coins.width / 2 - 16;
+    cfg.coinIcon.fillStyle(0xffb400, 1);
+    cfg.coinIcon.fillCircle(cx, 288, 7.5);
+    cfg.coinIcon.lineStyle(1.4, 0xffe08a, 1);
+    cfg.coinIcon.strokeCircle(cx, 288, 7.5);
+    cfg.coinIcon.lineStyle(1.2, 0x8a5a00, 0.9);
+    cfg.coinIcon.strokeCircle(cx, 288, 3.6);
 
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
