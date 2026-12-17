@@ -1,0 +1,153 @@
+/* ============================================================================
+ *  LASER DODGE & DASH — first 10 seconds and early reward pace
+ *  - Level 1 starts at once: no briefing overlay, no intro lock.
+ *  - A new player sees one short drag hint (once, saved in laserdash.firstfly.v1).
+ *  - Level 1: the first foe appears near the ship at 0.3 s and dies in one hit,
+ *    with extra boom, shake and flash so the first kill feels good.
+ *  - Levels 1-3 only: +50 coins on every win (rookie bonus) so the first card
+ *    and the first dock upgrade arrive fast. Levels 4+ are not touched.
+ * ========================================================================== */
+
+window.LDD = window.LDD || {};
+
+(function (LDD) {
+  'use strict';
+
+  var W = LDD.W;
+  var COL = LDD.COL;
+  var GameScene = LDD.GameScene;
+  if (!GameScene) return;
+
+  var FIRST_KEY = 'laserdash.firstfly.v1';
+  var HINTS = {
+    en: 'DRAG TO FLY  \u00B7  AUTO-FIRE ON',
+    ar: '\u0627\u0633\u062D\u0628 \u0644\u0644\u0637\u064A\u0631\u0627\u0646  \u00B7  \u0627\u0644\u0631\u0645\u064A \u0627\u0644\u062A\u0644\u0642\u0627\u0626\u064A \u0634\u063A\u0627\u0644',
+    fr: 'GLISSE POUR VOLER  \u00B7  TIR AUTO',
+    es: 'ARRASTRA PARA VOLAR  \u00B7  DISPARO AUTO'
+  };
+  LDD.FIRST_HINT = HINTS;
+
+  /* ------------------------------------------------------------- drag hint --- */
+
+  function showFirstHint(sc) {
+    if (LDD.safeGet(FIRST_KEY, '0') === '1') return;
+    LDD.safeSet(FIRST_KEY, '1');
+    if (sc._firstHint) {
+      sc.tweens.killTweensOf(sc._firstHint);
+      sc._firstHint.destroy(true);
+      sc._firstHint = null;
+    }
+    var layer = sc.add.container(0, (sc.uiOff || 0) + sc.H * 0.64).setDepth(60);
+    var txt = sc.add.text(W / 2, 0, HINTS.en, {
+      fontFamily: LDD.MONO, fontSize: '13px', fontStyle: 'bold', color: '#ffe9b0'
+    }).setOrigin(0.5);
+    var lang = LDD.lang ? LDD.lang() : 'en';
+    var raw = HINTS[lang] || HINTS.en;
+    if (lang !== 'en') {
+      if (txt._setText) txt._setText(raw); else txt.setText(raw);
+    }
+    var g = sc.add.graphics();
+    var pw = txt.width + 34;
+    var ph = 34;
+    g.fillStyle(0x1a1206, 0.88);
+    g.fillRoundedRect(W / 2 - pw / 2, -ph / 2, pw, ph, 10);
+    g.lineStyle(1.6, 0xffb800, 0.95);
+    g.strokeRoundedRect(W / 2 - pw / 2, -ph / 2, pw, ph, 10);
+    layer.add([g, txt]);
+    layer.setAlpha(0);
+    sc._firstHint = layer;
+    sc.tweens.add({ targets: layer, alpha: 1, duration: 180 });
+    sc.tweens.add({
+      targets: layer, alpha: 0, delay: 2400, duration: 380,
+      onComplete: function () { layer.setVisible(false); }
+    });
+  }
+
+  /* ---------------------------------------------------------- instant start --- */
+
+  var baseStartLevel = GameScene.prototype.startLevel;
+  GameScene.prototype.startLevel = function (n) {
+    if (this._firstHint) {
+      this.tweens.killTweensOf(this._firstHint);
+      this._firstHint.destroy(true);
+      this._firstHint = null;
+    }
+    var out = baseStartLevel.apply(this, arguments);
+    if (this.campaign && this.levelNum === 1) {
+      this.introT = 0;
+      if (typeof this.hideIntro === 'function') this.hideIntro();
+      if (this.introLayer) this.introLayer.setVisible(false);
+      showFirstHint(this);
+    }
+    return out;
+  };
+
+  /* ------------------------------------------------------- quick first kill --- */
+
+  var baseReset = GameScene.prototype.resetRun;
+  GameScene.prototype.resetRun = function (daily, level) {
+    baseReset.call(this, daily, level);
+    this._firstFoeSpawned = false;
+    this._firstFoeT = 0;
+    this._rookiePaid = false;
+  };
+
+  GameScene.prototype.spawnQuickFirstFoe = function () {
+    var road = LDD.ROAD;
+    var x = LDD.clamp(this.ship.x, road.x + 24, road.right - 24);
+    var e = this.spawnEnemy('scout', x);
+    if (!e) return null;
+    e.y = this.H * 0.46;
+    e.speed = 58;
+    e.hp = 1;
+    e.maxHp = 1;
+    e.quickFirst = true;
+    this.campSpawnT = 1.6;
+    this.orbTimer = Math.max(this.orbTimer || 0, 2.6);
+    return e;
+  };
+
+  var baseUpdateCampaign = GameScene.prototype.updateCampaign;
+  GameScene.prototype.updateCampaign = function (dt) {
+    if (this.campaign && this.levelNum === 1 && !this._firstFoeSpawned &&
+        this.mode === 'play' && !this.levelDone && this.introT <= 0) {
+      this._firstFoeT = (this._firstFoeT || 0) + dt;
+      if (this._firstFoeT >= 0.25) {
+        this._firstFoeSpawned = true;
+        this.spawnQuickFirstFoe();
+      }
+    }
+    return baseUpdateCampaign.call(this, dt);
+  };
+
+  var baseKill = GameScene.prototype.onKill;
+  GameScene.prototype.onKill = function (e) {
+    var out = baseKill.apply(this, arguments);
+    if (e && e.quickFirst) {
+      this.boom.explode(14, e.x, e.y);
+      this.ringPulse(e.x, e.y, COL.gold, 14, 4, 360);
+      LDD.shake(this, 150, 0.007);
+      this.cameras.main.flash(90, 90, 24, 40);
+    }
+    return out;
+  };
+
+  /* --------------------------------------------------- early reward softening --- */
+
+  var ROOKIE_BONUS = 50;
+
+  var baseWin = GameScene.prototype.campaignWin;
+  GameScene.prototype.campaignWin = function () {
+    var wasDone = this.levelDone;
+    var prevReward = this.levelReward;
+    var out = baseWin.apply(this, arguments);
+    if (!wasDone && this.campaign && this.levelDone && this.mode === 'over' &&
+        this.levelNum >= 1 && this.levelNum <= 3 && !this._rookiePaid &&
+        this.levelReward !== prevReward) {
+      this._rookiePaid = true;
+      this.levelReward += ROOKIE_BONUS;
+      LDD.addCoins(ROOKIE_BONUS);
+    }
+    return out;
+  };
+})(window.LDD);
