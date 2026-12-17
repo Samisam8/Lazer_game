@@ -24,23 +24,23 @@ window.LDD = window.LDD || {};
   GameScene.prototype.buildCampaignHud = function () {
     var L = this.hudLayout || {};
     var mx = L.missionBoxX || ((W - 252) / 2);
-    var my = L.missionBoxY || 62;
-    var mw = L.missionBoxW || 252;
-    var bossY = L.bossY || 148;
-    this.cTimeText = this.add.text(W / 2, 34, 'TIME: 0:45', {
-      fontFamily: DISPLAY, fontSize: '12px', fontStyle: 'bold', color: '#2ff3ff'
+    var my = L.missionBoxY || 54;
+    var mw = L.missionBoxW || 120;
+    var bossY = L.bossY || 92;
+    this.cTimeText = this.add.text(W / 2, 26, '0:45', {
+      fontFamily: DISPLAY, fontSize: '19px', fontStyle: 'bold', color: '#2ff3ff'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
-    this.cKillText = this.add.text(W / 2, my + 40, 'KILLS 0/10', {
-      fontFamily: UI, fontSize: '11px', fontStyle: 'bold', color: '#dff6ff'
+    this.cKillText = this.add.text(W / 2, my, 'KILLS 0/10', {
+      fontFamily: UI, fontSize: '15px', fontStyle: 'bold', color: '#ffd257'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
-    this.cObjTitle = this.add.text(mx + 14, my + 6, 'MISSION OBJECTIVE', {
-      fontFamily: UI, fontSize: '9px', color: '#5f8ba3', fontStyle: 'bold'
+    this.cObjTitle = this.add.text(0, -100, '', {
+      fontFamily: UI, fontSize: '10px', color: '#5f8ba3', fontStyle: 'bold'
     }).setDepth(22).setVisible(false);
-    this.cObjLine = this.add.text(W / 2, my + 26, 'ELIMINATE DREADNOUGHT', {
-      fontFamily: UI, fontSize: '11px', color: '#ffb800', align: 'center', wordWrap: { width: mw - 24 }
+    this.cObjLine = this.add.text(0, -100, '', {
+      fontFamily: UI, fontSize: '12px', color: '#ffb800', align: 'center', wordWrap: { width: mw - 24 }
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
-    this.cLifeText = this.add.text(W - 16, 84, 'LIVES 3/3', {
-      fontFamily: UI, fontSize: '10px', color: '#9fc0d4'
+    this.cLifeText = this.add.text(0, -100, '', {
+      fontFamily: UI, fontSize: '12px', color: '#9fc0d4'
     }).setOrigin(1, 0).setDepth(22).setVisible(false);
     this.gCamp = this.add.graphics().setDepth(21);
     this.campItems = [this.cTimeText, this.cKillText, this.cObjTitle, this.cObjLine, this.cLifeText];
@@ -48,30 +48,27 @@ window.LDD = window.LDD || {};
   GameScene.prototype.placeCampaignHud = function () {
     if (!this.cTimeText) return;
     var L = this.hudLayout || {};
-    var my = L.missionBoxY || 62;
-    var mw = L.missionBoxW || 252;
+    var my = L.missionBoxY || 54;
+    var mw = L.missionBoxW || 120;
     var mx = L.missionBoxX || ((W - 252) / 2);
-    this.cTimeText.setPosition(W / 2, 34);
-    this.cKillText.setPosition(W / 2, my + 40);
-    this.cObjTitle.setPosition(mx + 14, my + 6);
-    this.cObjLine.setPosition(W / 2, my + 26);
-    this.cLifeText.setPosition(W - 16, 84);
+    this.cTimeText.setPosition(W / 2, 26);
+    this.cKillText.setPosition(W / 2, my);
+    this.cObjTitle.setPosition(0, -100);
+    this.cObjLine.setPosition(0, -100);
+    this.cLifeText.setPosition(0, -100);
   };
   GameScene.prototype.updateCampaignHud = function () {
     if (!this.cTimeText) return;
     if (this.mode !== 'play' && this.mode !== 'pause') return;
     var d = this.levelDef;
     if (!d) return;
-    this.cTimeText.setText('TIME: ' + timeText(this.timeLeft));
+    this.cTimeText.setText(timeText(this.timeLeft));
     this.cTimeText.setColor(this.timeLeft <= 10 && this.timeLeft > 0 ? '#ff8aa6' : '#2ff3ff');
     var k = Math.min(this.kills, this.killTarget);
-    this.cKillText.setText('KILLS ' + k + ' / ' + this.killTarget);
-    this.cKillText.setColor(k >= this.killTarget ? '#9dff6b' : '#dff6ff');
-    if (this.cObjLine) {
-      this.cObjLine.setText(d.twist ? d.twist : 'CLEAR THE SECTOR');
-    }
-    this.cLifeText.setText('LIVES ' + this.hitsLeft + '/' + d.lives);
-    this.cLifeText.setColor(this.hitsLeft <= 1 ? '#ff8aa6' : '#9fc0d4');
+    this.cKillText.setText('KILLS ' + k + '/' + this.killTarget);
+    this.cKillText.setColor(k >= this.killTarget ? '#9dff6b' : '#ffd257');
+    if (this.cObjLine) this.cObjLine.setText('');
+    this.cLifeText.setText('');
   };
   var baseRenderHud = GameScene.prototype.renderHud;
   GameScene.prototype.renderHud = function () {
@@ -86,9 +83,9 @@ window.LDD = window.LDD || {};
   GameScene.prototype.updateHudText = function () {
     baseHudText.call(this);
     if (!this.campaign || !this.levelDef) return;
-    this.waveText.setFontSize(14);
-    this.waveText.setText('LEVEL ' + this.levelNum + ': ' + this.levelDef.name);
-    this.coinsText.setVisible(false);
+    this.waveText.setFontSize(18);
+    this.waveText.setText('LEVEL ' + this.levelNum);
+    this.coinsText.setVisible(true);
     this.missionText.setVisible(false);
     this.modeTag.setVisible(false);
     this.updateCampaignHud();

@@ -67,24 +67,24 @@ window.LDD = window.LDD || {};
     var D = DISPLAY();
     var U = UI();
 
-    // layout constants
-    var healthCardW = 172;
-    var healthCardH = 58;
-    var healthCardX = 12;
-    var healthCardY = Math.round(H * 0.39);
-    var bottomBarW = 252;
-    var bottomBarH = 34;
-    var bottomBarX = (W - bottomBarW) / 2;
-    var bottomBarY = H - 132;
-    var missionBoxW = 252;
-    var missionBoxH = 78;
+    // compact top-only HUD layout: score, level, coins, health, objective
+    var healthCardW = 100;
+    var healthCardH = 6;
+    var healthCardX = 16;
+    var healthCardY = 78;
+    var bottomBarW = 0;
+    var bottomBarH = 0;
+    var bottomBarX = 0;
+    var bottomBarY = 0;
+    var missionBoxW = 120;
+    var missionBoxH = 0;
     var missionBoxX = (W - missionBoxW) / 2;
-    var missionBoxY = 62;
-    var levelPanelW = 224;
-    var levelPanelH = 52;
-    var levelPanelX = (W - levelPanelW) / 2;
-    var levelPanelY = 8;
-    var bossY = missionBoxY + missionBoxH + 6;
+    var missionBoxY = 54;
+    var levelPanelW = 0;
+    var levelPanelH = 0;
+    var levelPanelX = 0;
+    var levelPanelY = 0;
+    var bossY = 92;
 
     this.hudLayout = {
       healthCardX: healthCardX, healthCardY: healthCardY, healthCardW: healthCardW, healthCardH: healthCardH,
@@ -94,53 +94,54 @@ window.LDD = window.LDD || {};
       bossY: bossY
     };
 
-    this.scoreLabel = this.add.text(18, 10, 'SCORE', {
-      fontFamily: U, fontSize: '10px', color: '#5f8ba3', fontStyle: 'bold'
+    this.scoreLabel = this.add.text(16, 6, 'SCORE', {
+      fontFamily: U, fontSize: '11px', color: '#7ea6bd', fontStyle: 'bold'
     }).setDepth(22);
 
-    this.scoreText = this.add.text(16, 22, '0', {
-      fontFamily: D, fontSize: '34px', color: '#ffffff', fontStyle: 'bold'
+    this.scoreText = this.add.text(15, 16, '0', {
+      fontFamily: D, fontSize: '30px', color: '#ffffff', fontStyle: 'bold'
     }).setDepth(22);
 
-    this.multText = this.add.text(16, 26, '+1X', {
-      fontFamily: D, fontSize: '12px', color: '#ffd257', fontStyle: 'bold'
+    this.multText = this.add.text(16, 16, '+1X', {
+      fontFamily: D, fontSize: '14px', color: '#ffd257', fontStyle: 'bold'
     }).setDepth(22);
 
-    this.waveText = this.add.text(W / 2, 14, '', {
-      fontFamily: D, fontSize: '14px', color: '#ffb800', fontStyle: 'bold'
+    this.waveText = this.add.text(W / 2, 6, '', {
+      fontFamily: D, fontSize: '18px', color: '#ffb800', fontStyle: 'bold'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
-    this.modeTag = this.add.text(W / 2, 30, 'DAILY RUN', {
-      fontFamily: U, fontSize: '9px', color: '#ff7fb5'
+    this.modeTag = this.add.text(W / 2, 28, 'DAILY', {
+      fontFamily: U, fontSize: '11px', color: '#ff7fb5'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
-    this.comboText = this.add.text(W / 2, 44, '', {
-      fontFamily: D, fontSize: '13px', color: LDD.hex(COL.orb), fontStyle: 'bold'
+    this.comboText = this.add.text(W / 2, 76, '', {
+      fontFamily: D, fontSize: '14px', color: LDD.hex(COL.orb), fontStyle: 'bold'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
-    this.missionText = this.add.text(W / 2, missionBoxY + 26, '', {
-      fontFamily: U, fontSize: '11px', color: '#ffb800', align: 'center', wordWrap: { width: missionBoxW - 24 }
+    this.missionText = this.add.text(W / 2, missionBoxY, '', {
+      fontFamily: U, fontSize: '14px', color: '#ffb800', fontStyle: 'bold', align: 'center',
+      wordWrap: { width: missionBoxW }
     }).setOrigin(0.5, 0).setDepth(22);
 
-    this.coinsText = this.add.text(18, 60, 'COINS 0', {
-      fontFamily: U, fontSize: '10px', color: '#e0b44d'
+    this.coinsText = this.add.text(W - 16, 52, 'COINS 0', {
+      fontFamily: D, fontSize: '18px', color: '#ffd257', fontStyle: 'bold'
+    }).setOrigin(1, 0).setDepth(22);
+
+    this.healthLabel = this.add.text(0, -100, '', {
+      fontFamily: U, fontSize: '10px', color: '#5f8ba3', fontStyle: 'bold'
+    }).setDepth(22).setVisible(false);
+
+    this.healthText = this.add.text(16, 52, 'HP: 100%', {
+      fontFamily: D, fontSize: '16px', color: '#2ff3ff', fontStyle: 'bold'
     }).setDepth(22);
 
-    this.healthLabel = this.add.text(healthCardX + 10, healthCardY + 6, 'PLAYER HEALTH', {
-      fontFamily: U, fontSize: '9px', color: '#5f8ba3', fontStyle: 'bold'
-    }).setDepth(22);
+    this.livesText = this.add.text(0, -100, '', {
+      fontFamily: D, fontSize: '14px', color: '#eafcff', fontStyle: 'bold'
+    }).setDepth(22).setVisible(false);
 
-    this.healthText = this.add.text(healthCardX + 10, healthCardY + 24, 'HP: 100% (2 / 2 LIVES)', {
-      fontFamily: U, fontSize: '9px', color: '#eafcff'
-    }).setDepth(22);
-
-    this.livesText = this.add.text(bottomBarX + 12, bottomBarY + 9, 'LIVES: 2 / 2', {
-      fontFamily: D, fontSize: '11px', color: '#eafcff', fontStyle: 'bold'
-    }).setDepth(22);
-
-    this.shieldText = this.add.text(bottomBarX + bottomBarW / 2 + 6, bottomBarY + 9, 'SHIELD: 100%', {
-      fontFamily: D, fontSize: '11px', color: '#2ff3ff', fontStyle: 'bold'
-    }).setDepth(22);
+    this.shieldText = this.add.text(0, -100, '', {
+      fontFamily: D, fontSize: '12px', color: '#2ff3ff', fontStyle: 'bold'
+    }).setDepth(22).setVisible(false);
 
     this.dashLabel = this.add.text(62, H - 52, 'DASH', {
       fontFamily: D, fontSize: '11px', color: '#bdfbff', fontStyle: 'bold'
@@ -151,15 +152,15 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5).setDepth(22).setVisible(false);
 
     this.waveBanner = this.add.text(W / 2, H * 0.4, '', {
-      fontFamily: D, fontSize: '32px', color: '#bdfbff', fontStyle: 'bold', align: 'center'
+      fontFamily: D, fontSize: '34px', color: '#bdfbff', fontStyle: 'bold', align: 'center'
     }).setOrigin(0.5).setDepth(23).setVisible(false).setAlpha(0);
 
-    this.bossText = this.add.text(W / 2, bossY, 'BOSS: DREADNOUGHT', {
-      fontFamily: D, fontSize: '12px', color: '#ff2a7a', fontStyle: 'bold'
+    this.bossText = this.add.text(W / 2, bossY, 'BOSS', {
+      fontFamily: D, fontSize: '14px', color: '#ff3d9a', fontStyle: 'bold'
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
 
-    this.tutorialText = this.add.text(W / 2, 0, 'DRAG ANYWHERE  \u00B7  HOLD FIRE  \u00B7  TAP DASH', {
-      fontFamily: U, fontSize: '10px', color: '#dff6ff',
+    this.tutorialText = this.add.text(W / 2, 0, 'DRAG TO FLY  \u00B7  TAP DASH', {
+      fontFamily: U, fontSize: '13px', color: '#dff6ff', fontStyle: 'bold',
       backgroundColor: '#06131dcc', padding: { x: 10, y: 6 }, align: 'center'
     }).setOrigin(0.5).setDepth(24).setVisible(false);
 
@@ -169,7 +170,7 @@ window.LDD = window.LDD || {};
       this.powerChips.push({
         key: keys[i],
         text: this.add.text(0, 0, '', {
-          fontFamily: U, fontSize: '9px', color: LDD.hex(POWER_DEF[keys[i]].color), fontStyle: 'bold'
+          fontFamily: U, fontSize: '11px', color: LDD.hex(POWER_DEF[keys[i]].color), fontStyle: 'bold'
         }).setOrigin(0.5, 0).setDepth(22).setVisible(false)
       });
     }
@@ -177,8 +178,7 @@ window.LDD = window.LDD || {};
     this.hudItems = [
       this.scoreLabel, this.scoreText, this.multText, this.waveText, this.modeTag,
       this.comboText, this.missionText, this.coinsText,
-      this.healthLabel, this.healthText, this.livesText, this.shieldText,
-      this.dashLabel, this.fireLabel, this.bossText
+      this.healthText, this.bossText
     ];
 
     // HUD starts hidden; only shown during play.
@@ -221,7 +221,7 @@ window.LDD = window.LDD || {};
     for (i = 0; i < defs.length; i++) {
       b = { id: defs[i].id, x: W / 2 - 118, y: this.H * 0.30 + 46 + i * 56, w: 236, h: 42, color: defs[i].color };
       txt = this.add.text(W / 2, b.y + 21, defs[i].label, {
-        fontFamily: D, fontSize: '14px', fontStyle: 'bold', color: '#eafcff'
+        fontFamily: D, fontSize: '18px', fontStyle: 'bold', color: '#eafcff'
       }).setOrigin(0.5);
       layer.add(txt);
       b.text = txt;
@@ -286,23 +286,23 @@ window.LDD = window.LDD || {};
     if (!this.scoreText) return;
     var H = this.H;
     var L = this.hudLayout || {};
-    this.scoreLabel.setPosition(18, 10);
-    this.scoreText.setPosition(16, 22);
-    this.multText.setPosition(16, 22 + 18);
-    this.waveText.setPosition(W / 2, 14);
-    this.modeTag.setPosition(W / 2, 30);
-    this.comboText.setPosition(W / 2, 44);
-    this.missionText.setPosition(W / 2, (L.missionBoxY || 62) + 26);
-    this.coinsText.setPosition(18, 60);
-    this.healthLabel.setPosition((L.healthCardX || 12) + 10, (L.healthCardY || (H * 0.39)) + 6);
-    this.healthText.setPosition((L.healthCardX || 12) + 10, (L.healthCardY || (H * 0.39)) + 24);
-    this.livesText.setPosition((L.bottomBarX || ((W - 252) / 2)) + 12, (L.bottomBarY || (H - 132)) + 9);
-    this.shieldText.setPosition((L.bottomBarX || ((W - 252) / 2)) + 126, (L.bottomBarY || (H - 132)) + 9);
-    this.bossText.setPosition(W / 2, L.bossY || 148);
+    this.scoreLabel.setPosition(16, 6);
+    this.scoreText.setPosition(15, 16);
+    this.multText.setPosition(16, 16);
+    this.waveText.setPosition(W / 2, 6);
+    this.modeTag.setPosition(W / 2, 28);
+    this.comboText.setPosition(W / 2, 76);
+    this.missionText.setPosition(W / 2, L.missionBoxY || 54);
+    this.coinsText.setPosition(W - 16, 52);
+    this.healthText.setPosition(16, 52);
+    this.healthLabel.setPosition(0, -100);
+    this.livesText.setPosition(0, -100);
+    this.shieldText.setPosition(0, -100);
+    this.bossText.setPosition(W / 2, L.bossY || 92);
     this.dashLabel.setPosition(62, H - 52);
     this.fireLabel.setPosition(W - 62, H - 52);
     this.waveBanner.setPosition(W / 2, H * 0.4);
-    this.tutorialText.setPosition(W / 2, H - 210);
+    this.tutorialText.setPosition(W / 2, H - 220);
     if (this.pauseLayer) {
       this.pauseDim.clear();
       this.pauseDim.fillStyle(COL.ink, 0.8);
@@ -338,13 +338,24 @@ window.LDD = window.LDD || {};
     var m = this.mission;
     if (!m) return;
     var done = m.prog >= m.target;
+    var txt = String(m.text || '');
+    txt = txt      .replace(/^KILL (\d+) ENEMIES$/, 'KILL $1')
+      .replace(/^DESTROY (\d+) FOES$/, 'KILL $1')
+      .replace(/^COLLECT (\d+) COINS$/, 'GRAB $1 COINS')
+      .replace(/^COLLECT (\d+) ORBS$/, 'COLLECT $1')
+      .replace(/^GRAZE (\d+) LASERS$/, 'GRAZE $1')
+      .replace(/^REACH A \u00D7(\d+) COMBO$/, 'COMBO \u00D7$1')
+      .replace(/^SURVIVE (\d+) SECONDS$/, 'SURVIVE $1s')
+      .replace(/^SURVIVE WAVE (\d+)$/, 'SURVIVE W$1')
+      .replace(/^SCORE (\d+) IN ONE RUN$/, 'SCORE $1')
+      .replace(/^CLEAR A LEVEL WITH 3 STARS$/, '3-STAR LEVEL');
     var label =
-      (done ? '\u2713 ' : '') + m.text + '  ' +
+      (done ? '\u2713 ' : '') + txt + '  ' +
       Math.min(m.prog, m.target) + '/' + m.target;
     if (label === this._missionLabel) return;
     this._missionLabel = label;
     if (this.missionText) this.missionText.setText(label);
-    if (this.missionText) this.missionText.setColor(done ? '#9dff6b' : '#ffb800');
+    if (this.missionText) this.missionText.setColor(done ? '#9dff6b' : '#ffd257');
   };
 
   GameScene.prototype.showWaveBanner = function (n, isBoss) {
@@ -379,7 +390,7 @@ window.LDD = window.LDD || {};
     if (seen) return;
     try { window.localStorage.setItem(LDD.KEYS.tutorial, '1'); } catch (e) { /* ignore */ }
     var t = this.tutorialText;
-    t.setText(this.isTouch ? 'DRAG ANYWHERE TO FLY  ·  HOLD FIRE' : 'WASD / ARROWS  ·  SPACE FIRE  ·  SHIFT DASH')
+    t.setText(this.isTouch ? 'DRAG TO FLY  ·  TAP DASH' : 'WASD  ·  SPACE FIRE  ·  SHIFT DASH')
       .setVisible(true)
       .setAlpha(1);
     this.tweens.killTweensOf(t);
@@ -404,81 +415,34 @@ window.LDD = window.LDD || {};
 
     var H = this.H;
     var L = this.hudLayout || {};
-    var hx = L.healthCardX || 12;
-    var hy = L.healthCardY || Math.round(H * 0.39);
-    var hw = L.healthCardW || 172;
-    var hh = L.healthCardH || 58;
-    var bx = L.bottomBarX || ((W - 252) / 2);
-    var by = L.bottomBarY || (H - 132);
-    var bw = L.bottomBarW || 252;
-    var bh = L.bottomBarH || 34;
-    var mx = L.missionBoxX || ((W - 252) / 2);
-    var my = L.missionBoxY || 62;
-    var mw = L.missionBoxW || 252;
-    var mh = L.missionBoxH || 78;
-    var px = L.levelPanelX || ((W - 224) / 2);
-    var py = L.levelPanelY || 8;
-    var pw = L.levelPanelW || 224;
-    var ph = L.levelPanelH || 52;
-    var bossY = L.bossY || 148;
+    var hx = L.healthCardX || 16;
+    var hy = L.healthCardY || 78;
+    var hw = L.healthCardW || 100;
+    var hh = L.healthCardH || 6;
+    var bossY = L.bossY || 92;
+    var mw = 252;
+    var mx = (W - mw) / 2;
 
-    // level panel
-    cutRect(g, px, py, pw, ph, 8, 0x02030a, 0.72, COL.cyan, 0.9, 1.2);
-    // mission objective box (gold border)
-    cutRect(g, mx, my, mw, mh, 8, 0x02030a, 0.72, COL.gold, 0.85, 1.2);
-    // header line inside mission box
-    g.lineStyle(1, COL.gold, 0.35);
-    g.lineBetween(mx + 10, my + 20, mx + mw - 10, my + 20);
+    // dark top band keeps the HUD off the play field
+    g.fillStyle(0x02030a, 0.62);
+    g.fillRect(0, 0, W, 92);
+    g.lineStyle(1, COL.cyan, 0.28);
+    g.lineBetween(0, 92, W, 92);
 
-    // checkbox icon
-    g.lineStyle(1.4, COL.gold, 0.9);
-    g.strokeRect(mx + 12, my + 26, 10, 10);
-    g.lineStyle(1.6, COL.orb, 0.9);
-    g.lineBetween(mx + 14, my + 31, mx + 17, my + 34);
-    g.lineBetween(mx + 17, my + 34, mx + 21, my + 28);
-
-    // mission progress bar
-    var barX = mx + 12;
-    var barY = my + mh - 14;
-    var barW = mw - 24;
-    var barH = 6;
-    g.fillStyle(0x0a1c28, 0.85);
-    g.fillRoundedRect(barX, barY, barW, barH, 3);
-    g.lineStyle(1, 0x24566d, 0.6);
-    g.strokeRoundedRect(barX, barY, barW, barH, 3);
-    var mr = 0;
+    // compact health bar under the HP / LIVES text
+    var hpRatio = 1;
     if (this.campaign && this.levelDef) {
-      mr = clamp(this.kills / Math.max(1, this.killTarget), 0, 1);
-    } else if (this.mission) {
-      mr = clamp(this.mission.prog / Math.max(1, this.mission.target), 0, 1);
+      hpRatio = this.levelDef.lives > 0 ? this.hitsLeft / this.levelDef.lives : 0;
+    } else if (this.shieldMax > 0) {
+      hpRatio = this.shield / this.shieldMax;
     }
-    var mc = mr >= 1 ? COL.orb : COL.cyan;
-    g.fillStyle(mc, 0.95);
-    g.fillRoundedRect(barX, barY, Math.max(2, barW * mr), barH, 3);
-
-    // player health card
-    cutRect(this.gHealth, hx, hy, hw, hh, 8, 0x02030a, 0.72, COL.cyan, 0.85, 1.2);
-    // heart icon
-    this.gHealth.fillStyle(COL.laser, 0.9);
-    this.gHealth.fillCircle(hx + hw - 26, hy + 16, 5);
-    this.gHealth.fillCircle(hx + hw - 16, hy + 16, 5);
-    this.gHealth.fillTriangle(hx + hw - 31, hy + 19, hx + hw - 11, hy + 19, hx + hw - 21, hy + 30);
-    // shield icon
-    this.gHealth.lineStyle(1.4, COL.cyan, 0.9);
-    this.gHealth.beginPath();
-    this.gHealth.moveTo(hx + hw - 26, hy + 34);
-    this.gHealth.lineTo(hx + hw - 16, hy + 34);
-    this.gHealth.lineTo(hx + hw - 14, hy + 42);
-    this.gHealth.lineTo(hx + hw - 21, hy + 46);
-    this.gHealth.lineTo(hx + hw - 28, hy + 42);
-    this.gHealth.closePath();
-    this.gHealth.strokePath();
-
-    // bottom bar
-    cutRect(this.gBottom, bx, by, bw, bh, 8, 0x02030a, 0.72, COL.cyan, 0.85, 1.2);
-    // divider
-    this.gBottom.lineStyle(1, COL.cyan, 0.3);
-    this.gBottom.lineBetween(bx + bw / 2, by + 6, bx + bw / 2, by + bh - 6);
+    hpRatio = clamp(hpRatio, 0, 1);
+    this.gHealth.fillStyle(0x0a1c28, 0.9);
+    this.gHealth.fillRoundedRect(hx, hy, hw, hh, 3);
+    this.gHealth.lineStyle(1, 0x24566d, 0.6);
+    this.gHealth.strokeRoundedRect(hx, hy, hw, hh, 3);
+    this.gHealth.fillStyle(hpRatio > 0.5 ? COL.cyan : hpRatio > 0.25 ? COL.gold : COL.laser, 0.95);
+    this.gHealth.fillRoundedRect(hx, hy, Math.max(2, hw * hpRatio), hh, 3);
 
     // top right buttons
     g.fillStyle(0x06131d, 0.75);
@@ -501,13 +465,6 @@ window.LDD = window.LDD || {};
     g.fillStyle(COL.ice, 0.95);
     g.fillRect(W - 33, 20, 4, 16);
     g.fillRect(W - 27, 20, 4, 16);
-
-    // clock icon in level panel
-    g.lineStyle(1.4, COL.cyan, 0.8);
-    g.strokeCircle(W / 2 - 58, 38, 7);
-    g.lineStyle(1.4, COL.cyan, 0.9);
-    g.lineBetween(W / 2 - 58, 38, W / 2 - 58, 33);
-    g.lineBetween(W / 2 - 58, 38, W / 2 - 54, 38);
 
     // dash button (touch)
     if (this.isTouch && this.mode === 'play') {
@@ -538,7 +495,7 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < keys.length; i++) {
       if (this.power[keys[i]] > 0) active.push(keys[i]);
     }
-    var chipY = H - 170;
+    var chipY = (this.boss && this.boss.hp > 0) ? 132 : 106;
     var totalW = 0;
     var widths = [];
     for (var i = 0; i < active.length; i++) {
@@ -567,8 +524,8 @@ window.LDD = window.LDD || {};
 
     // ---- boss bar ---------------------------------------------------------
     if (this.boss && this.boss.hp > 0) {
-      var bw = mw;
-      var bx2 = mx;
+      var bw = 252;
+      var bx2 = (W - 252) / 2;
       var by2 = bossY + 18;
       var br = clamp(this.boss.hp / this.boss.maxHp, 0, 1);
       this.gBoss.fillStyle(0x1a0710, 0.9);
@@ -608,7 +565,7 @@ window.LDD = window.LDD || {};
     this.multText.setText('+' + mult + 'X');
     this.multText.setColor(mult >= 5 ? LDD.hex(COL.magenta) : (mult >= 2 ? LDD.hex(COL.gold) : '#5f8ba3'));
     // position beside score
-    this.multText.setPosition(this.scoreText.x + this.scoreText.width + 8, this.scoreText.y + 18);
+    this.multText.setPosition(this.scoreText.x + this.scoreText.width + 8, this.scoreText.y + 8);
 
     if (this.campaign) {
       // waveText set by campaign
@@ -621,36 +578,33 @@ window.LDD = window.LDD || {};
 
     if (this.combo >= 2) {
       this.comboText.setVisible(true);
-      this.comboText.setText('\u00D7' + this.multiplier + '  COMBO  ' + this.combo);
+      this.comboText.setText('\u00D7' + this.multiplier + ' COMBO');
       this.comboText.setColor(LDD.hex(this.multiplier >= 5 ? COL.magenta : COL.orb));
-      this.comboText.setScale(1 + Math.min(0.55, (this.multiplier - 1) * 0.085));
+      this.comboText.setScale(1 + Math.min(0.4, (this.multiplier - 1) * 0.07));
     } else {
       this.comboText.setVisible(false);
     }
 
-    // health / bottom bar texts
-    var H = this.H;
+    // compact health line: lives in campaign, HP in endless and daily
     if (this.campaign && this.levelDef) {
       var d = this.levelDef;
-      var hpPct = d.lives > 0 ? Math.round((this.hitsLeft / d.lives) * 100) : 0;
-      this.healthText.setText('HP: ' + hpPct + '% (' + this.hitsLeft + ' / ' + d.lives + ' LIVES)');
-      this.livesText.setText('LIVES: ' + this.hitsLeft + ' / ' + d.lives);
-      var shPct = d.lives > 0 ? Math.round((this.hitsLeft / d.lives) * 100) : 0;
-      this.shieldText.setText('SHIELD: ' + shPct + '%');
+      this.healthText.setText('LIVES ' + this.hitsLeft + '/' + d.lives);
+      this.healthText.setColor(this.hitsLeft <= 1 ? '#ff8aa6' : '#bdfbff');
     } else {
       var spct = this.shieldMax > 0 ? Math.round((this.shield / this.shieldMax) * 100) : 100;
-      this.healthText.setText('HP: ' + spct + '% (SHIELD)');
-      this.livesText.setText('LIVES: 3 / 3');
-      this.shieldText.setText('SHIELD: ' + spct + '%');
+      this.healthText.setText('HP: ' + spct + '%');
+      this.healthText.setColor(spct <= 34 ? '#ff8aa6' : spct <= 66 ? '#ffd257' : '#2ff3ff');
     }
+    this.livesText.setVisible(false);
+    this.shieldText.setVisible(false);
 
-    this.dashLabel.setVisible(this.isTouch && this.mode === 'play');
+    this.dashLabel.setVisible(false);
     this.fireLabel.setVisible(false);
 
     // boss text
     if (this.boss && this.boss.hp > 0) {
       var pct = Math.round(clamp(this.boss.hp / this.boss.maxHp, 0, 1) * 100);
-      this.bossText.setText('BOSS: ' + (this.campaign && this.levelDef && this.levelDef.bossName ? this.levelDef.bossName : 'DREADNOUGHT') + '   HP ' + pct + '%');
+      this.bossText.setText('BOSS ' + (this.campaign && this.levelDef && this.levelDef.bossName ? this.levelDef.bossName : 'DREADNOUGHT') + '  ' + pct + '%');
       this.bossText.setVisible(true);
     }
   };

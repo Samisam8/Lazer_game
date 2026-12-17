@@ -28,8 +28,8 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
     var t2 = null;
     if (sub) {
-      t2 = this.add.text(cx, cy + 12, sub, {
-        fontFamily: FONT, fontSize: '9.5px', color: '#8fb4c6'
+      t2 = this.add.text(cx, cy + 14, sub, {
+        fontFamily: FONT, fontSize: '12px', color: '#8fb4c6'
       }).setOrigin(0.5);
     }
 
@@ -103,35 +103,35 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
 
     var scoreTag = this.add.text(W / 2, 100, 'SCORE', {
-      fontFamily: MONO, fontSize: '9px', color: '#5f8ba3'
+      fontFamily: MONO, fontSize: '12px', fontStyle: 'bold', color: '#7ea6bd'
     }).setOrigin(0.5);
 
-    var scoreVal = this.add.text(W / 2, 134, '0', {
-      fontFamily: MONO, fontSize: '40px', fontStyle: 'bold', color: '#eafcff'
+    var scoreVal = this.add.text(W / 2, 136, '0', {
+      fontFamily: MONO, fontSize: '44px', fontStyle: 'bold', color: '#eafcff'
     }).setOrigin(0.5);
 
-    var bestVal = this.add.text(W / 2, 170, 'BEST 0', {
+    var bestVal = this.add.text(W / 2, 172, 'BEST 0', {
+      fontFamily: MONO, fontSize: '16px', fontStyle: 'bold', color: '#9fc0d4'
+    }).setOrigin(0.5);
+
+    var newBest = this.add.text(W / 2, 194, 'NEW BEST!', {
+      fontFamily: MONO, fontSize: '14px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
+    }).setOrigin(0.5).setVisible(false);
+
+    var coinsVal = this.add.text(W / 2, 214, 'COINS +0', {
+      fontFamily: MONO, fontSize: '16px', fontStyle: 'bold', color: '#ffd257'
+    }).setOrigin(0.5);
+
+    var stats = this.add.text(W / 2, 236, '', {
+      fontFamily: MONO, fontSize: '13px', color: '#9fc0d4'
+    }).setOrigin(0.5);
+
+    var boardHead = this.add.text(W / 2, 264, 'TOP 5', {
       fontFamily: MONO, fontSize: '12px', color: '#7ea6bd'
     }).setOrigin(0.5);
 
-    var newBest = this.add.text(W / 2, 190, 'NEW BEST!', {
-      fontFamily: MONO, fontSize: '11px', fontStyle: 'bold', color: LDD.hex(COL.magenta)
-    }).setOrigin(0.5).setVisible(false);
-
-    var coinsVal = this.add.text(W / 2, 210, 'COINS +0', {
-      fontFamily: MONO, fontSize: '12px', color: '#e0b44d'
-    }).setOrigin(0.5);
-
-    var stats = this.add.text(W / 2, 230, '', {
-      fontFamily: MONO, fontSize: '10px', color: '#9fc0d4'
-    }).setOrigin(0.5);
-
-    var boardHead = this.add.text(W / 2, 258, 'LOCAL TOP 5', {
-      fontFamily: MONO, fontSize: '9px', color: '#5f8ba3'
-    }).setOrigin(0.5);
-
-    var board = this.add.text(W / 2, 276, 'NO SCORES YET', {
-      fontFamily: MONO, fontSize: '11px', color: '#9fc0d4',
+    var board = this.add.text(W / 2, 282, '', {
+      fontFamily: MONO, fontSize: '13px', color: '#9fc0d4',
       align: 'center', lineSpacing: 4
     }).setOrigin(0.5, 0);
 
@@ -145,14 +145,14 @@ window.LDD = window.LDD || {};
     this.overStats = stats;
     this.overBoard = board;
 
-    this.againBtn = this.addButton(layer, 'PLAY AGAIN', W / 2, 424, 290, 54, function () {
+    this.againBtn = this.addButton(layer, 'PLAY AGAIN', W / 2, 424, 300, 56, function () {
       self.startGame(self.daily);
-    }, { size: 20 });
+    }, { size: 22 });
     this.againBtn.group = 'over';
 
-    this.menuBtn = this.addButton(layer, 'MENU', W / 2, 490, 180, 42, function () {
+    this.menuBtn = this.addButton(layer, 'MENU', W / 2, 492, 200, 46, function () {
       self.showMenu();
-    }, { size: 14 });
+    }, { size: 18 });
     this.menuBtn.group = 'over';
 
     this.setGroup('over', false);
