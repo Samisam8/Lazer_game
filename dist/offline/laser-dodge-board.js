@@ -96,13 +96,14 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     baseShow.call(this);
     var o = migrate(loadB());
-    if (o.pend) this.openName(o.pend.s);
+    if (o.pend && (!LDD.systemsUnlocked || LDD.systemsUnlocked())) this.openName(o.pend.s);
   };
 
   /* --------------------------------------------------------------- screen --- */
 
   GameScene.prototype.openBoard = function () {
     if (this.boardOpen || this.mode !== 'menu') return;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     this.boardOpen = true;
     if (this.setMenuChrome) this.setMenuChrome(false);
     var o = migrate(loadB());
@@ -288,6 +289,7 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.openPrestige = function () {
     if (this.prestigeOpen || this.mode !== 'menu') return;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     var p = LDD.prestigeInfo();
     var layer = LDD.panel(this, 91, 'PRESTIGE', p.n ? p.n + ' PRESTIGE  \u00B7  KEEP FLYING' : 'THE NEXT CYCLE');
     this.prestigeLayer = layer;
