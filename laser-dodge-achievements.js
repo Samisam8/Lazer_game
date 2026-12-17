@@ -215,6 +215,7 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.openAwards = function () {
     if (this.awardsOpen || this.mode !== 'menu') return;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     this.awardsOpen = true;
     if (this.setMenuChrome) this.setMenuChrome(false);
     var self = this;
@@ -329,7 +330,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     baseShow.call(this);
     if (this.awardsOpen) this.closeAwards();
-    LDD.checkAch(this, true);
+    if (!LDD.systemsUnlocked || LDD.systemsUnlocked()) LDD.checkAch(this, true);
   };
 
   var baseRefresh = GameScene.prototype.refreshMenu;

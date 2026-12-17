@@ -423,10 +423,32 @@ window.LDD = window.LDD || {};
   LDD.lang = function () { return current; };
   LDD.LANG_KEY = KEY;
 
+  // First open: follow the device language. A saved choice always wins.
+  function deviceLang() {
+    var list = [];
+    try {
+      if (navigator.languages && navigator.languages.length) {
+        for (var i = 0; i < navigator.languages.length; i++) list.push(navigator.languages[i]);
+      }
+      if (navigator.language) list.push(navigator.language);
+    } catch (e) { /* no navigator: English */ }
+    for (var j = 0; j < list.length; j++) {
+      var l = String(list[j] || '').toLowerCase();
+      if (l.indexOf('ar') === 0) return 'ar';
+      if (l.indexOf('fr') === 0) return 'fr';
+      if (l.indexOf('es') === 0) return 'es';
+      if (l.indexOf('en') === 0) return 'en';
+    }
+    return 'en';
+  }
+
   function stored() {
-    var v = 'en';
-    try { v = LDD.safeGet(KEY, 'en'); } catch (e) { v = 'en'; }
-    return v === 'ar' || v === 'fr' || v === 'es' ? v : 'en';
+    var v = null;
+    try { v = LDD.safeGet(KEY, null); } catch (e) { v = null; }
+    if (v === 'ar' || v === 'fr' || v === 'es' || v === 'en') return v;
+    var d = deviceLang();
+    try { LDD.safeSet(KEY, d); } catch (e) { /* keep the detected value */ }
+    return d;
   }
 
   current = stored();
@@ -442,7 +464,7 @@ window.LDD = window.LDD || {};
       this._en = String(v == null ? '' : v);
       return this._setText(translate(this._en));
     };
-    if (current === 'ar') o._setText(translate(o._en));
+    if (current !== 'en') o._setText(translate(o._en));
   }
 
   function patchFactory(scene) {

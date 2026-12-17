@@ -29,7 +29,7 @@ window.LDD = window.LDD || {};
   LDD.DISPLAY = 'Orbitron, Arial, "Helvetica Neue", Helvetica, sans-serif';
   LDD.UI = 'Rajdhani, Arial, "Helvetica Neue", Helvetica, sans-serif';
 
-  var HERO_Y = 224;
+  var HERO_Y = 232;
 
   /* -------------------------------------------------------------- preload --- */
 

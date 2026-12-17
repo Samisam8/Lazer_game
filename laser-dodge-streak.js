@@ -105,7 +105,12 @@ window.LDD = window.LDD || {};
     };
   };
 
+  function systemsOn() {
+    return !LDD.systemsUnlocked || LDD.systemsUnlocked();
+  }
+
   GameScene.prototype.claimStreak = function () {
+    if (!systemsOn()) return false;
     var info = LDD.streakInfo();
     if (info.claimed) {
       LDD.toast(this, 'STREAK CLAIMED TODAY', COL.steel);
@@ -216,19 +221,20 @@ window.LDD = window.LDD || {};
   ];
 
   GameScene.prototype.setMenuChrome = function (visible) {
-    if (this.iconG) this.iconG.setVisible(visible);
-    if (this.prestigeNum) this.prestigeNum.setVisible(visible);
-    if (this.streakG) this.streakG.setVisible(visible);
-    if (this.streakCap) this.streakCap.setVisible(visible);
+    var on = !!visible && systemsOn();
+    if (this.iconG) this.iconG.setVisible(on);
+    if (this.prestigeNum) this.prestigeNum.setVisible(on);
+    if (this.streakG) this.streakG.setVisible(on);
+    if (this.streakCap) this.streakCap.setVisible(on);
     if (this.streakTexts) {
       for (var i = 0; i < this.streakTexts.length; i++) {
-        this.streakTexts[i].n.setVisible(visible);
-        this.streakTexts[i].c.setVisible(visible);
+        this.streakTexts[i].n.setVisible(on);
+        this.streakTexts[i].c.setVisible(on);
       }
     }
-    if (this.misG) this.misG.setVisible(visible);
+    if (this.misG) this.misG.setVisible(on);
     if (this.misLabels) {
-      for (var j = 0; j < this.misLabels.length; j++) this.misLabels[j].setVisible(visible);
+      for (var j = 0; j < this.misLabels.length; j++) this.misLabels[j].setVisible(on);
     }
   };
 
@@ -246,8 +252,10 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.paintMenuIcons = function () {
     if (!this.iconG) return;
-    this.iconG.setVisible(!this.awardsOpen && !this.boardOpen && !this.misOpen &&
+    this.iconG.setVisible(systemsOn() && !this.awardsOpen && !this.boardOpen && !this.misOpen &&
       !this.nameOpen && !this.prestigeOpen);
+    if (this.prestigeNum) this.prestigeNum.setVisible(systemsOn() && !this.awardsOpen && !this.boardOpen &&
+      !this.misOpen && !this.nameOpen && !this.prestigeOpen);
     var g = this.iconG;
     var p = LDD.prestigeInfo();
     g.clear();
@@ -318,6 +326,7 @@ window.LDD = window.LDD || {};
     if (this.misOpen) return this.clickMissions(p);
     if (this.prestigeOpen) return this.clickPrestige(p);
     if (this.mode !== 'menu') return false;
+    if (!systemsOn()) return false;
 
     var hit = iconHit(p);
     if (hit === 'awards' && this.openAwards) { LDD.audio.ui(); this.openAwards(); return true; }

@@ -236,8 +236,16 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.paintMissionBars = function () {
     if (!this.misG) return;
-    var o = load();
     var g = this.misG;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) {
+      g.clear();
+      g.setVisible(false);
+      if (this.misLabels) for (var h = 0; h < this.misLabels.length; h++) this.misLabels[h].setVisible(false);
+      return;
+    }
+    g.setVisible(true);
+    if (this.misLabels) for (var v = 0; v < this.misLabels.length; v++) this.misLabels[v].setVisible(true);
+    var o = load();
     g.clear();
     for (var i = 0; i < 3; i++) {
       var m = o.list[i];
@@ -265,6 +273,7 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.openMissions = function () {
     if (this.misOpen || this.mode !== 'menu') return;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     this.misOpen = true;
     if (this.setMenuChrome) this.setMenuChrome(false);
     var o = load();

@@ -21,7 +21,7 @@ window.LDD = window.LDD || {};
   var HELP_KEY = 'laserdash.help.v1';
 
   var CARD = { x: 20, y: 284, w: 350, h: 132 };
-  var CONT = { x: 32, y: 366, w: 326, h: 38 };
+  var PLAY = { x: 32, y: 130, w: 326, h: 62 };
   var TILES = [
     { id: 'endless', label: 'ENDLESS', sub: 'SURVIVE', x: 20, colour: C.cyan },
     { id: 'daily', label: 'DAILY', sub: 'ONE RUN', x: 140, colour: C.pink },
@@ -36,6 +36,27 @@ window.LDD = window.LDD || {};
     try { n = (LDD.levelsGot() && LDD.levelsGot().unlocked) || 1; } catch (e) { n = 1; }
     var len = (LDD.LEVELS && LDD.LEVELS.length) ? LDD.LEVELS.length : 1;
     return LDD.clamp(n, 1, len);
+  }
+
+  // Missions, awards, daily, board and streak stay hidden until level 3.
+  LDD.systemsUnlocked = function () {
+    return level() >= 3;
+  };
+
+  // Visible mode tiles: DAILY joins only after level 3, the rest re-centre.
+  function tileLayout() {
+    var on = LDD.systemsUnlocked();
+    var list = [];
+    for (var i = 0; i < TILES.length; i++) {
+      if (TILES[i].id === 'daily' && !on) continue;
+      list.push(TILES[i]);
+    }
+    var gap = 20;
+    var total = list.length * TILE_W + (list.length - 1) * gap;
+    var x0 = Math.round((W - total) / 2);
+    var out = [];
+    for (var j = 0; j < list.length; j++) out.push({ tile: list[j], x: x0 + j * (TILE_W + gap) });
+    return out;
   }
 
   function starPath(g, cx, cy, r) {
@@ -56,20 +77,29 @@ window.LDD = window.LDD || {};
     this.buttons = [];
     var layer = this.add.container(0, 0).setDepth(55);
 
-    var title = this.add.text(W / 2, 74, 'LASER', {
+    var title = this.add.text(W / 2, 64, 'LASER', {
       fontFamily: DISPLAY, fontSize: '50px', fontStyle: 'bold', color: '#e0f7fa',
       shadow: { offsetX: 0, offsetY: 0, color: '#00f0ff', blur: 18, fill: true }
     }).setOrigin(0.5);
 
-    var title2 = this.add.text(W / 2, 110, 'DODGE & DASH', {
+    var title2 = this.add.text(W / 2, 98, 'DODGE & DASH', {
       fontFamily: DISPLAY, fontSize: '15px', fontStyle: 'bold', color: '#ff2a7a',
       shadow: { offsetX: 0, offsetY: 0, color: '#ff2a7a', blur: 14, fill: true }
     }).setOrigin(0.5);
 
-    var tag = this.add.text(W / 2, 130, 'One thumb. A highway of lasers.', {
+    var tag = this.add.text(W / 2, 116, 'One thumb. A highway of lasers.', {
       fontFamily: UI, fontSize: '11px', color: '#cbd5e1'
     }).setOrigin(0.5);
     layer.add([title, title2, tag]);
+
+    // big PLAY button: the first thing the eye lands on
+    this.homePlayG = this.add.graphics();
+    layer.add(this.homePlayG);
+    this.homePlay = this.add.text(W / 2, PLAY.y + PLAY.h / 2, 'PLAY', {
+      fontFamily: DISPLAY, fontSize: '28px', fontStyle: 'bold', color: '#1a0d00',
+      shadow: { offsetX: 0, offsetY: 1, color: '#ffe08a', blur: 0, fill: true }
+    }).setOrigin(0.5);
+    layer.add(this.homePlay);
 
     // LEVELS card art
     this.homeCard = this.add.graphics();
@@ -100,11 +130,6 @@ window.LDD = window.LDD || {};
     layer.add(this.homeBar);
     this.homeTileG = this.add.graphics();
     layer.add(this.homeTileG);
-
-    this.homeCont = this.add.text(W / 2, CONT.y + CONT.h / 2, 'CONTINUE', {
-      fontFamily: DISPLAY, fontSize: '14px', fontStyle: 'bold', color: '#ffffff'
-    }).setOrigin(0.5);
-    layer.add(this.homeCont);
 
     // mode tiles
     this.homeTiles = this.add.graphics();
@@ -200,22 +225,30 @@ window.LDD = window.LDD || {};
       bar.fillRoundedRect(36, 358, Math.max(3, (W - 72) * r), 6, 3);
     }
 
+    var pg = this.homePlayG;
+    pg.clear();
+    pg.fillStyle(0xff8a1f, 1);
+    pg.fillRoundedRect(PLAY.x, PLAY.y, PLAY.w, PLAY.h, 16);
+    pg.fillStyle(0xffb347, 0.85);
+    pg.fillRoundedRect(PLAY.x + 3, PLAY.y + 3, PLAY.w - 6, PLAY.h * 0.45, 13);
+    pg.lineStyle(2.5, 0xffe08a, 1);
+    pg.strokeRoundedRect(PLAY.x, PLAY.y, PLAY.w, PLAY.h, 16);
+    pg.lineStyle(1, 0x7a3a00, 0.5);
+    pg.strokeRoundedRect(PLAY.x + 5, PLAY.y + 5, PLAY.w - 10, PLAY.h - 10, 12);
+
     var cg = this.homeTileG;
     cg.clear();
-    cg.fillStyle(0x7a4a06, 0.9);
-    cg.fillRoundedRect(CONT.x, CONT.y, CONT.w, CONT.h, 10);
-    cg.fillStyle(0xb8860b, 0.65);
-    cg.fillRoundedRect(CONT.x + 2, CONT.y + 2, CONT.w - 4, CONT.h / 2 - 2, 8);
-    cg.lineStyle(1.2, 0xfde047, 1);
-    cg.strokeRoundedRect(CONT.x, CONT.y, CONT.w, CONT.h, 10);
-
-    for (var t = 0; t < TILES.length; t++) {
-      var tile = TILES[t];
+    var layout = tileLayout();
+    var shown = {};
+    for (var t = 0; t < layout.length; t++) {
+      var tile = layout[t].tile;
+      var tx = layout[t].x;
+      shown[tile.id] = 1;
       cg.fillStyle(0x0f172a, 0.82);
-      cg.fillRoundedRect(tile.x, TILE_Y, TILE_W, TILE_H, 12);
+      cg.fillRoundedRect(tx, TILE_Y, TILE_W, TILE_H, 12);
       cg.lineStyle(1.5, tile.colour, 0.9);
-      cg.strokeRoundedRect(tile.x, TILE_Y, TILE_W, TILE_H, 12);
-      var cx = tile.x + TILE_W / 2;
+      cg.strokeRoundedRect(tx, TILE_Y, TILE_W, TILE_H, 12);
+      var cx = tx + TILE_W / 2;
       var cy = TILE_Y + 26;
       cg.lineStyle(1.8, tile.colour, 0.95);
       cg.fillStyle(tile.colour, 0.95);
@@ -243,6 +276,19 @@ window.LDD = window.LDD || {};
         cg.lineTo(cx + 8, cy + 4);
         cg.closePath();
         cg.strokePath();
+      }
+    }
+    for (var ti = 0; ti < TILES.length; ti++) {
+      var lab = this.tileLabels[ti];
+      var id = TILES[ti].id;
+      var vis = !!shown[id];
+      lab.lab.setVisible(vis);
+      lab.sub.setVisible(vis);
+      if (vis) {
+        var lx = 0;
+        for (var k = 0; k < layout.length; k++) if (layout[k].tile.id === id) lx = layout[k].x;
+        lab.lab.setX(lx + TILE_W / 2);
+        lab.sub.setX(lx + TILE_W / 2);
       }
     }
 
@@ -297,7 +343,7 @@ window.LDD = window.LDD || {};
       this.openSettings();
       return true;
     }
-    if (p.x >= CONT.x && p.x <= CONT.x + CONT.w && py >= CONT.y && py <= CONT.y + CONT.h) {
+    if (p.x >= PLAY.x && p.x <= PLAY.x + PLAY.w && py >= PLAY.y && py <= PLAY.y + PLAY.h) {
       this.continueLevel();
       return true;
     }
@@ -306,9 +352,11 @@ window.LDD = window.LDD || {};
       this.openLevels();
       return true;
     }
-    for (var i = 0; i < TILES.length; i++) {
-      var t = TILES[i];
-      if (p.x >= t.x && p.x <= t.x + TILE_W && py >= TILE_Y && py <= TILE_Y + TILE_H) {
+    var layout = tileLayout();
+    for (var i = 0; i < layout.length; i++) {
+      var t = layout[i].tile;
+      var tx = layout[i].x;
+      if (p.x >= tx && p.x <= tx + TILE_W && py >= TILE_Y && py <= TILE_Y + TILE_H) {
         LDD.audio.ui();
         if (t.id === 'endless') this.startGame(false);
         else if (t.id === 'daily') this.startGame(true);
