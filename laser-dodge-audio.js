@@ -426,6 +426,27 @@ window.LDD = window.LDD || {};
       burst(0.6, 0.4, 300, 0.8, 'lowpass', 90);
     },
 
+    /** Boss entry klaxon. Short version plays on a retry. Mute/volume apply. */
+    warning: function (short) {
+      if (short) {
+        tone(760, 0.14, 'sawtooth', 0.26, 560);
+        tone(560, 0.16, 'square', 0.2, 420, 0.12);
+        return;
+      }
+      tone(780, 0.2, 'sawtooth', 0.28, 540);
+      tone(540, 0.22, 'square', 0.22, 400, 0.18);
+      tone(780, 0.2, 'sawtooth', 0.22, 540, 0.42);
+      tone(540, 0.24, 'square', 0.18, 380, 0.6);
+    },
+
+    /** Boss name reveal: deep hit with a bright spike. */
+    reveal: function () {
+      tone(140, 0.36, 'sawtooth', 0.34, 70);
+      tone(280, 0.28, 'square', 0.22, 140, 0.05);
+      burst(0.45, 0.42, 420, 0.8, 'lowpass', 80);
+      tone(880, 0.16, 'triangle', 0.18, 1240, 0.2);
+    },
+
     alienDrone: function () {
       tone(430, 0.2, 'sine', 0.22, 170);
       burst(0.16, 0.2, 1100, 2.2, 'bandpass', 320);

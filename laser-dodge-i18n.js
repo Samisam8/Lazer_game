@@ -85,6 +85,9 @@ window.LDD = window.LDD || {};
     'SOUND  OFF': 'الصوت طافي',
     'CLEAR': 'مسح',
     // hud
+    'WARNING': 'تحذير',
+    'BOSS APPROACHING': 'الزعيم قادم',
+    'GET READY': 'استعد',
     'SCORE': 'النقاط',
     'PLAYER HEALTH': 'صحة اللاعب',
     'LIVES': 'الأرواح',
@@ -210,6 +213,9 @@ window.LDD = window.LDD || {};
   // French and Spanish: the new card texts plus the language names. Every
   // other label falls back to the English source, as before.
   var DICT_FR = {
+    'WARNING': 'ALERTE',
+    'BOSS APPROACHING': 'BOSS EN APPROCHE',
+    'GET READY': 'PRÊT ?',
     'CHOOSE AN UPGRADE': 'CHOISIS UNE AMÉLIORATION',
     'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN': 'TOUCHE UNE CARTE \u00B7 POUR TOUTE LA PARTIE',
     'RUN CARDS': 'CARTES DE LA PARTIE',
@@ -286,6 +292,9 @@ window.LDD = window.LDD || {};
   };
 
   var DICT_ES = {
+    'WARNING': 'ALERTA',
+    'BOSS APPROACHING': 'JEFE ACERCÁNDOSE',
+    'GET READY': '¿LISTO?',
     'CHOOSE AN UPGRADE': 'ELIGE UNA MEJORA',
     'PICK ONE CARD \u00B7 IT LASTS FOR THE WHOLE RUN': 'TOCA UNA CARTA \u00B7 DURA TODA LA PARTIDA',
     'RUN CARDS': 'CARTAS DE LA PARTIDA',
