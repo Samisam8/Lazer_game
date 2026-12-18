@@ -77,7 +77,13 @@ window.LDD = window.LDD || {};
       this.introT = 0;
       if (typeof this.hideIntro === 'function') this.hideIntro();
       if (this.introLayer) this.introLayer.setVisible(false);
-      showFirstHint(this);
+      // Piece 15: the finger tutorial replaces the old text hint on first run.
+      // Both never show together; the old hint is skipped and marked as seen.
+      if (LDD.tutorial && LDD.tutorial.showIfNeeded && LDD.tutorial.showIfNeeded(this)) {
+        LDD.safeSet(FIRST_KEY, '1');
+      } else {
+        showFirstHint(this);
+      }
     }
     return out;
   };
