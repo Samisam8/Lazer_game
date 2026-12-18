@@ -6,7 +6,7 @@
  *    enemy HP   x1.00 (G1)  ->  x2.44 (G10)   clear step every galaxy
  *    enemy speed x1.00      ->  x1.18          a small nudge only
  *    density    x1.00       ->  x1.45          more foes, still <= 9 on screen
- *    boss HP    220 (G1)    ->  1800 (G10)     the last level of a galaxy
+ *    boss HP    220 (G1)    ->  1220 (G10)     the last level of a galaxy
  *
  *  The boss of the last level in a galaxy is always the hardest level there.
  *  Later levels give an extra life, a longer warning and a little more time,
@@ -25,8 +25,8 @@ window.LDD = window.LDD || {};
   var HP = [1.00, 1.16, 1.32, 1.48, 1.64, 1.80, 1.96, 2.12, 2.28, 2.44];
   var SPEED = [1.00, 1.02, 1.04, 1.06, 1.08, 1.10, 1.12, 1.14, 1.16, 1.18];
   var DENSITY = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40, 1.45];
-  var BOSS = [220, 380, 500, 640, 800, 980, 1160, 1360, 1580, 1800];
-  var BOSS_SHOT = [1.00, 0.98, 0.96, 0.94, 0.92, 0.90, 0.88, 0.86, 0.84, 0.82];
+  var BOSS = [220, 380, 500, 640, 800, 900, 1000, 1080, 1150, 1220];
+  var BOSS_SHOT = [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.98, 0.96, 0.94, 0.92];
 
   function idx(g) {
     return Math.max(0, Math.min(9, (g || 1) - 1));
