@@ -157,17 +157,17 @@ window.LDD = window.LDD || {};
     var d = {
       n: n,
       name: nameFor(g, n - r.from, boss),
-      time: Math.round(56 + 14 * u + (boss ? 24 : 0)),
+      time: Math.round(46 + 12 * u + (boss ? 38 : 0)),
       kills: Math.round(13 + 19 * u + (boss ? 2 : 0)),
       lives: u > 0.62 ? 2 : 3,
       twist: '',
-      warn: Math.round(950 - 400 * u),
+      warn: Math.max(620, Math.round(950 - 400 * u)),
       interval: Math.max(0.72, 1.68 - 0.82 * u),
-      maxBeams: u > 0.6 ? 4 : u > 0.15 ? 3 : 2,
+      maxBeams: u > 0.15 ? 3 : 2,
       patterns: patternsFor(u),
       mix: mixFor(n, g, u),
       spawnEvery: Math.max(0.55, 1.28 - 0.6 * u),
-      maxFoes: Math.min(9, 5 + Math.floor(u * 5)),
+      maxFoes: Math.min(8, 5 + Math.floor(u * 4)),
       fireCd: Math.max(0.55, 1.8 - 1.15 * u),
       speed: 1.05 + 0.45 * u,
       galaxy: g
@@ -175,12 +175,19 @@ window.LDD = window.LDD || {};
     if (boss) {
       d.boss = bossHp(g);
       d.bossKills = 12 + Math.floor(g * 0.6);
-      d.bossShot = Math.max(0.6, 1.35 - g * 0.06);
-      d.bossFan = 3 + Math.floor(g / 3);
+      d.bossShot = Math.max(0.85, 1.5 - g * 0.05);
+      d.bossFan = 3 + Math.floor(g / 4);
       if (g >= 5) d.bossAliens = true;
       if (g === 10) d.final = true;
+      // the boss brings its own shots and sweeps, so the regular wave is
+      // lighter on boss levels (also keeps the screen readable)
+      d.spawnEvery *= 1.6;
+      d.maxFoes = Math.max(4, d.maxFoes - 3);
+      d.interval *= 1.5;
+      d.maxBeams = Math.min(d.maxBeams, 2);
+      d.lives += 1;
     }
-    if (n === 25) { d.lives = 3; d.time = 58; d.kills = 14; }
+    if (n === 25) { d.lives = 3; d.time = 48; d.kills = 14; }
     d.twist = twistFor(n, g, u, boss);
     return d;
   }

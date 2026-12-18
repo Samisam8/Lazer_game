@@ -290,7 +290,7 @@ window.LDD = window.LDD || {};
         }
       }
       if (b.key === 'bio' || b.key === 'omega') {
-        if (this.enemies.length < 8 && this.spawnAlien) {
+        if (this.enemies.length < 4 && this.spawnAlien) {
           var ax = W / 2 + (this.lrand() - 0.5) * 220;
           this.spawnAlien(this.lrand() < 0.7 ? 'viper' : 'hornet', ax);
         }
@@ -311,7 +311,7 @@ window.LDD = window.LDD || {};
     // sweeps
     b.sweepCd -= dt;
     if (b.sweepCd <= 0) {
-      b.sweepCd = Math.max(1.8, (b.final ? 2.4 : 3.2) - (ph - 1) * 0.3);
+      b.sweepCd = Math.max(2.2, (b.final ? 3.0 : 4.0) - (ph - 1) * 0.3);
       this.spawnLaserSweep();
       if (b.key === 'kraken' || b.key === 'omega') {
         // extra sweep
@@ -337,7 +337,7 @@ window.LDD = window.LDD || {};
     if (b.key === 'volt' || b.key === 'omega') {
       b.lightningCd -= dt;
       if (b.lightningCd <= 0) {
-        b.lightningCd = Math.max(1.6, 2.6 - (ph - 1) * 0.4);
+        b.lightningCd = Math.max(2.0, 3.4 - (ph - 1) * 0.4);
         var lx = clamp(this.ship.x + (this.lrand() - 0.5) * 60, ROAD.x + 12, ROAD.right - 12);
         this.addHazard({ kind: 'lane', x: lx, warn: 650, fire: 260 });
         if (ph >= 2) {
@@ -352,7 +352,7 @@ window.LDD = window.LDD || {};
     if (b.key === 'kraken' || b.key === 'omega') {
       b.armCd -= dt;
       if (b.armCd <= 0) {
-        b.armCd = Math.max(1.4, 2.2 - (ph - 1) * 0.3);
+        b.armCd = Math.max(1.8, 2.8 - (ph - 1) * 0.3);
         var yarm = this.lrandBetween(this.H * 0.45, this.H * 0.75);
         var len = ROAD.w * 0.42;
         this.addHazard({ kind: 'sweep', x: ROAD.x + 4, y: yarm, len: len, dir: 1, warn: 700, fire: 900 });
@@ -364,7 +364,7 @@ window.LDD = window.LDD || {};
     if (b.key === 'omega') {
       b.ringCd -= dt;
       if (b.ringCd <= 0) {
-        b.ringCd = Math.max(2.6, 4.4 - (ph - 1) * 0.6);
+        b.ringCd = Math.max(3.0, 5.4 - (ph - 1) * 0.6);
         for (var r = 0; r < 12; r++) {
           var ra = (Math.PI * 2 * r) / 12 + b.t;
           this.foeShoot(b.x, b.y, Math.cos(ra) * 200, Math.sin(ra) * 200);
@@ -472,7 +472,9 @@ window.LDD = window.LDD || {};
         this.spawnLevelEnemy();
       }
     }
-    if (this.kills >= this.killTarget && !this.levelDone) this.campaignWin();
+    // a boss level is won only after its boss goes down (killBoss adds the
+    // boss kills and then calls campaignWin itself)
+    if (this.kills >= this.killTarget && !this.levelDone && (!d.boss || this.bossCleared)) this.campaignWin();
   };
   /* ------------------------------------------------------------ win / fail -- */
   GameScene.prototype.campaignWin = function () {
