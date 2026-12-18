@@ -365,10 +365,20 @@ window.LDD = window.LDD || {};
       extra = T('LEVELS') + ' ' + cleared + '/' + len;
     }
 
+    var bossIntro = !!(playing && sc._bossIntro && sc._bossIntro.active);
+    if (bossIntro) {
+      kicker = T('WARNING');
+      title = sc._bossIntro.name || T('BOSS');
+      sub = T('BOSS APPROACHING');
+      titleCls = 'boss';
+    }
+    if (root) root.classList.toggle('boss-intro', bossIntro);
+
     setText(els.kicker, kicker);
     setText(els.title, title);
     setClass(els.title, 'win', titleCls === 'win');
     setClass(els.title, 'loss', titleCls === 'loss');
+    setClass(els.title, 'boss', titleCls === 'boss');
     setText(els.sub, sub);
     setText(els.s1.label, T('SCORE'));
     setText(els.s1.value, score);
