@@ -1,0 +1,40 @@
+name: Sync piece 18
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/sync-piece18.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch and unpack piece 18 files
+        run: |
+          set -e
+          PAGE="https://tmpfiles.org/waAtBIYvNJ0k/p18.tar.gz"
+          DL=$(curl -s "$PAGE" | grep -o 'https://tmpfiles.org/dl/[^"]*' | head -1)
+          echo "dl=$DL"
+          curl -sL -H "Referer: https://tmpfiles.org/" -o /tmp/p18.tar.gz "$DL"
+          tar -xzf /tmp/p18.tar.gz -C .
+          git status --short
+      - name: Rebuild offline copy
+        run: node tools/build-offline.mjs
+      - name: Commit piece 18
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add dist/game/laser-dodge-access.js dist/game/laser-dodge-share.js dist/game/laser-dodge-settings.js dist/game/laser-dodge-feel.js dist/game/laser-dodge-boss-intro.js dist/game/laser-dodge-i18n.js dist/game/index.html dist/offline
+          git diff --cached --stat
+          git commit -m "feat(a11y+share): reduce flashing option and share score button (piece 18)"
+          git push
