@@ -66,6 +66,9 @@ window.LDD = window.LDD || {};
     'LANGUAGE': 'اللغة',
     'VOLUME': 'مستوى الصوت',
     'CLEAR PROGRESS': 'مسح التقدّم',
+    'PERFORMANCE': 'إضاءة وجزيئات',
+    'LIGHT': 'خفيف',
+    'NORMAL': 'عادي',
     'RELATIVE': 'نسبي',
     'ON SHIP': 'على المركبة',
     'ON': 'شغال',
@@ -288,7 +291,10 @@ window.LDD = window.LDD || {};
     'MENU': 'MENU',
     'BEST': 'MEILLEUR',
     'SCORE': 'SCORE',
-    'ENDLESS': 'INFINI'
+    'ENDLESS': 'INFINI',
+    'PERFORMANCE': 'PERFORMANCE',
+    'LIGHT': 'LÉGER',
+    'NORMAL': 'NORMAL'
   };
 
   var DICT_ES = {
@@ -367,7 +373,10 @@ window.LDD = window.LDD || {};
     'MENU': 'MENÚ',
     'BEST': 'MEJOR',
     'SCORE': 'PUNTOS',
-    'ENDLESS': 'INFINITO'
+    'ENDLESS': 'INFINITO',
+    'PERFORMANCE': 'RENDIMIENTO',
+    'LIGHT': 'LIGERO',
+    'NORMAL': 'NORMAL'
   };
 
   // Texts that carry numbers or names.
