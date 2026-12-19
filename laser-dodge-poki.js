@@ -14,7 +14,12 @@ window.LDD = window.LDD || {};
 (function (LDD) {
   'use strict';
 
-  var sdk = window.PokiSDK;
+  var sdk = window.PokiSDK || null;
+  var initStarted = false;
+  function sdkNow() {
+    if (!sdk && window.PokiSDK) sdk = window.PokiSDK;
+    return sdk;
+  }
   var ready = false;
   var loadingDone = false;
   var busy = false;
@@ -22,13 +27,16 @@ window.LDD = window.LDD || {};
 
   function call(name) {
     try {
-      if (sdk && typeof sdk[name] === 'function') return sdk[name]();
+      var s = sdkNow();
+      if (s && typeof s[name] === 'function') return s[name]();
     } catch (e) { /* the game must never break on an SDK error */ }
     return null;
   }
 
   function init() {
-    if (!sdk || typeof sdk.init !== 'function') return;
+    var s = sdkNow();
+    if (!s || typeof s.init !== 'function' || initStarted) return;
+    initStarted = true;
     var p = call('init');
     if (!p || typeof p.then !== 'function') return;
     p.then(function () {
@@ -39,7 +47,7 @@ window.LDD = window.LDD || {};
   }
 
   function markLoadingDone() {
-    try { sdk.gameLoadingFinished(); } catch (e) {}
+    try { sdkNow().gameLoadingFinished(); } catch (e) {}
   }
 
   LDD.ads = {
@@ -69,7 +77,7 @@ window.LDD = window.LDD || {};
       };
       var ad;
       try {
-        ad = sdk.commercialBreak();
+        ad = sdkNow().commercialBreak();
       } catch (e) {
         return Promise.resolve(done(false));
       }
@@ -82,7 +90,8 @@ window.LDD = window.LDD || {};
     adPlaying: false,
     /** True when the SDK is ready and rewardedBreak can be offered. */
     rewardedAvailable: function () {
-      return !!(ready && rewardedOk && sdk && typeof sdk.rewardedBreak === 'function');
+      var s = sdkNow();
+      return !!(ready && rewardedOk && s && typeof s.rewardedBreak === 'function');
     },
     /**
      * One rewarded ad. Resolves true only when the ad finished, false when it
@@ -90,7 +99,8 @@ window.LDD = window.LDD || {};
      * held while the ad plays and come back when it ends.
      */
     rewarded: function () {
-      if (!ready || busy || !sdk || typeof sdk.rewardedBreak !== 'function') return Promise.resolve(false);
+      var s = sdkNow();
+      if (!ready || busy || !s || typeof s.rewardedBreak !== 'function') return Promise.resolve(false);
       busy = true;
       LDD.ads.adPlaying = true;
       call('gameplayStop');
@@ -108,7 +118,7 @@ window.LDD = window.LDD || {};
       };
       var ad;
       try {
-        ad = sdk.rewardedBreak();
+        ad = sdkNow().rewardedBreak();
       } catch (e) {
         rewardedOk = false;
         return Promise.resolve(done(false));
@@ -125,6 +135,15 @@ window.LDD = window.LDD || {};
   };
 
   init();
+  // The SDK script is async now, so it can arrive after this file. Retry for a while.
+  if (!sdkNow()) {
+    var sdkTries = 0;
+    var sdkTimer = setInterval(function () {
+      sdkTries++;
+      if (sdkNow()) { clearInterval(sdkTimer); init(); }
+      else if (sdkTries >= 40) clearInterval(sdkTimer);
+    }, 250);
+  }
 
   // The boot overlay fades at about this time; Poki wants the callback after it.
   if (document.readyState === 'complete') {

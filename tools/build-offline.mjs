@@ -166,7 +166,7 @@ if (!logo || !logoPortrait) fail('boot logo missing from the offline map', ['ass
 html = html.replace('srcset="assets/brand/sakka-labs-portrait.webp"', 'srcset="' + logoPortrait + '"');
 html = html.replace('src="assets/brand/sakka-labs.webp"', 'src="' + logo + '"');
 
-const pokiBlock = /\s*<!-- Real Poki SDK v2\.[^\n]*-->\s*\n\s*<script src="https:\/\/game-cdn\.poki\.com\/scripts\/v2\/poki-sdk\.js"><\/script>/;
+const pokiBlock = /\s*<!-- Real Poki SDK v2\.[^\n]*-->\s*\n\s*<script(?: async)? src="https:\/\/game-cdn\.poki\.com\/scripts\/v2\/poki-sdk\.js"><\/script>/;
 if (!pokiBlock.test(html)) fail('could not find the Poki SDK tag in index.html', ['index.html']);
 html = html.replace(pokiBlock, '\n  <!-- Offline build: the Poki SDK needs the network, so it is left out. -->');
 
