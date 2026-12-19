@@ -43,6 +43,12 @@ window.LDD = window.LDD || {};
     return g && g.scene && g.scene.scenes && g.scene.scenes[0];
   }
 
+  // Reduce flashing: no fast pulse on the warning band / border / name, and no
+  // pulsing boss frame. Camera flashes are softened by laser-dodge-access.js.
+  function calm() {
+    return !!(LDD.reduceFlashOn && LDD.reduceFlashOn());
+  }
+
   /* ---------------------------------------------------------------- build --- */
 
   function build(sc) {
@@ -106,7 +112,10 @@ window.LDD = window.LDD || {};
     if (inName && !bi.named) { bi.named = true; onName(sc, bi); }
     bi.warned = true;
 
-    var pulse = 0.5 + 0.5 * Math.sin(bi.t * 21);
+    var isCalm = calm();
+    var pulse = isCalm ? 0.5 : 0.5 + 0.5 * Math.sin(bi.t * 21);
+    bi.pulse = +pulse.toFixed(3);
+    bi.calm = isCalm;
     var bandY = Math.round(H * 0.245);
     var bandH = 56;
     var col = inName ? bi.color : HOT;
@@ -138,7 +147,7 @@ window.LDD = window.LDD || {};
     var wOut = inName ? Math.max(0, 1 - (bi.t - nameAt) / 0.16) : 1;
     var wa = wIn * wOut;
     ui.warnText.setPosition(W / 2, bandY + bandH / 2 - 4);
-    ui.warnText.setAlpha(wa).setScale(0.84 + 0.16 * wIn + 0.02 * pulse);
+    ui.warnText.setAlpha(wa).setScale(0.84 + 0.16 * wIn + (isCalm ? 0.01 : 0.02 * pulse));
     ui.warnSub.setPosition(W / 2, bandY + bandH + 16);
     ui.warnSub.setAlpha(wa * 0.95);
 
@@ -147,7 +156,7 @@ window.LDD = window.LDD || {};
     var grow = inName ? Math.min(1, (bi.t - nameAt) / (bi.dur * 0.3)) : 0;
     var nameY = Math.round(H * 0.41);
     ui.nameText.setPosition(W / 2, nameY);
-    ui.nameText.setAlpha(na).setScale(0.7 + 0.3 * grow + 0.012 * Math.sin(bi.t * 28));
+    ui.nameText.setAlpha(na).setScale(0.7 + 0.3 * grow + (isCalm ? 0 : 0.012 * Math.sin(bi.t * 28)));
     ui.nameSub.setPosition(W / 2, nameY + 42);
     ui.nameSub.setAlpha(na * 0.95);
   }
@@ -267,10 +276,13 @@ window.LDD = window.LDD || {};
   function aura(sc) {
     var b = sc.boss && sc.boss.hp > 0 && sc.mode === 'play' && sc.campaign && !sc._bossIntro;
     if (!b) {
+      sc._bossAuraMode = 'off';
       if (sc._bossAuraLayer && sc._bossAuraLayer.visible) sc._bossAuraLayer.setVisible(false);
       if (sc.bossArt && sc.bossArt.__au) { sc.bossArt.setAlpha(1); sc.bossArt.__au = false; }
       return;
     }
+    var isCalm = calm();
+    sc._bossAuraMode = isCalm ? 'steady' : 'pulse';
     if (!sc._bossAuraLayer) sc._bossAuraLayer = sc.add.graphics().setDepth(20);
     var g = sc._bossAuraLayer;
     g.setVisible(true);
@@ -279,6 +291,16 @@ window.LDD = window.LDD || {};
     var W = LDD.W;
     var H = sc.H || 844;
     var rt = sc.runTime || 0;
+    if (isCalm) {
+      // steady soft frame, no flicker on the boss picture
+      g.lineStyle(5, col, 0.2);
+      g.strokeRoundedRect(4, 4, W - 8, H - 8, 12);
+      g.lineStyle(12, col, 0.1);
+      g.strokeRoundedRect(1, 1, W - 2, H - 2, 14);
+      if (sc.bossArt && sc.bossArt.visible) sc.bossArt.setAlpha(1);
+      if (sc.bossArt) sc.bossArt.__au = false;
+      return;
+    }
     g.lineStyle(5, col, 0.16 + 0.1 * Math.sin(rt * 6.5));
     g.strokeRoundedRect(4, 4, W - 8, H - 8, 12);
     g.lineStyle(12, col, 0.08 + 0.07 * Math.sin(rt * 6.5 + 1.1));
@@ -317,6 +339,7 @@ window.LDD = window.LDD || {};
       if (!b) return { active: false };
       return {
         active: !!b.active, phase: b.phase, t: +b.t.toFixed(2), dur: b.dur, short: !!b.short, named: !!b.named,
+        pulse: b.pulse, calm: !!b.calm,
         name: b.name, key: b.key, level: b.level || 0, endless: !!b.endless,
         warningText: sc._bossIntroUi ? sc._bossIntroUi.warnText.text : '',
         nameText: sc._bossIntroUi ? sc._bossIntroUi.nameText.text : '',

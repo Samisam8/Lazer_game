@@ -1,8 +1,9 @@
 /* ============================================================================
  *  LASER DODGE & DASH — settings modal, auto-fire and haptics
  *  Saved switches: CONTROL MODE, AUTO-FIRE, SHAKE, VIBRATION, SOUND, LANGUAGE,
- *  VOLUME and CLEAR PROGRESS. Keys: laserdash.auto.v1, laserdash.lang.v1,
- *  laserdash.haptic.v1, laserdash.vol.v1 (sound and shake keep their old keys).
+ *  VOLUME, CLEAR PROGRESS, PERFORMANCE and REDUCE FLASHING. Keys: laserdash.auto.v1,
+ *  laserdash.lang.v1, laserdash.haptic.v1, laserdash.vol.v1, laserdash.flash.v1
+ *  (sound and shake keep their old keys).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -54,7 +55,7 @@ window.LDD = window.LDD || {};
     this.paintSettings();
   };
 
-  var ROWS = [146, 196, 246, 296, 346, 396, 446, 496, 546];
+  var ROWS = [146, 193, 240, 287, 334, 381, 428, 475, 522, 569];
 
   /* -------------------------------------------------------------- settings --- */
 
@@ -69,9 +70,9 @@ window.LDD = window.LDD || {};
     dim.fillRect(0, -1400, W, 3400);
     var panel = this.add.graphics();
     panel.fillStyle(C.bg, 0.98);
-    panel.fillRoundedRect(20, 70, W - 40, 558, 18);
+    panel.fillRoundedRect(20, 70, W - 40, 588, 18);
     panel.lineStyle(1.6, C.cyan, 0.65);
-    panel.strokeRoundedRect(20, 70, W - 40, 558, 18);
+    panel.strokeRoundedRect(20, 70, W - 40, 588, 18);
     var head = this.add.text(42, 96, 'SETTINGS', {
       fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#ffb800',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
@@ -85,7 +86,7 @@ window.LDD = window.LDD || {};
     layer.add([dim, panel, head, closeX, rule]);
 
     var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'VIBRATION', 'SOUND FX',
-      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS', 'PERFORMANCE']; 
+      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS', 'PERFORMANCE', 'REDUCE FLASHING'];
     for (var i = 0; i < labels.length; i++) {
       var y = ROWS[i];
       var lab = this.add.text(42, y - 7, labels[i], {
@@ -176,7 +177,14 @@ window.LDD = window.LDD || {};
       LDD.audio.ui();
     });
 
-    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 598, 200, 40, function () {
+    this.menuFlashBtn = mk('OFF', ROWS[9], COL.cyan, function () {
+      var on = !(LDD.reduceFlashOn && LDD.reduceFlashOn());
+      if (LDD.setReduceFlash) LDD.setReduceFlash(on);
+      self.paintSettings();
+      LDD.audio.ui();
+    });
+
+    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 620, 200, 40, function () {
       self.closeSettings();
     }, { size: 12, color: C.cyan });
     this.settingsCloseBtn.group = 'settings';
@@ -264,6 +272,11 @@ window.LDD = window.LDD || {};
       var perfLight = !!(LDD.perf && LDD.perf.active());
       this.menuPerfBtn.t.setText(perfLight ? 'LIGHT' : 'NORMAL');
       this.menuPerfBtn.t.setColor(perfLight ? '#ffb800' : '#9dff6b');
+    }
+    if (this.menuFlashBtn) {
+      var flashSafe = !!(LDD.reduceFlashOn && LDD.reduceFlashOn());
+      this.menuFlashBtn.t.setText(flashSafe ? 'ON' : 'OFF');
+      this.menuFlashBtn.t.setColor(flashSafe ? '#9dff6b' : '#94a3b8');
     }
   };
 

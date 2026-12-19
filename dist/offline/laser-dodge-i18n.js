@@ -69,6 +69,11 @@ window.LDD = window.LDD || {};
     'PERFORMANCE': 'إضاءة وجزيئات',
     'LIGHT': 'خفيف',
     'NORMAL': 'عادي',
+    'REDUCE FLASHING': 'تقليل الوميض',
+    'SHARE SCORE': 'شارك نتيجتك',
+    'COPIED ✓': 'تنسخ ✓',
+    'I reached stage {n} in Laser Dodge & Dash with {score} points! Can you beat me?': 'وصلت للمرحلة {n} فـ Laser Dodge & Dash بـ {score} نقطة! تقدر تفوتني؟',
+    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': 'وصلت للموجة {n} فـ Laser Dodge & Dash بـ {score} نقطة! تقدر تفوتني؟',
     'RELATIVE': 'نسبي',
     'ON SHIP': 'على المركبة',
     'ON': 'شغال',
@@ -294,7 +299,12 @@ window.LDD = window.LDD || {};
     'ENDLESS': 'INFINI',
     'PERFORMANCE': 'PERFORMANCE',
     'LIGHT': 'LÉGER',
-    'NORMAL': 'NORMAL'
+    'NORMAL': 'NORMAL',
+    'REDUCE FLASHING': 'RÉDUIRE LES FLASHES',
+    'SHARE SCORE': 'PARTAGER LE SCORE',
+    'COPIED ✓': 'COPIÉ ✓',
+    'I reached stage {n} in Laser Dodge & Dash with {score} points! Can you beat me?': "J'ai atteint le niveau {n} dans Laser Dodge & Dash avec {score} points ! Tu peux faire mieux ?",
+    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': "J'ai atteint la vague {n} dans Laser Dodge & Dash avec {score} points ! Tu peux faire mieux ?"
   };
 
   var DICT_ES = {
@@ -376,7 +386,12 @@ window.LDD = window.LDD || {};
     'ENDLESS': 'INFINITO',
     'PERFORMANCE': 'RENDIMIENTO',
     'LIGHT': 'LIGERO',
-    'NORMAL': 'NORMAL'
+    'NORMAL': 'NORMAL',
+    'REDUCE FLASHING': 'REDUCIR DESTELLOS',
+    'SHARE SCORE': 'COMPARTIR PUNTUACIÓN',
+    'COPIED ✓': 'COPIADO ✓',
+    'I reached stage {n} in Laser Dodge & Dash with {score} points! Can you beat me?': '¡Llegué a la etapa {n} en Laser Dodge & Dash con {score} puntos! ¿Puedes superarme?',
+    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': '¡Llegué a la oleada {n} en Laser Dodge & Dash con {score} puntos! ¿Puedes superarme?'
   };
 
   // Texts that carry numbers or names.

@@ -216,6 +216,12 @@ window.LDD = window.LDD || {};
     ref.buttons.push(makeBtn(sc, layer, 'DOUBLE COINS \u00D72', 'double', function () {
       onDouble(self);
     }));
+    ref.buttons.push(makeBtn(sc, layer, 'SHARE SCORE', 'secondary', function () {
+      if (LDD.share && LDD.share.score) LDD.share.score(self);
+    }));
+    ref.shareIcon = sc.add.graphics();
+    ref.shareIconOn = false;
+    layer.add(ref.shareIcon);
     sc._runEnd = ref;
     return ref;
   }
@@ -249,6 +255,39 @@ window.LDD = window.LDD || {};
     if (b.t._setText) b.t._setText(txt); else b.t.setText(txt);
   }
 
+  // Small share glyph (three linked dots) to the left of the SHARE SCORE label.
+  function drawShareIcon(cfg) {
+    var b = cfg.buttons[4];
+    var g = cfg.shareIcon;
+    if (!g) return;
+    g.clear();
+    cfg.shareIconOn = false;
+    if (!b || !b.visible) return;
+    var tw = b.t.width || 120;
+    var cx = b.t.x - tw / 2 - 18;
+    var cy = b.y;
+    var col = 0xffd9a8;
+    g.lineStyle(2, col, 0.9);
+    g.fillStyle(col, 0.95);
+    var ax = cx - 6, ay = cy, bx = cx + 6, by = cy - 7, dy = cy + 7;
+    g.lineBetween(ax, ay, bx, by);
+    g.lineBetween(ax, ay, bx, dy);
+    g.fillCircle(ax, ay, 3);
+    g.fillCircle(bx, by, 3);
+    g.fillCircle(bx, dy, 3);
+    cfg.shareIconOn = true;
+  }
+
+  function placeShare(cfg, y, w, h, size) {
+    placeBtn(cfg.buttons[4], 'secondary', y, w, h, size, '#ffd9a8');
+    cfg.buttons[4].t.x = W / 2 + 10;
+    drawShareIcon(cfg);
+  }
+
+  LDD.syncShareIcon = function (sc) {
+    if (sc && sc._runEnd) drawShareIcon(sc._runEnd);
+  };
+
   function placeEnd(cfg, win, hasNext, showDouble) {
     var i;
     syncMenuLang(cfg.buttons[2]);
@@ -258,28 +297,34 @@ window.LDD = window.LDD || {};
       cfg.buttons[i].g.setVisible(false);
       cfg.buttons[i].t.setVisible(false);
     }
+    if (cfg.shareIcon) cfg.shareIcon.clear();
+    cfg.shareIconOn = false;
     if (win && hasNext) {
       if (showDouble) {
-        // win + rewarded ad: NEXT, RETRY, DOUBLE COINS, MENU link
-        placeBtn(cfg.buttons[0], 'primary', 398, W - 64, 64, 24, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 472, W - 64, 48, 16, '#ffd9a8');
-        placeBtn(cfg.buttons[3], 'double', 528, W - 64, 46, 17, '#ffd257');
-        placeBtn(cfg.buttons[2], 'link', 586, 170, 34, 12.5, '#9aa4b5');
+        // win + rewarded ad: NEXT, RETRY, DOUBLE COINS, SHARE, MENU link
+        placeBtn(cfg.buttons[0], 'primary', 394, W - 64, 58, 22, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 454, W - 64, 42, 15, '#ffd9a8');
+        placeBtn(cfg.buttons[3], 'double', 498, W - 64, 40, 15.5, '#ffd257');
+        placeShare(cfg, 542, W - 64, 40, 14);
+        placeBtn(cfg.buttons[2], 'link', 588, 170, 30, 12, '#9aa4b5');
       } else {
-        // win: big orange NEXT, smaller RETRY, small MENU link
-        placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 64, 24, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 50, 16, '#ffd9a8');
-        placeBtn(cfg.buttons[2], 'link', 552, 170, 38, 12.5, '#9aa4b5');
+        // win: big orange NEXT, RETRY, SHARE, small MENU link
+        placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 60, 24, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 472, W - 64, 46, 16, '#ffd9a8');
+        placeShare(cfg, 524, W - 64, 42, 14.5);
+        placeBtn(cfg.buttons[2], 'link', 572, 170, 34, 12.5, '#9aa4b5');
       }
     } else if (showDouble) {
-      // loss (or last level) + rewarded ad: RETRY, DOUBLE COINS, MENU
-      placeBtn(cfg.buttons[1], 'primary', 396, W - 64, 64, 24, '#1a0d00');
-      placeBtn(cfg.buttons[3], 'double', 470, W - 64, 48, 17, '#ffd257');
-      placeBtn(cfg.buttons[2], 'secondary', 528, W - 64, 50, 16, '#ffd9a8');
+      // loss (or last level) + rewarded ad: RETRY, DOUBLE COINS, SHARE, MENU
+      placeBtn(cfg.buttons[1], 'primary', 388, W - 64, 58, 22, '#1a0d00');
+      placeBtn(cfg.buttons[3], 'double', 448, W - 64, 42, 15.5, '#ffd257');
+      placeShare(cfg, 494, W - 64, 40, 14);
+      placeBtn(cfg.buttons[2], 'secondary', 540, W - 64, 48, 16, '#ffd9a8');
     } else {
-      // loss (or last level): big orange RETRY, wide MENU secondary
-      placeBtn(cfg.buttons[1], 'primary', 404, W - 64, 64, 24, '#1a0d00');
-      placeBtn(cfg.buttons[2], 'secondary', 488, W - 64, 50, 16, '#ffd9a8');
+      // loss (or last level): big orange RETRY, SHARE, wide MENU secondary
+      placeBtn(cfg.buttons[1], 'primary', 404, W - 64, 58, 23, '#1a0d00');
+      placeShare(cfg, 472, W - 64, 44, 15);
+      placeBtn(cfg.buttons[2], 'secondary', 530, W - 64, 48, 16, '#ffd9a8');
     }
   }
 
@@ -354,6 +399,7 @@ window.LDD = window.LDD || {};
     if (!sc) return;
     sc._endSeq = (sc._endSeq || 0) + 1;
     if (sc._endTimer) { clearTimeout(sc._endTimer); sc._endTimer = 0; }
+    if (sc._shareTimer) { clearTimeout(sc._shareTimer); sc._shareTimer = 0; }
     sc._runEndActive = false;
     sc._slowEnd = 0;
     if (sc._runEnd) {
@@ -370,6 +416,8 @@ window.LDD = window.LDD || {};
     sc._doubleExtra = 0;
     cfg.buttons[3].disabled = false;
     cfg.buttons[3].t.setColor('#ffd257');
+    if (sc._shareTimer) { clearTimeout(sc._shareTimer); sc._shareTimer = 0; }
+    if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, 'SHARE SCORE');
     var camp = !!sc.campaign && sc.levelNum > 0;
     var d = sc.levelDef;
     var last = camp && d && d.n >= LDD.LEVELS.length;
@@ -563,6 +611,13 @@ window.LDD = window.LDD || {};
           busy: !!sc._doubleBusy,
           extra: sc._doubleExtra || 0,
           coinVal: cfg.coinVal || 0
+        },
+        share: {
+          visible: !!(cfg.buttons[4] && cfg.buttons[4].visible),
+          label: cfg.buttons[4] ? cfg.buttons[4].t.text : '',
+          en: cfg.buttons[4] ? cfg.buttons[4].t._en : '',
+          icon: !!cfg.shareIconOn,
+          last: LDD.share && LDD.share.last ? LDD.share.last() : null
         },
         buttons: cfg.buttons.map(function (b) {
           return { label: b.t.text, x: b.x, y: b.y, w: b.w, h: b.h, visible: b.visible };
