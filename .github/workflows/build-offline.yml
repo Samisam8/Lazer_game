@@ -21,43 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Materialize store assets (temporary transfer step)
-        run: |
-          set -euo pipefail
-          grab() {
-            local url
-            url=$(curl -fsSL --retry 5 --retry-delay 3 "https://tmpfiles.org/$1" | grep -o 'https://tmpfiles.org/dl/[^"]*' | head -1)
-            mkdir -p "$(dirname "$2")"
-            curl -fsSL --retry 5 --retry-delay 3 -H "Referer: https://tmpfiles.org/" -o "$2" "$url"
-          }
-          grab "wXAqBA3PUrUW/icon-512.png" assets/poki/icon-512.png
-          grab "wKAvBG33URLD/icon-512.webp" assets/poki/icon-512.webp
-          grab "wRA5B43OUKTf/screenshot-1.png" assets/poki/screenshot-1.png
-          grab "waAwBJ30UgJ4/screenshot-1.webp" assets/poki/screenshot-1.webp
-          grab "whAoBZ38US5d/screenshot-2.png" assets/poki/screenshot-2.png
-          grab "w6AEB33XUu0j/screenshot-2.webp" assets/poki/screenshot-2.webp
-          grab "wvAcB53gUS7O/screenshot-3.png" assets/poki/screenshot-3.png
-          grab "wAAABS35U9yd/screenshot-3.webp" assets/poki/screenshot-3.webp
-          grab "wHADBH3ITttl/site-manifest.txt" assets/poki/site.webmanifest
-          grab "wDAtBC3qTL07/build-offline.mjs" tools/build-offline.mjs
-          grab "w2AhBi3HTKyi/poki-submission.md" docs/poki-submission.md
-          grab "wjAXBl35d4WX/index.html.gz" /tmp/index.html.gz
-          gunzip -c /tmp/index.html.gz > index.html
-          cat > /tmp/sums.txt <<'SUMS'
-          946a17bc6010a5b758b7453073a82b6c098f85398be3cf7c17512181ade997b6  index.html
-          064a64f11daf2f613087eacd7cdd6550613dff42e6135716d4ff6917419aaf7c  tools/build-offline.mjs
-          d14aac9ed839ce7ce5e2fc90e3b20eb797d32b63fa3745ccd67fbd531aa75a63  docs/poki-submission.md
-          270655147f2487dc9aeb743f9c701fae2664312584a529c7f742c80cbd7fb90d  assets/poki/site.webmanifest
-          1e00475c1f6b39642e3766ff12f37714987d23506e73b17d88d3996b3f170c54  assets/poki/icon-512.png
-          90b45a508774e2ff5e12d98282df921a1f862de264b6c74166df1de81ce570f0  assets/poki/icon-512.webp
-          61727111f4b3659076680536681ce5b836036c38777f0c4013e61cbc491a7e4c  assets/poki/screenshot-1.png
-          11647017976c4818e7aad728631c4472c563b5e4e19ae97cd68b5b312f1d066c  assets/poki/screenshot-1.webp
-          68d326179160509101fdc158c0d45a00a3eca9b50c3b44f8a1da097b8b76a075  assets/poki/screenshot-2.png
-          0474c8ca34557df78c71cebd539c450df0cae76ab1c9cb9086336d40de6fc90b  assets/poki/screenshot-2.webp
-          b8b17dab9d37e2029c1a591012f96023e450d97ffb8e74a051b6ac82da1da50d  assets/poki/screenshot-3.png
-          a915e7c0478b60229ba6491a813de5316c75a311ef5081ea0e98a7145956df62  assets/poki/screenshot-3.webp
-          SUMS
-          sha256sum -c /tmp/sums.txt
       - name: Build dist/offline and the zip
         run: node tools/build-offline.mjs
       - name: Check the offline copy
@@ -70,10 +33,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add dist/offline assets/poki index.html tools/build-offline.mjs docs/poki-submission.md
+          git add dist/offline
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
-          git commit -m "feat: Poki identity — icon 512, 3 store screenshots, manifest (piece 17)"
+          git commit -m "Build offline copy (dist/offline)"
           git push
