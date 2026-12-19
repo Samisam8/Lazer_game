@@ -1,0 +1,25 @@
+{
+  "name": "Laser Dodge & Dash",
+  "short_name": "Laser Dodge",
+  "description": "Fly the space highway with one thumb. Dodge lasers, shoot machines and aliens, chain combos across ten galaxies.",
+  "start_url": "../../index.html",
+  "scope": "../../",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

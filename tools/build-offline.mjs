@@ -92,9 +92,11 @@ function fail(title, list) {
 const assetRoot = path.join(GAME, 'assets');
 if (!fs.existsSync(assetRoot)) fail('assets folder not found in ' + GAME, ['assets/']);
 
+// assets/poki holds the store icon and screenshots. The game never loads them,
+// so they stay out of the offline map and out of the offline zip.
 const onDisk = walk(assetRoot)
   .map((p) => path.relative(GAME, p).split(path.sep).join('/'))
-  .filter((rel) => rel.startsWith('assets/') && !rel.startsWith('assets/vendor/'))
+  .filter((rel) => rel.startsWith('assets/') && !rel.startsWith('assets/vendor/') && !rel.startsWith('assets/poki/'))
   .sort();
 
 const missingOnDisk = REQUIRED.filter((r) => !onDisk.includes(r));
@@ -110,7 +112,9 @@ for (const f of fs.readdirSync(GAME)) {
   if (!/\.(html|js|css)$/.test(f)) continue;
   const text = fs.readFileSync(path.join(GAME, f), 'utf8');
   let m;
-  while ((m = refRe.exec(text))) literalRefs.add(m[0]);
+  while ((m = refRe.exec(text))) {
+    if (!m[0].startsWith('assets/poki/')) literalRefs.add(m[0]);
+  }
 }
 const missingRefs = [...literalRefs].filter((r) => !onDisk.includes(r));
 if (missingRefs.length) fail('code references assets that do not exist', missingRefs);
@@ -165,6 +169,15 @@ const logoPortrait = map['assets/brand/sakka-labs-portrait.webp'];
 if (!logo || !logoPortrait) fail('boot logo missing from the offline map', ['assets/brand/sakka-labs.webp', 'assets/brand/sakka-labs-portrait.webp']);
 html = html.replace('srcset="assets/brand/sakka-labs-portrait.webp"', 'srcset="' + logoPortrait + '"');
 html = html.replace('src="assets/brand/sakka-labs.webp"', 'src="' + logo + '"');
+
+// page icon: tiny inline webp so the offline page keeps a real favicon;
+// the apple-touch icon and the manifest link are dropped (both need files).
+const iconPath = path.join(GAME, 'assets/poki/icon-512.webp');
+if (!fs.existsSync(iconPath)) fail('Poki icon missing', ['assets/poki/icon-512.webp']);
+const iconUri = 'data:image/webp;base64,' + fs.readFileSync(iconPath).toString('base64');
+html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/webp" href="' + iconUri + '" />');
+html = html.replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '');
+html = html.replace(/\s*<link rel="manifest"[^>]*>/, '');
 
 const pokiBlock = /\s*<!-- Real Poki SDK v2\.[^\n]*-->\s*\n\s*<script(?: async)? src="https:\/\/game-cdn\.poki\.com\/scripts\/v2\/poki-sdk\.js"><\/script>/;
 if (!pokiBlock.test(html)) fail('could not find the Poki SDK tag in index.html', ['index.html']);
