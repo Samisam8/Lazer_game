@@ -25,7 +25,7 @@ jobs:
           DL=$(curl -s "$PAGE" | grep -o 'https://tmpfiles.org/dl/[^"]*' | head -1)
           echo "dl=$DL"
           curl -sL -H "Referer: https://tmpfiles.org/" -o /tmp/p18.tar.gz "$DL"
-          tar -xzf /tmp/p18.tar.gz -C .
+          tar -xzf /tmp/p18.tar.gz --strip-components=2 -C .
           git status --short
       - name: Rebuild offline copy
         run: node tools/build-offline.mjs
@@ -34,7 +34,7 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add dist/game/laser-dodge-access.js dist/game/laser-dodge-share.js dist/game/laser-dodge-settings.js dist/game/laser-dodge-feel.js dist/game/laser-dodge-boss-intro.js dist/game/laser-dodge-i18n.js dist/game/index.html dist/offline
+          git add laser-dodge-access.js laser-dodge-share.js laser-dodge-settings.js laser-dodge-feel.js laser-dodge-boss-intro.js laser-dodge-i18n.js index.html dist/offline
           git diff --cached --stat
           git commit -m "feat(a11y+share): reduce flashing option and share score button (piece 18)"
           git push
