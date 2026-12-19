@@ -93,6 +93,25 @@ window.LDD = window.LDD || {};
       g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
       return;
     }
+    if (b.style === 'revive') {
+      if (b.disabled) {
+        g.fillStyle(0x14171d, 0.9);
+        g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+        g.lineStyle(1.4, 0x3a4250, 0.8);
+        g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+        return;
+      }
+      // orange dock style: dark glass with an orange rim and a soft top highlight
+      g.fillStyle(0x1c0f04, 0.95);
+      g.fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+      g.fillStyle(ORANGE, 0.2);
+      g.fillRoundedRect(b.x - b.w / 2 + 2, b.y - b.h / 2 + 2, b.w - 4, b.h * 0.45, 10);
+      g.lineStyle(1.9, 0xff9a3c, 0.98);
+      g.strokeRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 13);
+      g.lineStyle(1, 0xffe08a, 0.35);
+      g.strokeRoundedRect(b.x - b.w / 2 + 4, b.y - b.h / 2 + 4, b.w - 8, b.h - 8, 10);
+      return;
+    }
     if (b.style === 'primary') {
       g.fillStyle(0x1a1206, 0.55);
       g.fillRoundedRect(b.x - b.w / 2 - 3, b.y - b.h / 2 - 3, b.w + 6, b.h + 6, 18);
@@ -222,6 +241,12 @@ window.LDD = window.LDD || {};
     ref.shareIcon = sc.add.graphics();
     ref.shareIconOn = false;
     layer.add(ref.shareIcon);
+    ref.buttons.push(makeBtn(sc, layer, 'REVIVE', 'revive', function () {
+      onRevive(self);
+    }));
+    ref.reviveIcon = sc.add.graphics();
+    ref.reviveIconOn = false;
+    layer.add(ref.reviveIcon);
     sc._runEnd = ref;
     return ref;
   }
@@ -288,7 +313,35 @@ window.LDD = window.LDD || {};
     if (sc && sc._runEnd) drawShareIcon(sc._runEnd);
   };
 
-  function placeEnd(cfg, win, hasNext, showDouble) {
+  // Small "ad" glyph (a video frame with a play triangle) left of the REVIVE label.
+  function drawReviveIcon(cfg) {
+    var b = cfg.buttons[5];
+    var g = cfg.reviveIcon;
+    if (!g) return;
+    g.clear();
+    cfg.reviveIconOn = false;
+    if (!b || !b.visible) return;
+    var tw = b.t.width || 100;
+    var cx = b.t.x - tw / 2 - 21;
+    var cy = b.y;
+    var col = b.disabled ? 0x7b8494 : 0xffd9a8;
+    g.lineStyle(1.9, col, 0.95);
+    g.strokeRoundedRect(cx - 9, cy - 6.5, 18, 13, 3);
+    g.fillStyle(col, 0.95);
+    g.fillTriangle(cx - 2.5, cy - 3.5, cx - 2.5, cy + 3.5, cx + 4, cy);
+    cfg.reviveIconOn = true;
+  }
+
+  function placeRevive(cfg, y, w, h, size, disabled) {
+    var b = cfg.buttons[5];
+    b.disabled = !!disabled;
+    placeBtn(b, 'revive', y, w, h, size, disabled ? '#7b8494' : '#ffd9a8');
+    b.t.x = W / 2 + 10;
+    paintBtn(b);
+    drawReviveIcon(cfg);
+  }
+
+  function placeEnd(cfg, win, hasNext, showDouble, showRevive) {
     var i;
     syncMenuLang(cfg.buttons[2]);
     // hide every button first, then place only the ones this result needs
@@ -299,20 +352,36 @@ window.LDD = window.LDD || {};
     }
     if (cfg.shareIcon) cfg.shareIcon.clear();
     cfg.shareIconOn = false;
+    if (cfg.reviveIcon) cfg.reviveIcon.clear();
+    cfg.reviveIconOn = false;
     if (win && hasNext) {
       if (showDouble) {
-        // win + rewarded ad: NEXT, RETRY, DOUBLE COINS, SHARE, MENU link
-        placeBtn(cfg.buttons[0], 'primary', 394, W - 64, 58, 22, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 454, W - 64, 42, 15, '#ffd9a8');
-        placeBtn(cfg.buttons[3], 'double', 498, W - 64, 40, 15.5, '#ffd257');
-        placeShare(cfg, 542, W - 64, 40, 14);
-        placeBtn(cfg.buttons[2], 'link', 588, 170, 30, 12, '#9aa4b5');
+        // win + rewarded ad: NEXT, RETRY, DOUBLE COINS (>= 44 px tall), SHARE, MENU link
+        placeBtn(cfg.buttons[0], 'primary', 386, W - 64, 56, 22, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 444, W - 64, 40, 15, '#ffd9a8');
+        placeBtn(cfg.buttons[3], 'double', 490, W - 64, 44, 16, '#ffd257');
+        placeShare(cfg, 532, W - 64, 36, 13.5);
+        placeBtn(cfg.buttons[2], 'link', 578, 170, 30, 12, '#9aa4b5');
       } else {
-        // win: big orange NEXT, RETRY, SHARE, small MENU link
+        // win: big orange NEXT, RETRY, small MENU link on its old row, SHARE below
         placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 60, 24, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 472, W - 64, 46, 16, '#ffd9a8');
-        placeShare(cfg, 524, W - 64, 42, 14.5);
-        placeBtn(cfg.buttons[2], 'link', 572, 170, 34, 12.5, '#9aa4b5');
+        placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 46, 16, '#ffd9a8');
+        placeBtn(cfg.buttons[2], 'link', 552, 170, 34, 12.5, '#9aa4b5');
+        placeShare(cfg, 598, W - 64, 42, 14.5);
+      }
+    } else if (showRevive) {
+      // loss with revive offered: RETRY, REVIVE (orange dock), DOUBLE COINS, SHARE, MENU
+      var rvOff = !!(cfg.buttons[5] && cfg.buttons[5].disabled);
+      placeBtn(cfg.buttons[1], 'primary', 385, W - 64, 56, 22, '#1a0d00');
+      if (showDouble) {
+        placeRevive(cfg, 440, W - 64, 42, 15.5, rvOff);
+        placeBtn(cfg.buttons[3], 'double', 487, W - 64, 36, 14.5, '#ffd257');
+        placeShare(cfg, 527, W - 64, 36, 13.5);
+        placeBtn(cfg.buttons[2], 'secondary', 577, W - 64, 48, 16, '#ffd9a8');
+      } else {
+        placeRevive(cfg, 444, W - 64, 44, 16, rvOff);
+        placeShare(cfg, 496, W - 64, 40, 14);
+        placeBtn(cfg.buttons[2], 'secondary', 546, W - 64, 48, 16, '#ffd9a8');
       }
     } else if (showDouble) {
       // loss (or last level) + rewarded ad: RETRY, DOUBLE COINS, SHARE, MENU
@@ -395,6 +464,121 @@ window.LDD = window.LDD || {};
     });
   }
 
+  /* --------------------------------------------------------------- revive --- */
+
+  // One rewarded revive per run: only on a campaign stage lost by lives (a
+  // time-out has nothing to come back to, endless has no lives). The first
+  // successful revive sets laserdash.revive.v1 so the option is unlocked for
+  // every later run (meta progress). A dismissed or rejected ad keeps the run
+  // as it was and uses up the single try for that run.
+  var REVIVE_KEY = 'laserdash.revive.v1';
+
+  function resetRevive(sc) {
+    sc._reviveTried = false;
+    sc._reviveBusy = false;
+    sc._reviveDone = false;
+    sc._reviveBanked = 0;
+  }
+
+  function reviveAvailable() {
+    return !!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable());
+  }
+
+  function reviveOffered(sc, win) {
+    if (win || !sc.campaign || !sc.levelDef) return false;
+    if ((sc._failReason || 'lives') !== 'lives') return false;
+    if (sc._reviveTried || sc._reviveDone) return false;
+    return reviveAvailable();
+  }
+
+  function onRevive(sc) {
+    var cfg = sc._runEnd;
+    if (!cfg || !cfg.layer.visible || !sc._runEndActive) return;
+    if (sc._reviveBusy || sc._reviveTried || sc._reviveDone) return;
+    if (!sc.campaign || !sc.levelDef) return;
+    if (!reviveAvailable()) return;
+    sc._reviveBusy = true;
+    sc._reviveTried = true;
+    var b = cfg.buttons[5];
+    b.disabled = true;
+    paintBtn(b);
+    drawReviveIcon(cfg);
+    LDD.ads.rewarded().then(function (ok) {
+      sc._reviveBusy = false;
+      if (!sc._runEnd || sc._runEnd !== cfg || !sc._runEndActive || !cfg.layer.visible || sc.mode !== 'over') return;
+      if (ok) {
+        sc._reviveDone = true;
+        sc._reviveCount = (sc._reviveCount || 0) + 1;
+        LDD.safeSet(REVIVE_KEY, '1');
+        applyRevive(sc);
+      } else {
+        // dismissed or rejected: stay on the loss card, no penalty
+        sc._reviveFailed = true;
+        b.disabled = true;
+        paintBtn(b);
+        drawReviveIcon(cfg);
+      }
+    });
+  }
+
+  function applyRevive(sc) {
+    hideEnd(sc);
+    if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
+    if (sc.resultLayer) sc.resultLayer.setVisible(false).setAlpha(0);
+    if (sc.cardPickerOpen && sc.hideCardPicker) sc.hideCardPicker();
+    var d = sc.levelDef;
+    // campaignFail already banked the run coins; take them back so the run
+    // can bank them once when it really ends
+    if (sc._reviveBanked) {
+      var banked = sc._reviveBanked;
+      sc._reviveBanked = 0;
+      if (LDD.profile && typeof LDD.profile.coins === 'number') {
+        LDD.profile.coins = Math.max(0, LDD.profile.coins - banked);
+        if (LDD.saveProfile) LDD.saveProfile();
+      }
+      if (sc.coinsText) sc.coinsText.setText('COINS ' + ((sc.coinsRun || 0) + LDD.profile.coins));
+    }
+    // back to the same stage: score, kills, wave, timer and coins stay
+    sc.levelDone = false;
+    sc.mode = 'play';
+    sc.pointer.active = true;
+    sc.fireHeld = false;
+    sc.movePointerId = -1;
+    sc.firePointerId = -1;
+    sc.hitsLeft = d.lives * 0.5;
+    sc.shield = (sc.shieldMax || LDD.shieldMax()) * 0.5;
+    sc.invulnMs = LDD.INVULN * 1000;
+    // one extra shield charge right after coming back
+    sc.power = sc.power || { triple: 0, shield: 0, magnet: 0, slow: 0 };
+    sc.power.shield = Math.max(sc.power.shield || 0, 1);
+    sc.borderFlash = 0;
+    if (sc.ship) {
+      sc.ship.setVisible(true);
+      if (sc.ship.setAlpha) sc.ship.setAlpha(1);
+    }
+    sc.setHudVisible(true);
+    if (sc.ringPulse) sc.ringPulse(sc.ship.x, sc.ship.y, COL.gold, 18, 4.2, 520);
+    if (sc.showPopup) sc.showPopup(sc.ship.x, sc.ship.y - 40, LDD.t ? LDD.t('REVIVED') : 'REVIVED', COL.gold);
+    LDD.shake(sc, 90, 0.004);
+    LDD.haptic(12);
+    var a = sc.audio || LDD.audio;
+    if (a && a.power) a.power();
+    if (LDD.ads && LDD.ads.start) LDD.ads.start();
+    sc.drawTop();
+  }
+
+  // Record how many run coins campaignFail banked, so a revive can give them back.
+  var baseCampFail = GameScene.prototype.campaignFail;
+  if (baseCampFail) {
+    GameScene.prototype.campaignFail = function () {
+      var live = !this.levelDone && this.mode !== 'over';
+      if (live) this._reviveBanked = this.coinsRun > 0 ? this.coinsRun : 0;
+      var out = baseCampFail.apply(this, arguments);
+      if (this.mode === 'play') this._reviveBanked = 0;
+      return out;
+    };
+  }
+
   function hideEnd(sc) {
     if (!sc) return;
     sc._endSeq = (sc._endSeq || 0) + 1;
@@ -416,6 +600,8 @@ window.LDD = window.LDD || {};
     sc._doubleExtra = 0;
     cfg.buttons[3].disabled = false;
     cfg.buttons[3].t.setColor('#ffd257');
+    cfg.buttons[5].disabled = false;
+    sc._failReason = win ? '' : (reason || 'lives');
     if (sc._shareTimer) { clearTimeout(sc._shareTimer); sc._shareTimer = 0; }
     if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, 'SHARE SCORE');
     var camp = !!sc.campaign && sc.levelNum > 0;
@@ -479,8 +665,10 @@ window.LDD = window.LDD || {};
     sc.setHudVisible(false);
 
     var showDouble = !!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable());
-    placeEnd(cfg, win, hasNext, showDouble);
+    var showRevive = reviveOffered(sc, win);
+    placeEnd(cfg, win, hasNext, showDouble, showRevive);
     if (showDouble) setBtnText(cfg.buttons[3].t, 'DOUBLE COINS \u00D72');
+    if (showRevive) setBtnText(cfg.buttons[5].t, 'REVIVE');
     cfg.layer.y = sc.uiOff || 0;
     cfg.layer.setVisible(true).setAlpha(0);
     sc.tweens.timeScale = 1;
@@ -564,16 +752,19 @@ window.LDD = window.LDD || {};
   var baseStartGame = GameScene.prototype.startGame;
   GameScene.prototype.startGame = function () {
     hideEnd(this);
+    resetRevive(this);
     return baseStartGame.apply(this, arguments);
   };
   var baseStartLevel = GameScene.prototype.startLevel;
   GameScene.prototype.startLevel = function () {
     hideEnd(this);
+    resetRevive(this);
     return baseStartLevel.apply(this, arguments);
   };
   var baseShowMenu = GameScene.prototype.showMenu;
   GameScene.prototype.showMenu = function () {
     hideEnd(this);
+    resetRevive(this);
     return baseShowMenu.apply(this, arguments);
   };
 
@@ -612,6 +803,20 @@ window.LDD = window.LDD || {};
           extra: sc._doubleExtra || 0,
           coinVal: cfg.coinVal || 0
         },
+        revive: {
+          visible: !!(cfg.buttons[5] && cfg.buttons[5].visible),
+          label: cfg.buttons[5] ? cfg.buttons[5].t.text : '',
+          en: cfg.buttons[5] ? cfg.buttons[5].t._en : '',
+          icon: !!cfg.reviveIconOn,
+          busy: !!sc._reviveBusy,
+          disabled: !!(cfg.buttons[5] && cfg.buttons[5].disabled),
+          tried: !!sc._reviveTried,
+          failed: !!sc._reviveFailed,
+          done: !!sc._reviveDone,
+          count: sc._reviveCount || 0,
+          unlocked: !!(LDD.revive && LDD.revive.unlocked()),
+          key: LDD.safeGet ? LDD.safeGet('laserdash.revive.v1', null) : null
+        },
         share: {
           visible: !!(cfg.buttons[4] && cfg.buttons[4].visible),
           label: cfg.buttons[4] ? cfg.buttons[4].t.text : '',
@@ -627,6 +832,24 @@ window.LDD = window.LDD || {};
     show: function (win, reason) {
       var sc = scene();
       if (sc) showEnd(sc, !!win, reason || '');
+    }
+  };
+
+  LDD.revive = {
+    key: REVIVE_KEY,
+    unlocked: function () { return LDD.safeGet(REVIVE_KEY, '0') === '1'; },
+    available: function () { return reviveAvailable(); },
+    state: function () {
+      var sc = scene();
+      return {
+        unlocked: this.unlocked(),
+        tried: !!(sc && sc._reviveTried),
+        busy: !!(sc && sc._reviveBusy),
+        done: !!(sc && sc._reviveDone),
+        failed: !!(sc && sc._reviveFailed),
+        count: (sc && sc._reviveCount) || 0,
+        key: LDD.safeGet(REVIVE_KEY, null)
+      };
     }
   };
 })(window.LDD);

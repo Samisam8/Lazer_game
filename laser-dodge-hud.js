@@ -588,7 +588,7 @@ window.LDD = window.LDD || {};
     // compact health line: lives in campaign, HP in endless and daily
     if (this.campaign && this.levelDef) {
       var d = this.levelDef;
-      this.healthText.setText('LIVES ' + this.hitsLeft + '/' + d.lives);
+      this.healthText.setText('LIVES ' + (Math.round(this.hitsLeft * 10) / 10) + '/' + d.lives);
       this.healthText.setColor(this.hitsLeft <= 1 ? '#ff8aa6' : '#bdfbff');
     } else {
       var spct = this.shieldMax > 0 ? Math.round((this.shield / this.shieldMax) * 100) : 100;
