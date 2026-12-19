@@ -490,10 +490,15 @@ window.LDD = window.LDD || {};
   };
 
   // Our buttons are hit-tested here, so hidden canvas buttons cannot fire.
+  // Outside the run-end card fall back to the normal button handler, so the
+  // SETTINGS / LEVELS / HANGAR panels keep working.
+  var baseClickButtons = GameScene.prototype.clickButtons;
   GameScene.prototype.clickButtons = function (p, off) {
     var sc = this;
     var cfg = sc._runEnd;
-    if (!sc._runEndActive || !cfg || !cfg.layer.visible) return false;
+    if (!sc._runEndActive || !cfg || !cfg.layer.visible) {
+      return baseClickButtons ? baseClickButtons.call(this, p, off) : false;
+    }
     var py = p.y - (off || 0);
     for (var i = 0; i < cfg.buttons.length; i++) {
       var b = cfg.buttons[i];

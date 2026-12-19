@@ -54,7 +54,7 @@ window.LDD = window.LDD || {};
     this.paintSettings();
   };
 
-  var ROWS = [146, 196, 246, 296, 346, 396, 446, 496];
+  var ROWS = [146, 196, 246, 296, 346, 396, 446, 496, 546];
 
   /* -------------------------------------------------------------- settings --- */
 
@@ -69,9 +69,9 @@ window.LDD = window.LDD || {};
     dim.fillRect(0, -1400, W, 3400);
     var panel = this.add.graphics();
     panel.fillStyle(C.bg, 0.98);
-    panel.fillRoundedRect(20, 70, W - 40, 508, 18);
+    panel.fillRoundedRect(20, 70, W - 40, 558, 18);
     panel.lineStyle(1.6, C.cyan, 0.65);
-    panel.strokeRoundedRect(20, 70, W - 40, 508, 18);
+    panel.strokeRoundedRect(20, 70, W - 40, 558, 18);
     var head = this.add.text(42, 96, 'SETTINGS', {
       fontFamily: DISPLAY, fontSize: '18px', fontStyle: 'bold', color: '#ffb800',
       shadow: { offsetX: 0, offsetY: 0, color: '#ffb800', blur: 12, fill: true }
@@ -85,7 +85,7 @@ window.LDD = window.LDD || {};
     layer.add([dim, panel, head, closeX, rule]);
 
     var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'VIBRATION', 'SOUND FX',
-      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS'];
+      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS', 'PERFORMANCE']; 
     for (var i = 0; i < labels.length; i++) {
       var y = ROWS[i];
       var lab = this.add.text(42, y - 7, labels[i], {
@@ -169,7 +169,14 @@ window.LDD = window.LDD || {};
       LDD.clearProgress();
     });
 
-    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 548, 200, 40, function () {
+    this.menuPerfBtn = mk('NORMAL', ROWS[8], COL.orb, function () {
+      var on = LDD.perf ? !LDD.perf.active() : false;
+      if (LDD.perf) LDD.perf.setMode(on ? 'light' : 'normal', self);
+      self.paintSettings();
+      LDD.audio.ui();
+    });
+
+    this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 598, 200, 40, function () {
       self.closeSettings();
     }, { size: 12, color: C.cyan });
     this.settingsCloseBtn.group = 'settings';
@@ -252,6 +259,11 @@ window.LDD = window.LDD || {};
       var armed = this._clearArm && Date.now() - this._clearArm <= 4000;
       this.menuClearBtn.t.setText(armed ? 'TAP AGAIN' : 'CLEAR');
       this.menuClearBtn.t.setColor(armed ? '#ff8aa6' : '#eafcff');
+    }
+    if (this.menuPerfBtn) {
+      var perfLight = !!(LDD.perf && LDD.perf.active());
+      this.menuPerfBtn.t.setText(perfLight ? 'LIGHT' : 'NORMAL');
+      this.menuPerfBtn.t.setColor(perfLight ? '#ffb800' : '#9dff6b');
     }
   };
 

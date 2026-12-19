@@ -33,13 +33,12 @@ window.LDD = window.LDD || {};
 
   /* -------------------------------------------------------------- preload --- */
 
+  // Only the home picture, the sky and galaxy 1 load before PLAY appears.
+  // The map, galaxies 2-10 and the other art load later (see laser-dodge-perf.js).
   GameScene.prototype.preload = function () {
     this.load.image('bgMenu', LDD.asset('assets/bg-menu.jpg'));
-    this.load.image('bgMap', LDD.asset('assets/bg-map.jpg'));
     this.load.image('bgSpace', LDD.asset('assets/bg-space.jpg'));
-    for (var gi = 1; gi <= 10; gi++) {
-      this.load.image('bgGalaxy' + gi, LDD.asset('assets/bg/galaxy' + gi + '.webp'));
-    }
+    this.load.image('bgGalaxy1', LDD.asset('assets/bg/galaxy1.webp'));
   };
 
   /* --------------------------------------------------------------- scrim ---- */

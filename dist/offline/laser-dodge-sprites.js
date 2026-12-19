@@ -89,24 +89,35 @@ window.LDD = window.LDD || {};
 
   /* -------------------------------------------------------------- preload --- */
 
+  // Boot loads only the equipped ship picture (and the v1a fallback). Enemies,
+  // bosses, other ships and showroom pictures load after PLAY appears.
+  var SHEET_FOLDERS = { ship: 'ships', showroom: 'showroom', enemy: 'enemies', boss: 'bosses' };
+  LDD.SHEET_FOLDERS = SHEET_FOLDERS;
+  LDD.DREAD_KEYS = { tex: DREAD_TEX, clean: DREAD_CLEAN, file: DREAD_FILE };
+  LDD.spriteTextureKey = key;
+
   var basePreload = GameScene.prototype.preload;
   GameScene.prototype.preload = function () {
     basePreload.call(this);
-    var kinds = ['ship', 'showroom', 'enemy', 'boss'];
-    var folders = { ship: 'ships', showroom: 'showroom', enemy: 'enemies', boss: 'bosses' };
-    for (var i = 0; i < kinds.length; i++) {
-      var kind = kinds[i];
+    var ids = ['v1a'];
+    try {
+      var sk = LDD.equippedSkin();
+      if (sk && sk.id && ids.indexOf(sk.id) < 0) ids.push(sk.id);
+    } catch (e) { /* fall back to v1a only */ }
+    for (var n = 0; n < ids.length; n++) {
+      var id = ids[n];
+      var kind = SHIP[id] ? 'ship' : 'showroom';
+      var file = SHIP[id] || SHOWROOM[id];
+      if (!file) continue;
+      var k = key(kind, file);
+      if (this.textures.exists(k)) continue;
       var size = LDD.SPRITE_FRAME[kind];
-      var files = unique(kind);
-      for (var j = 0; j < files.length; j++) {
-        this.load.spritesheet(
-          key(kind, files[j]),
-          LDD.asset('assets/sprite/' + folders[kind] + '/' + files[j] + '.webp'),
-          { frameWidth: size, frameHeight: size }
-        );
-      }
+      this.load.spritesheet(
+        k,
+        LDD.asset('assets/sprite/' + SHEET_FOLDERS[kind] + '/' + file + '.webp'),
+        { frameWidth: size, frameHeight: size }
+      );
     }
-    this.load.image(DREAD_TEX, LDD.asset('assets/sprite/bosses/' + DREAD_FILE + '.webp'));
   };
 
   /* ----------------------------------------------------------------- ship --- */
