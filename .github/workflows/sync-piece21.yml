@@ -1,0 +1,36 @@
+name: Sync piece 21
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch piece 21 files
+        run: |
+          set -euo pipefail
+          curl -fsSL -H "Referer: https://tmpfiles.org/" -A "Mozilla/5.0" "https://tmpfiles.org/wgAWsBuJFylz/piece21.tar.gz" -o /tmp/page.html
+          URL=$(grep -o 'https://tmpfiles.org/dl/[^"<> ]*' /tmp/page.html | head -1)
+          test -n "$URL"
+          curl -fsSL -A "Mozilla/5.0" -e "https://tmpfiles.org/wgAWsBuJFylz/piece21.tar.gz" "$URL" -o /tmp/piece21.tar.gz
+          tar tzf /tmp/piece21.tar.gz
+          tar xzf /tmp/piece21.tar.gz -C .
+          grep -q 'laser-dodge-weekly.js' index.html
+      - name: Build offline copy
+        run: node tools/build-offline.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Piece 21: Weekly Challenge (seed, panel, local leaderboard, share, archive)"
+          git push
