@@ -335,6 +335,10 @@ window.LDD = window.LDD || {};
     for (var t = 0; t < towers.length; t++) {
       BATCH2.push(imageTask('sp_tower_' + (t + 1), 'assets/tower/' + towers[t] + '.webp'));
     }
+    // Wingman drone pictures (tiny files): ready before the player needs them.
+    for (var dl = 1; dl <= 3; dl++) {
+      BATCH2.push(imageTask('sp_drone_' + dl, 'assets/sprite/drone/drone_' + dl + '.webp'));
+    }
   })();
 
   function loaderBusy(scene) {

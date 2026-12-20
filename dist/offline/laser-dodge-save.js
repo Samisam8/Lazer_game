@@ -33,6 +33,7 @@ window.LDD = window.LDD || {};
     coins: 'laserdash.coins.v1',
     skins: 'laserdash.skins.v1',
     upgrades: 'laserdash.upgrades.v1',
+    drone: 'laserdash.drone.v1',
     scores: 'laserdash.scores.v1',
     mute: 'laserdash.mute.v1',
     tutorial: 'laserdash.tutorial.v1'
@@ -90,8 +91,17 @@ window.LDD = window.LDD || {};
     { id: 'fire', name: 'FIREPOWER', max: 10, base: 120, step: 1.25, note: 'Faster shots' },
     { id: 'shield', name: 'SHIELD', max: 10, base: 100, step: 1.25, note: 'More armour' },
     { id: 'magnet', name: 'MAGNET', max: 10, base: 90, step: 1.25, note: 'Pulls orbs' },
-    { id: 'speed', name: 'SPEED', max: 10, base: 90, step: 1.25, note: 'Faster ship' }
+    { id: 'speed', name: 'SPEED', max: 10, base: 90, step: 1.25, note: 'Faster ship' },
+    // Wingman drone: level 1 comes free with the unlock, then 2 paid steps.
+    { id: 'drone', name: 'DRONE', max: 3, base: 150, step: 2.5, prices: [150, 400], note: 'Wingman drone' }
   ];
+  // Drone unlocks on its own after galaxy 2 is cleared (level 21 is open).
+  var DRONE_UNLOCK_LEVEL = 21;
+  var DRONE_ART = {
+    1: { dmg: 1, cd: 0.9, spd: 480, range: 310, size: 44, tex: 'sp_drone_1' },
+    2: { dmg: 2, cd: 0.78, spd: 540, range: 340, size: 48, tex: 'sp_drone_2' },
+    3: { dmg: 3, cd: 0.66, spd: 600, range: 370, size: 54, tex: 'sp_drone_3' }
+  };
   // the three lines the dock shows
   LDD.DOCK_UPGRADES = ['fire', 'shield', 'speed'];
 
@@ -103,7 +113,7 @@ window.LDD = window.LDD || {};
     dailyDate: '',
     scores: [],
     mute: false,
-    upg: { fire: 0, shield: 0, magnet: 0, speed: 0 }
+    upg: { fire: 0, shield: 0, magnet: 0, speed: 0, drone: 0 }
   };
 
   function loadProfile() {
@@ -130,9 +140,11 @@ window.LDD = window.LDD || {};
     if (up && typeof up === 'object') {
       for (var i = 0; i < UPGRADES.length; i++) {
         var id = UPGRADES[i].id;
+        if (id === 'drone') continue;
         profile.upg[id] = Math.round(clamp(parseInt(up[id], 10) || 0, 0, UPGRADES[i].max));
       }
     }
+    profile.upg.drone = droneSaved();
 
     var daily = readJSON(KEYS.daily, null);
     if (daily && typeof daily === 'object') {
@@ -251,7 +263,29 @@ window.LDD = window.LDD || {};
 
   /* ------------------------------------------------------------- upgrades -- */
 
+  function droneUnlocked() {
+    var u = (LDD.levelsGot && LDD.levelsGot().unlocked) || 1;
+    return u >= DRONE_UNLOCK_LEVEL;
+  }
+
+  function droneSaved() {
+    return Math.round(clamp(parseInt(safeGet(KEYS.drone, '0'), 10) || 0, 0, 3));
+  }
+
+  /** Drone level 1..3, or 0 while it is still locked. */
+  function droneLevel() {
+    if (!droneUnlocked()) return 0;
+    return Math.max(1, droneSaved());
+  }
+
+  function droneStats(level) {
+    var lvl = Math.round(clamp(level || droneLevel(), 1, 3));
+    var a = DRONE_ART[lvl];
+    return { level: lvl, dmg: a.dmg, cd: a.cd, spd: a.spd, range: a.range, size: a.size, tex: a.tex };
+  }
+
   function upgLevel(id) {
+    if (id === 'drone') return droneLevel();
     return Math.round(clamp(profile.upg[id] || 0, 0, upgMax(id) || 3));
   }
 
@@ -267,6 +301,10 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) u = UPGRADES[i];
     if (!u) return 0;
     var lvl = upgLevel(id);
+    if (id === 'drone') {
+      if (!droneUnlocked() || lvl >= u.max) return 0;
+      return u.prices[lvl - 1] || 0;
+    }
     return lvl >= u.max ? 0 : Math.round(u.base * Math.pow(u.step, lvl));
   }
 
@@ -280,7 +318,12 @@ window.LDD = window.LDD || {};
     var price = upgPrice(id);
     if (!price || profile.coins < price) return false;
     profile.coins -= price;
-    profile.upg[id] = lvl + 1;
+    if (id === 'drone') {
+      profile.upg.drone = lvl + 1;
+      safeSet(KEYS.drone, lvl + 1);
+    } else {
+      profile.upg[id] = lvl + 1;
+    }
     saveProfile();
     return true;
   }
@@ -481,6 +524,9 @@ window.LDD = window.LDD || {};
   LDD.buyDockAll = buyDockAll;
   LDD.speedMul = speedMul;
   LDD.buyUpgrade = buyUpgrade;
+  LDD.droneUnlocked = droneUnlocked;
+  LDD.droneLevel = droneLevel;
+  LDD.droneStats = droneStats;
   LDD.skinBonus = skinBonus;
   LDD.shotCount = shotCount;
   LDD.shieldMax = shieldMax;

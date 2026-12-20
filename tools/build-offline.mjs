@@ -58,6 +58,8 @@ const REQUIRED = [
   'assets/sprite/showroom/sp1_pharaoh_scarab.webp', 'assets/sprite/showroom/sp2_snowflake.webp',
   'assets/sprite/showroom/sp3_oni.webp', 'assets/sprite/showroom/sp4_acid_hydra.webp',
   'assets/sprite/showroom/sp5_void_cube.webp', 'assets/sprite/showroom/sp6_solar_sail.webp',
+  'assets/sprite/drone/drone_1.webp', 'assets/sprite/drone/drone_2.webp',
+  'assets/sprite/drone/drone_3.webp',
   'assets/tower/01-electromagnetic-rings.webp', 'assets/tower/02-crystal-prism.webp',
   'assets/tower/03-orbital-elevator.webp', 'assets/tower/04-gravity-vortex.webp',
   'assets/tower/05-solar-plasma.webp', 'assets/tower/06-circuit-matrix.webp',

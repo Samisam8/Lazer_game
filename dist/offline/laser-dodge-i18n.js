@@ -91,6 +91,9 @@ window.LDD = window.LDD || {};
     'MAP': 'الخريطة',
     'MAIN MENU': 'القائمة',
     'TAP TO RESUME': 'اضغط للمتابعة',
+    'DRONE': 'الدرون',
+    'Wingman drone': 'مرافق السفينة',
+    'UNLOCK AFTER GALAXY 2': 'يتفتح بعد المجرة 2',
     'SOUND  ON': 'الصوت شغال',
     'SOUND  OFF': 'الصوت طافي',
     'CLEAR': 'مسح',
@@ -308,7 +311,10 @@ window.LDD = window.LDD || {};
     'SHARE SCORE': 'PARTAGER LE SCORE',
     'COPIED ✓': 'COPIÉ ✓',
     'I reached stage {n} in Laser Dodge & Dash with {score} points! Can you beat me?': "J'ai atteint le niveau {n} dans Laser Dodge & Dash avec {score} points ! Tu peux faire mieux ?",
-    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': "J'ai atteint la vague {n} dans Laser Dodge & Dash avec {score} points ! Tu peux faire mieux ?"
+    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': "J'ai atteint la vague {n} dans Laser Dodge & Dash avec {score} points ! Tu peux faire mieux ?",
+    'DRONE': 'DRONE',
+    'Wingman drone': 'Drone ailier',
+    'UNLOCK AFTER GALAXY 2': 'DÉBLOQUÉ APRÈS LA GALAXIE 2'
   };
 
   var DICT_ES = {
@@ -397,7 +403,10 @@ window.LDD = window.LDD || {};
     'SHARE SCORE': 'COMPARTIR PUNTUACIÓN',
     'COPIED ✓': 'COPIADO ✓',
     'I reached stage {n} in Laser Dodge & Dash with {score} points! Can you beat me?': '¡Llegué a la etapa {n} en Laser Dodge & Dash con {score} puntos! ¿Puedes superarme?',
-    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': '¡Llegué a la oleada {n} en Laser Dodge & Dash con {score} puntos! ¿Puedes superarme?'
+    'I reached wave {n} in Laser Dodge & Dash with {score} points! Can you beat me?': '¡Llegué a la oleada {n} en Laser Dodge & Dash con {score} puntos! ¿Puedes superarme?',
+    'DRONE': 'DRON',
+    'Wingman drone': 'Dron aliado',
+    'UNLOCK AFTER GALAXY 2': 'SE DESBLOQUEA TRAS LA GALAXIA 2'
   };
 
   // Texts that carry numbers or names.

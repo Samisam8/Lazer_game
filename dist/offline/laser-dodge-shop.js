@@ -89,6 +89,12 @@ window.LDD = window.LDD || {};
     return LDD.asset ? LDD.asset(path) : path;
   }
 
+  function droneFile(lvl) {
+    var n = Math.max(1, Math.min(3, lvl || 1));
+    var path = 'assets/sprite/drone/drone_' + n + '.webp';
+    return LDD.asset ? LDD.asset(path) : path;
+  }
+
   function barsOf(sk) {
     var fire = clamp((sk.fire || 0) / 0.2, 0, 1) * 0.55 + clamp(((sk.shots || 1) - 1) / 2, 0, 1) * 0.45;
     var shield = clamp((sk.hull || 0) / 45, 0, 1);
@@ -280,6 +286,23 @@ window.LDD = window.LDD || {};
         '</div>' +
       '</div>';
     }
+    // Wingman drone card: picture + level + button (locked until galaxy 2 is cleared)
+    var dcells = '';
+    for (var d = 0; d < 3; d++) dcells += '<i></i>';
+    html += '<div class="sy-up sy-drone" data-up="drone">' +
+      '<div class="sy-drone-img"><img alt="" src="' + droneFile(1) + '"></div>' +
+      '<div class="sy-drone-mid">' +
+        '<div class="sy-up-head">' +
+          '<div><div class="sy-up-title"></div><div class="sy-up-note"></div></div>' +
+          '<div class="sy-up-lvl"><b>0</b><small>/3</small></div>' +
+        '</div>' +
+        '<div class="sy-cells">' + dcells + '</div>' +
+        '<div class="sy-up-row">' +
+          '<div class="sy-up-price"></div>' +
+          '<button class="sy-up-buy" type="button" data-up="drone"></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
     E.upList.innerHTML = html;
     E.upCards = Array.prototype.slice.call(E.upList.querySelectorAll('.sy-up'));
     E.upCards.forEach(function (card) {
@@ -516,6 +539,32 @@ window.LDD = window.LDD || {};
       var def = upDef(id);
       var lvl = LDD.upgLevel(id);
       var price = LDD.upgPrice(id);
+      if (id === 'drone') {
+        var unlocked = LDD.droneUnlocked ? LDD.droneUnlocked() : false;
+        var shown = unlocked ? Math.max(1, lvl) : 0;
+        var img = card.querySelector('.sy-drone-img img');
+        if (img) img.src = droneFile(shown || 1);
+        card.classList.toggle('locked', !unlocked);
+        card.querySelector('.sy-up-title').textContent = t('DRONE') + (unlocked ? ' LVL ' + shown : '');
+        card.querySelector('.sy-up-note').textContent = unlocked ? t(def ? def.note : '') : t('UNLOCK AFTER GALAXY 2');
+        card.querySelector('.sy-up-lvl b').textContent = shown;
+        var dcells = card.querySelectorAll('.sy-cells i');
+        for (var dc = 0; dc < dcells.length; dc++) dcells[dc].classList.toggle('on', dc < shown);
+        var dpr = card.querySelector('.sy-up-price');
+        var dbtn = card.querySelector('.sy-up-buy');
+        if (!unlocked) {
+          dpr.textContent = t('LOCKED');
+          dpr.classList.add('max');
+          dbtn.textContent = t('LOCKED');
+          dbtn.disabled = true;
+        } else {
+          dpr.textContent = price ? fmt(price) + ' ' + t('COINS') : t('MAX');
+          dpr.classList.toggle('max', !price);
+          dbtn.textContent = price ? t('UPGRADE') + ' \u00B7 ' + fmt(price) : t('MAX');
+          dbtn.disabled = !price;
+        }
+        continue;
+      }
       card.querySelector('.sy-up-title').textContent = def ? t(def.name) : id.toUpperCase();
       card.querySelector('.sy-up-note').textContent = def ? t(def.note) : '';
       card.querySelector('.sy-up-lvl b').textContent = lvl;

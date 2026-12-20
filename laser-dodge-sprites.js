@@ -54,6 +54,13 @@ window.LDD = window.LDD || {};
   LDD.SPRITE_FILES = { enemy: ENEMY, ship: SHIP, showroom: SHOWROOM, boss: BOSS };
   LDD.SPRITE_FRAME = { enemy: 72, ship: 96, showroom: 96, boss: 128 };
   LDD.DREAD_ART = DREAD_ART;
+  // Wingman drone pictures, one per level (256x256 single image each).
+  LDD.DRONE_ART = {
+    1: 'assets/sprite/drone/drone_1.webp',
+    2: 'assets/sprite/drone/drone_2.webp',
+    3: 'assets/sprite/drone/drone_3.webp'
+  };
+  LDD.droneTexKey = function (lvl) { return 'sp_drone_' + Math.max(1, Math.min(3, lvl || 1)); };
 
   function key(kind, file) {
     return 'sp_' + kind + '_' + file;
@@ -117,6 +124,14 @@ window.LDD = window.LDD || {};
         LDD.asset('assets/sprite/' + SHEET_FOLDERS[kind] + '/' + file + '.webp'),
         { frameWidth: size, frameHeight: size }
       );
+    }
+    // The wingman drone: only when it is already unlocked, so boot stays light.
+    if (LDD.droneUnlocked && LDD.droneUnlocked()) {
+      for (var dl = 1; dl <= 3; dl++) {
+        var dk = LDD.droneTexKey(dl);
+        if (this.textures.exists(dk)) continue;
+        this.load.image(dk, LDD.asset(LDD.DRONE_ART[dl]));
+      }
     }
   };
 
