@@ -15,7 +15,7 @@ jobs:
         run: |
           set -e
           curl -sL -H "Referer: https://tmpfiles.org/" https://tmpfiles.org/wmAls5z6dAWX/piece22.tar.gz -o page.html
-          URL=$(grep -o 'https://tmpfiles.org/dl/[^"\x27]*' page.html | head -1)
+          URL=$(grep -oE 'https://tmpfiles.org/dl/[A-Za-z0-9./_-]+' page.html | head -1)
           echo "URL=$URL"
           test -n "$URL"
           curl -sL -e "https://tmpfiles.org/" "$URL" -o piece22.tar.gz
