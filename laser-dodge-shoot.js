@@ -54,6 +54,11 @@ window.LDD = window.LDD || {};
       }
     }
 
+    if (LDD.shipxp && LDD.shipxp.weaponActive && LDD.shipxp.weaponActive()) {
+      // LV 4 light weapon: one extra wide bolt on every burst
+      this.shots.push({ x: this.ship.x, y: y + 4, vx: 0, vy: -spd * 0.92, wide: true });
+    }
+
     this.sparkBurst.explode(2, this.ship.x, y);
     this.audio.shoot();
   };
@@ -75,6 +80,16 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < this.shots.length; i++) {
       var s = this.shots[i];
+      if (s.wide) {
+        // light weapon bolt (ship XP level 4)
+        g.fillStyle(COL.gold, 0.3);
+        g.fillCircle(s.x, s.y, 10);
+        g.fillStyle(COL.gold, 0.98);
+        g.fillRoundedRect(s.x - 3.4, s.y - 9, 6.8, 14, 2.4);
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(s.x, s.y - 5, 2.4);
+        continue;
+      }
       g.fillStyle(COL.cyan, 0.28);
       g.fillCircle(s.x, s.y, 8);
       g.fillStyle(COL.ice, 0.95);

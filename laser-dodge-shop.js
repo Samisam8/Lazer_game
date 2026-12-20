@@ -139,6 +139,7 @@ window.LDD = window.LDD || {};
               '<button class="sy-arrow prev" type="button" aria-label="Previous"></button>' +
               '<button class="sy-arrow next" type="button" aria-label="Next"></button>' +
               '<div class="sy-stage-num">01 / 24</div>' +
+              '<div class="sy-xpmini"><b class="sy-xplv">LV 1</b><div class="sy-xptrack"><i class="sy-xpfill"></i></div><span class="sy-xptxt">0 / 1,500</span></div>' +
             '</div>' +
             '<div class="sy-info">' +
               '<div class="sy-name">ION</div>' +
@@ -148,9 +149,18 @@ window.LDD = window.LDD || {};
                 '<div class="sy-bar"><span data-t="FIREPOWER">FIREPOWER</span><div class="sy-btrack"><i class="sy-bfill" data-bar="fire"></i></div><b data-val="fire">0%</b></div>' +
                 '<div class="sy-bar"><span data-t="SHIELD">SHIELD</span><div class="sy-btrack"><i class="sy-bfill" data-bar="shield"></i></div><b data-val="shield">0%</b></div>' +
               '</div>' +
+              '<div class="sy-xpcard">' +
+                '<div class="sy-xphead"><span class="sy-xplabel" data-t="SHIP XP">SHIP XP</span><span class="sy-xpnext"></span></div>' +
+                '<div class="sy-xpbits">' +
+                  '<span class="sy-chip" data-xp="2"></span>' +
+                  '<span class="sy-chip" data-xp="3"></span>' +
+                  '<span class="sy-chip" data-xp="4"></span>' +
+                  '<span class="sy-chip" data-xp="5"></span>' +
+                '</div>' +
+              '</div>' +
               '<div class="sy-compare"></div>' +
               '<div class="sy-locknote" hidden></div>' +
-              '<div class="sy-actions"><button class="sy-btn" type="button"></button></div>' +
+              '<div class="sy-actions"><button class="sy-btn" type="button"></button><button class="sy-colbtn" type="button"></button></div>' +
             '</div>' +
           '</section>' +
           '<section class="sy-pane" data-pane="upgrades">' +
@@ -176,6 +186,12 @@ window.LDD = window.LDD || {};
     E.compare = root.querySelector('.sy-compare');
     E.lock = root.querySelector('.sy-locknote');
     E.btn = root.querySelector('.sy-actions .sy-btn');
+    E.colBtn = root.querySelector('.sy-colbtn');
+    E.xpLv = root.querySelector('.sy-xplv');
+    E.xpFill = root.querySelector('.sy-xpmini .sy-xpfill');
+    E.xpTxt = root.querySelector('.sy-xptxt');
+    E.xpNext = root.querySelector('.sy-xpnext');
+    E.xpChips = Array.prototype.slice.call(root.querySelectorAll('.sy-chip'));
     E.upList = root.querySelector('.sy-up-list');
     E.all = root.querySelector('.sy-all');
     E.srList = root.querySelector('.sy-sr-list');
@@ -206,6 +222,7 @@ window.LDD = window.LDD || {};
     E.prev.addEventListener('click', function () { goFleet(state.idx - 1); });
     E.next.addEventListener('click', function () { goFleet(state.idx + 1); });
     E.btn.addEventListener('click', onFleetAction);
+    E.colBtn.addEventListener('click', onColorBtn);
     E.all.addEventListener('click', onUpgradeAll);
 
     window.addEventListener('resize', place);
@@ -324,6 +341,7 @@ window.LDD = window.LDD || {};
           '<div class="sy-srname">' + sk.name + '</div>' +
           '<div class="sy-srstats">HP +' + (sk.hull || 0) + ' \u00B7 WPN x' + (sk.shots || 1) + ' \u00B7 FIRE +' + Math.round((sk.fire || 0) * 100) + '%</div>' +
           '<div class="sy-srcond"></div>' +
+          '<div class="sy-srxp"><b class="sy-srlv">LV 1</b><i class="sy-srxbar"><i></i></i><span class="sy-srb"></span></div>' +
           '<span class="sy-badge"></span>' +
         '</div>' +
         '<button class="sy-srbtn" type="button"></button>' +
@@ -435,6 +453,36 @@ window.LDD = window.LDD || {};
       if (val) val.textContent = b[k] + '%';
     });
 
+    // ship XP: level, bar under the ship, details and reward badges in the card
+    var xpMod = LDD.shipxp;
+    if (xpMod) {
+      var xi = xpMod.info(sk.id);
+      E.xpLv.textContent = t('LV') + ' ' + xi.lvl;
+      E.xpFill.style.width = Math.round(xi.pct * 100) + '%';
+      E.xpTxt.textContent = fmt(xi.xp) + ' / ' + (xi.next ? fmt(xi.next) : t('MAX'));
+      E.xpNext.textContent = xi.nextKey ? t('NEXT') + ': ' + t(xi.nextKey) : t('MAX LEVEL');
+      for (var ci = 0; ci < E.xpChips.length; ci++) {
+        var chip = E.xpChips[ci];
+        var cn = parseInt(chip.getAttribute('data-xp'), 10);
+        chip.textContent = t(xpMod.REWARD_KEY[cn] || '');
+        chip.classList.toggle('on', xi.lvl >= cn);
+      }
+      for (var si = 0; si < E.slides.length; si++) {
+        var img = E.slides[si].querySelector('.sy-shipimg');
+        if (!img) continue;
+        img.classList.toggle('alt', xpMod.colorVariant(list[si].id) === 1);
+      }
+      if (xi.lvl >= 2) {
+        E.colBtn.disabled = false;
+        E.colBtn.textContent = xi.variant === 1 ? t('COLOR 2 \u00B7 ALT') : t('COLOR 1 \u00B7 DEFAULT');
+        E.colBtn.classList.toggle('alt', xi.variant === 1);
+      } else {
+        E.colBtn.disabled = true;
+        E.colBtn.textContent = t('COLOR \u00B7 LV2');
+        E.colBtn.classList.remove('alt');
+      }
+    }
+
     var eq = LDD.equippedSkin ? LDD.equippedSkin() : null;
     E.compare.classList.remove('up', 'down');
     if (eq && eq.id === sk.id) {
@@ -481,6 +529,16 @@ window.LDD = window.LDD || {};
       if (sc.applySkin) sc.applySkin();
       if (sc.mode !== 'play') sc.shieldMax = LDD.shieldMax();
     }
+  }
+
+  function onColorBtn() {
+    var sk = ships()[state.idx];
+    if (!sk || !LDD.shipxp) return;
+    if (LDD.shipxp.info(sk.id).lvl < 2) return;
+    LDD.shipxp.toggleColor(sk.id);
+    applyEquipped();
+    LDD.audio.ui();
+    renderFleet();
   }
 
   function onFleetAction() {
@@ -690,6 +748,16 @@ window.LDD = window.LDD || {};
       var cond = card.querySelector('.sy-srcond');
       cond.textContent = t('UNLOCK AT STAGE') + ' ' + (sk.unlockLevel || 1);
       cond.classList.toggle('ok', ok || own);
+      var xm = LDD.shipxp;
+      if (xm) {
+        var xr = xm.info(sk.id);
+        var lvEl = card.querySelector('.sy-srlv');
+        var fillEl = card.querySelector('.sy-srxbar i');
+        var bdEl = card.querySelector('.sy-srb');
+        if (lvEl) lvEl.textContent = t('LV') + ' ' + xr.lvl;
+        if (fillEl) fillEl.style.width = Math.round(xr.pct * 100) + '%';
+        if (bdEl) bdEl.textContent = (xr.badgeA ? '\u26053 ' : '') + (xr.badgeB ? '\u26055' : '');
+      }
       var badge = card.querySelector('.sy-badge');
       badge.classList.remove('eq', 'lock');
       if (eq) {
