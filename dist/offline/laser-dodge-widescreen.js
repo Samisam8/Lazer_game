@@ -325,7 +325,7 @@ window.LDD = window.LDD || {};
       } else {
         gnum = LDD.currentGalaxy ? LDD.currentGalaxy() : 1;
         gname = LDD.galaxyDef ? LDD.galaxyDef(gnum).name : '';
-        kicker = sc.daily ? T('DAILY') : T('ENDLESS');
+        kicker = sc.weekly ? T('WEEKLY') : (sc.daily ? T('DAILY') : T('ENDLESS'));
         sub = T('WAVE') + ' ' + (sc.wave || 1);
         score = fmt(sc.score);
         best = fmt(Math.max(sc.score || 0, sc.best || 0));

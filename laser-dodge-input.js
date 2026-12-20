@@ -120,6 +120,10 @@ window.LDD = window.LDD || {};
       }
 
       if (self.mode === 'menu') {
+        if (self.weeklyOpen && self.clickHome) {
+          self.clickHome(p);
+          return;
+        }
         if (self.helpOpen) {
           self.clickButtons(p, self.uiOff);
         } else if (self.settingsOpen) {
@@ -264,6 +268,7 @@ window.LDD = window.LDD || {};
     if (this.settingsLayer) this.settingsLayer.setVisible(false);
     LDD.audio.ui();
     if (this.campaign && this.levelNum) this.startLevel(this.levelNum);
+    else if (this.weekly && this.startWeekly) this.startWeekly();
     else this.startGame(this.daily);
   };
 
@@ -286,6 +291,7 @@ window.LDD = window.LDD || {};
       if (this.settingsOpen) this.closeSettings();
       else if (this.mode === 'play') this.pauseGame();
       else if (this.mode === 'pause') this.resumeGame();
+      else if (this.weeklyOpen && this.closeWeeklyBoard) this.closeWeeklyBoard();
       else if (this.helpOpen) this.hideHelp();
     }
 
@@ -293,9 +299,10 @@ window.LDD = window.LDD || {};
       if (Phaser.Input.Keyboard.JustDown(this.keys.shift)) this.tryDash();
     } else if (this.mode === 'menu' || this.mode === 'over') {
       if (!this.skinsOpen && !this.levelsOpen && !this.helpOpen &&
-        !this.cardPickerOpen &&
+        !this.cardPickerOpen && !this.weeklyOpen &&
         Phaser.Input.Keyboard.JustDown(this.keys.enter)) {
-        this.startGame(this.mode === 'over' ? this.daily : false);
+        if (this.mode === 'over' && this.weekly && this.startWeekly) this.startWeekly();
+        else this.startGame(this.mode === 'over' ? this.daily : false);
       }
     }
   };

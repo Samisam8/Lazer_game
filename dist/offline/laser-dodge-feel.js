@@ -222,8 +222,10 @@ window.LDD = window.LDD || {};
       var camp = !!self.campaign;
       var lvl = self.levelNum;
       var daily = self.daily;
+      var weekly = self.weekly;
       hideEnd(self);
       if (camp && lvl) self.startLevel(lvl);
+      else if (weekly && self.startWeekly) self.startWeekly();
       else self.startGame(daily);
     }));
     ref.buttons.push(makeBtn(sc, layer, 'MENU', 'link', function () {
@@ -603,7 +605,7 @@ window.LDD = window.LDD || {};
     cfg.buttons[5].disabled = false;
     sc._failReason = win ? '' : (reason || 'lives');
     if (sc._shareTimer) { clearTimeout(sc._shareTimer); sc._shareTimer = 0; }
-    if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, 'SHARE SCORE');
+    if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, sc.weekly ? 'SHARE' : 'SHARE SCORE');
     var camp = !!sc.campaign && sc.levelNum > 0;
     var d = sc.levelDef;
     var last = camp && d && d.n >= LDD.LEVELS.length;
@@ -626,14 +628,24 @@ window.LDD = window.LDD || {};
         extraText = 'WAVE ' + sc.wave + '  \u00B7  ' + sc.kills + ' KILLS';
       }
     } else {
-      cfg.title.setText(camp ? (reason === 'time' ? 'OUT OF TIME' : 'SHIP DOWN') : 'GAME OVER')
-        .setColor('#ff6b5c');
-      cfg.title.setShadow(0, 0, '#ff3b2f', 18, true);
+      var weeklyLoss = !camp && !!sc.weekly && !!LDD.weekly;
+      if (weeklyLoss) {
+        cfg.title.setText(LDD.t('WEEKLY CHALLENGE')).setColor('#ffb347');
+        cfg.title.setShadow(0, 0, '#ff7b00', 18, true);
+      } else {
+        cfg.title.setText(camp ? (reason === 'time' ? 'OUT OF TIME' : 'SHIP DOWN') : 'GAME OVER')
+          .setColor('#ff6b5c');
+        cfg.title.setShadow(0, 0, '#ff3b2f', 18, true);
+      }
       if (camp) {
         var lb2 = LDD.levelBest ? LDD.levelBest(d.n) : null;
         bestVal = Math.max(sc.score, lb2 ? lb2.s : 0);
         coinVal = sc.coinsRun || 0;
         extraText = Math.min(sc.kills, d.kills) + '/' + d.kills;
+      } else if (weeklyLoss) {
+        bestVal = LDD.weekly.best();
+        coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
+        extraText = 'WAVE ' + sc.wave + '  \u00B7  ' + sc.kills + ' KILLS';
       } else {
         bestVal = sc.best || 0;
         coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
@@ -641,9 +653,12 @@ window.LDD = window.LDD || {};
       }
     }
 
-    cfg.stage.setText(camp ? LDD.t('STAGE') + ' ' + d.n + ' \u00B7 ' + d.name : LDD.t('ENDLESS'));
+    var weeklyStage = !camp && !!sc.weekly && !!LDD.weekly;
+    var wInfo = weeklyStage ? (sc.weeklyInfo || LDD.weekly.current()) : null;
+    cfg.stage.setText(camp ? LDD.t('STAGE') + ' ' + d.n + ' \u00B7 ' + d.name
+      : (weeklyStage ? LDD.t('WEEK') + ' ' + wInfo.week + ' · ' + LDD.t(wInfo.name) : LDD.t('ENDLESS')));
     cfg.score.setText(LDD.fmt(sc.score));
-    cfg.best.setText(LDD.t('BEST') + ' ' + LDD.fmt(bestVal));
+    cfg.best.setText((weeklyStage ? LDD.t('WEEKLY BEST') : LDD.t('BEST')) + ' ' + LDD.fmt(bestVal));
     cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(coinVal));
     cfg.extra.setText(extraText);
 

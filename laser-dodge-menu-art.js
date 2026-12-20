@@ -362,8 +362,8 @@ window.LDD = window.LDD || {};
   };
 
   var baseStart = GameScene.prototype.startGame;
-  GameScene.prototype.startGame = function (daily, level) {
-    baseStart.call(this, daily, level);
+  GameScene.prototype.startGame = function (daily, level, weekly) {
+    baseStart.call(this, daily, level, weekly);
     this.showHomeArt(false);
     if (this.paintTopIcons) this.paintTopIcons();
     if (this.campaign && level) {

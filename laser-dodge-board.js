@@ -74,7 +74,7 @@ window.LDD = window.LDD || {};
   /* ------------------------------------------------------------- tracking --- */
 
   function askForScore(scene) {
-    if (scene.mode !== 'over' || !scene.score || scene.campaign) return;
+    if (scene.mode !== 'over' || !scene.score || scene.campaign || scene.weekly) return;
     if (!qualifies(scene.score)) return;
     var o = migrate(loadB());
     // one prompt per score: remember a fingerprint until it is named
@@ -96,7 +96,7 @@ window.LDD = window.LDD || {};
   GameScene.prototype.showMenu = function () {
     baseShow.call(this);
     var o = migrate(loadB());
-    if (o.pend && (!LDD.systemsUnlocked || LDD.systemsUnlocked())) this.openName(o.pend.s);
+    if (o.pend && !this.weekly && (!LDD.systemsUnlocked || LDD.systemsUnlocked())) this.openName(o.pend.s);
   };
 
   /* --------------------------------------------------------------- screen --- */

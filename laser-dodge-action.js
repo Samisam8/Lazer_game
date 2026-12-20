@@ -208,7 +208,8 @@ window.LDD = window.LDD || {};
     this.cameras.main.flash(150, 70, 60, 10);
 
     if (this.missionDone < LDD.MISSION_MAX) {
-      this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, m.type);
+      var nextBest = this.weekly ? (this.weeklyBest || 0) : (this.daily ? this.dailyBest : this.best);
+      this.mission = LDD.makeMission(nextBest, m.type);
       this.lastMission = this.mission.type;
       this.updateMissionText();
     } else {
@@ -455,7 +456,12 @@ window.LDD = window.LDD || {};
     this.audio.death();
 
     var newDaily = false;
-    if (this.daily) {
+    if (this.weekly && LDD.weekly) {
+      var wr = LDD.weekly.record(this.score, this.runTime || 0);
+      this.weeklyBest = wr.best;
+      this.newWeeklyBest = wr.newBest;
+      this.newBest = false;
+    } else if (this.daily) {
       newDaily = LDD.recordDaily(this.score);
       this.dailyBest = LDD.profile.daily;
       this.newBest = false;
@@ -470,16 +476,29 @@ window.LDD = window.LDD || {};
     if (totalCoins > 0) LDD.addCoins(totalCoins);
     if (this.score > 0) LDD.recordScore(this.score, this.daily ? 'daily' : 'normal');
 
+    var T = function (s) { return LDD.t ? LDD.t(s) : s; };
     this.overScore.setText(LDD.fmt(this.score));
-    this.overBest.setText(
-      (this.daily ? 'DAILY BEST ' : 'BEST ') + (this.daily ? this.dailyBest : this.best)
-    );
-    this.overNewBest
-      .setText(this.daily ? 'NEW DAILY BEST' : 'NEW BEST!')
-      .setVisible(newDaily || this.newBest);
+    if (this.weekly) {
+      this._weeklyOver = true;
+      if (this.overHead) this.overHead.setText(T('WEEKLY CHALLENGE'));
+      this.overBest.setText(T('WEEKLY BEST') + ' ' + LDD.fmt(this.weeklyBest || 0));
+      this.overNewBest.setText(T('NEW WEEKLY BEST')).setVisible(!!this.newWeeklyBest);
+      if (this.overBoardHead) this.overBoardHead.setText(T('LOCAL LEADERBOARD'));
+      this.overBoard.setFontSize(11).setLineSpacing(1).setText(LDD.weekly.boardText());
+    } else {
+      this._weeklyOver = false;
+      if (this.overHead) this.overHead.setText('GAME OVER');
+      this.overBest.setText(
+        (this.daily ? 'DAILY BEST ' : 'BEST ') + (this.daily ? this.dailyBest : this.best)
+      );
+      this.overNewBest
+        .setText(this.daily ? 'NEW DAILY BEST' : 'NEW BEST!')
+        .setVisible(newDaily || this.newBest);
+      if (this.overBoardHead) this.overBoardHead.setText('TOP 5');
+      this.overBoard.setFontSize(13).setLineSpacing(4).setText(LDD.leaderText());
+    }
     this.overCoins.setText('COINS +' + totalCoins);
     this.overStats.setText('WAVE ' + this.wave + '  ·  ' + this.kills + ' KILLS');
-    this.overBoard.setText(LDD.leaderText());
 
     this.setHudVisible(false);
     this.showOverButtons();

@@ -32,6 +32,12 @@ window.LDD = window.LDD || {};
   }
 
   function payload(sc) {
+    if (sc.weekly && LDD.weekly) {
+      // Weekly Challenge: exact fixed text, no translation, always English.
+      var w = sc.weeklyInfo || LDD.weekly.current();
+      var text = LDD.weekly.shareText(sc.score || 0, w);
+      return { title: TITLE, text: text, url: URL, weekly: true };
+    }
     var camp = !!(sc.campaign && sc.levelNum > 0 && sc.levelDef);
     var tpl = camp ? STAGE_TPL : WAVE_TPL;
     var n = camp ? sc.levelNum : (sc.wave || 1);
@@ -56,7 +62,7 @@ window.LDD = window.LDD || {};
     if (sc._shareTimer) clearTimeout(sc._shareTimer);
     sc._shareTimer = setTimeout(function () {
       sc._shareTimer = 0;
-      if (sc._runEnd && sc._runEndActive && sc._runEnd.layer.visible) setShareLabel(sc, 'SHARE SCORE');
+      if (sc._runEnd && sc._runEndActive && sc._runEnd.layer.visible) setShareLabel(sc, sc.weekly ? 'SHARE' : 'SHARE SCORE');
     }, COPIED_MS);
   }
 

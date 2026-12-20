@@ -138,6 +138,8 @@ window.LDD = window.LDD || {};
     layer.add([head, scoreTag, scoreVal, bestVal, newBest, coinsVal, stats, boardHead, board]);
 
     this.overLayer = layer;
+    this.overHead = head;
+    this.overBoardHead = boardHead;
     this.overScore = scoreVal;
     this.overBest = bestVal;
     this.overNewBest = newBest;
@@ -146,7 +148,8 @@ window.LDD = window.LDD || {};
     this.overBoard = board;
 
     this.againBtn = this.addButton(layer, 'PLAY AGAIN', W / 2, 424, 300, 56, function () {
-      self.startGame(self.daily);
+      if (self.weekly && self.startWeekly) self.startWeekly();
+      else self.startGame(self.daily);
     }, { size: 22 });
     this.againBtn.group = 'over';
 

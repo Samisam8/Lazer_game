@@ -254,9 +254,9 @@ window.LDD = window.LDD || {};
     this.drawTop();
   };
 
-  GameScene.prototype.startGame = function (daily, level) {
+  GameScene.prototype.startGame = function (daily, level, weekly) {
     LDD.audio.unlock();
-    this.resetRun(!!daily, level);
+    this.resetRun(!!daily, level, weekly);
     this.mode = 'play';
     this.paused = false;
 
@@ -300,11 +300,14 @@ window.LDD = window.LDD || {};
   };
 
   /** Wipe every per-run value. Profile, coins and upgrades are preserved. */
-  GameScene.prototype.resetRun = function (daily, level) {
+  GameScene.prototype.resetRun = function (daily, level, weekly) {
     this.campaign = !!(level && level > 0);
     this.levelNum = this.campaign ? level : 0;
     this.levelDef = this.campaign ? LDD.LEVELS[level - 1] : null;
-    this.daily = !this.campaign && !!daily;
+    this.weekly = !this.campaign && (!!weekly || !!this._weeklyPending) && !!LDD.weekly;
+    this._weeklyPending = false;
+    this.weeklyInfo = this.weekly ? LDD.weekly.current() : null;
+    this.daily = !this.campaign && !this.weekly && !!daily;
     this.introT = 0;
     this.timeLeft = 0;
     this.timeMax = 1;
@@ -319,8 +322,10 @@ window.LDD = window.LDD || {};
     this.levelReward = 0;
     this.levelStars = 0;
     this.levelFirst = false;
-    this.rng = this.daily ? LDD.seedRng(LDD.dayNumber()) : null;
-    this.lrng = this.daily ? LDD.seedRng(LDD.dayNumber() * 31 + 7) : null;
+    this.rng = this.weekly ? LDD.seedRng(this.weeklyInfo.seed)
+      : (this.daily ? LDD.seedRng(LDD.dayNumber()) : null);
+    this.lrng = this.weekly ? LDD.seedRng(this.weeklyInfo.seed * 31 + 7)
+      : (this.daily ? LDD.seedRng(LDD.dayNumber() * 31 + 7) : null);
 
     this.score = 0;
     this.newBest = false;
@@ -344,6 +349,14 @@ window.LDD = window.LDD || {};
     this.spawnTimer = 1.2;
     this.orbTimer = 0.9;
     this.laserTimer = 5.5;
+    // weekly variant: start wave and a small seeded rule tweak (weekly only)
+    if (this.weekly && this.weeklyInfo) {
+      var wk = this.weeklyInfo;
+      this.wave = wk.wave || 1;
+      if (wk.mod === 'swarm') this.spawnTimer *= 0.85;
+      else if (wk.mod === 'laser') this.laserTimer *= 0.8;
+      else if (wk.mod === 'orb') this.orbTimer *= 0.75;
+    }
 
     this.dashCd = 0;
     this.dashT = 0;
@@ -354,7 +367,7 @@ window.LDD = window.LDD || {};
     this.fireCd = 0;
 
     this.runTime = 0;
-    this.wave = 1;
+    this.wave = (this.weekly && this.weeklyInfo && this.weeklyInfo.wave) || 1;
     this.waveTimer = WAVE_TIME;
     this.waveBannerT = 0;
     this.pausedSpawn = 0;
@@ -366,11 +379,13 @@ window.LDD = window.LDD || {};
     this.hitSlowT = 0;
     this.webT = 0;
 
-    this.mission = LDD.makeMission(this.daily ? this.dailyBest : this.best, this.lastMission);
+    var mBest = this.weekly ? (this.weeklyBest || 0) : (this.daily ? this.dailyBest : this.best);
+    this.mission = LDD.makeMission(mBest, this.lastMission);
     this.lastMission = this.mission.type;
     this._missionLabel = '';
 
     this.resetShipPos();
+    if (this.weekly) this.newWeeklyBest = false;
 
     if (this.trail) this.trail.killAll();
     if (this.boom) this.boom.killAll();
@@ -390,7 +405,10 @@ window.LDD = window.LDD || {};
     if (this.coinsText) this.coinsText.setText('COINS 0');
     if (this.comboText) this.comboText.setVisible(false);
     if (this.waveBanner) this.waveBanner.setVisible(false).setAlpha(0);
-    if (this.modeTag) this.modeTag.setVisible(this.daily);
+    if (this.modeTag) {
+      this.modeTag.setVisible(this.daily || this.weekly);
+      this.modeTag.setText(this.weekly ? 'WEEKLY' : 'DAILY');
+    }
     if (this.gBoss) this.gBoss.clear();
     if (this.bossText) this.bossText.setVisible(false);
     this.updateMissionText();
@@ -419,7 +437,7 @@ window.LDD = window.LDD || {};
     this.hudOn = visible;
     var list = this.hudItems || [];
     for (var i = 0; i < list.length; i++) list[i].setVisible(visible);
-    if (this.modeTag) this.modeTag.setVisible(visible && this.daily);
+    if (this.modeTag) this.modeTag.setVisible(visible && (this.daily || this.weekly));
     if (this.powerChips) {
       for (var k = 0; k < this.powerChips.length; k++) this.powerChips[k].text.setVisible(false);
     }

@@ -185,9 +185,11 @@ const pokiBlock = /\s*<!-- Real Poki SDK v2\.[^\n]*-->\s*\n\s*<script(?: async)?
 if (!pokiBlock.test(html)) fail('could not find the Poki SDK tag in index.html', ['index.html']);
 html = html.replace(pokiBlock, '\n  <!-- Offline build: the Poki SDK needs the network, so it is left out. -->');
 
-const coreTag = '  <script src="laser-dodge-core.js"></script>';
-if (!html.includes(coreTag)) fail('could not find the core script tag in index.html', ['index.html']);
-html = html.replace(coreTag, '  <script src="' + MAP_NAME + '"></script>\n' + coreTag);
+const coreTag = /^[ \t]*<script src="laser-dodge-core\.js(?:\?v=\d+)?"><\/script>[ \t]*$/m;
+if (!coreTag.test(html)) fail('could not find the core script tag in index.html', ['index.html']);
+html = html.replace(coreTag, (tag) => '  <script src="' + MAP_NAME + '"></script>\n' + tag.trim());
+// Every script and style is a local file here: drop the ?v= cache keys.
+html = html.replace(/\?v=\d+/g, '');
 
 // nothing in the offline HTML may point at a file or a network address
 const leftovers = html.match(/(?:src|href|srcset)="(?!data:)([^"]+)"/g) || [];
