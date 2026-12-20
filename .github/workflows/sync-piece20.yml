@@ -1,0 +1,37 @@
+name: sync-piece20
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-piece20.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch and extract piece 20
+        run: |
+          set -e
+          curl -sSL -H "Referer: https://tmpfiles.org/" "https://tmpfiles.org/dl/w4AFsv3npuWs/piece20.tar.gz" -o page.html
+          url=$(grep -o 'https://tmpfiles.org/dl/[^"]*piece20.tar.gz' page.html | head -1)
+          echo "dl: $url"
+          curl -sSL -H "Referer: https://tmpfiles.org/" "$url" -o piece20.tar.gz
+          tar -xzf piece20.tar.gz
+          rm -f page.html piece20.tar.gz
+      - name: Build offline
+        run: node tools/build-offline.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; else
+            git commit -m "feat(piece20): wingman drone after galaxy 2 - follows and auto-fires, 3 shop levels with art, locked card, i18n, offline rebuild"
+            git push origin HEAD:main
+          fi
