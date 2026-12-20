@@ -126,6 +126,7 @@ window.LDD = window.LDD || {};
             s: Math.max(0, Math.round(v.s)),
             t: Math.max(0, Number(v.t) || 0)
           };
+          if (v.c) save.best[bn].c = 1;
         }
       }
     }
@@ -154,14 +155,15 @@ window.LDD = window.LDD || {};
     return save.best[n] || 0;
   }
 
-  function record(n, st, score, timeLeft) {
+  function record(n, st, score, timeLeft, crazy) {
     var first = !save.stars[n];
     if (st > starsOf(n)) save.stars[n] = st;
     var b = save.best[n];
     if (!b) {
       save.best[n] = { s: Math.max(0, Math.round(score)), t: Math.max(0, timeLeft) };
+      if (crazy) save.best[n].c = 1;
     } else {
-      if (score > b.s) b.s = Math.round(score);
+      if (score > b.s) { b.s = Math.round(score); b.c = crazy ? 1 : 0; }
       if (timeLeft > b.t) b.t = timeLeft;
     }
     if (n < LEVELS.length && n + 1 > save.unlocked) save.unlocked = n + 1;

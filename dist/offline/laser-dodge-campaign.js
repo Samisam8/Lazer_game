@@ -489,7 +489,7 @@ window.LDD = window.LDD || {};
     var margin = this.timeLeft / d.time;
     var lost = d.lives - this.hitsLeft;
     var st = lost === 0 && margin >= 0.25 ? 3 : lost <= 1 && margin >= 0.08 ? 2 : 1;
-    var first = LDD.recordLevel(this.levelNum, st, this.score, this.timeLeft);
+    var first = LDD.recordLevel(this.levelNum, st, this.score, this.timeLeft, this.crazy ? 1 : 0);
     var reward = 20 + this.levelNum * 4 + st * 10 + (first ? 40 : 0);
     var total = reward + this.coinsRun;
     if (total > 0) LDD.addCoins(total);

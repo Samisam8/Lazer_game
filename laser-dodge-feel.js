@@ -210,7 +210,12 @@ window.LDD = window.LDD || {};
     }).setOrigin(0.5);
     layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra]);
 
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, buttons: [] };
+    var crazy = sc.add.text(W - 42, 62, 'CRAZY \u00D71.5', {
+      fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#1a0d02',
+      backgroundColor: '#ffb347', padding: { x: 5, y: 2 }
+    }).setOrigin(1, 0.5).setVisible(false);
+    layer.add(crazy);
+    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, buttons: [], crazy: crazy };
     var self = sc;
 
     ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
@@ -661,6 +666,11 @@ window.LDD = window.LDD || {};
     cfg.best.setText((weeklyStage ? LDD.t('WEEKLY BEST') : LDD.t('BEST')) + ' ' + LDD.fmt(bestVal));
     cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(coinVal));
     cfg.extra.setText(extraText);
+    if (cfg.crazy) {
+      var isCrazy = !!(camp && sc.crazy && sc.crazyInfo);
+      cfg.crazy.setVisible(isCrazy);
+      if (isCrazy && cfg.extra.text.indexOf('CRAZY') < 0) cfg.extra.setText(extraText + '  \u00B7  CRAZY \u00D71.5');
+    }
 
     // three stars: filled by the stars earned on a campaign win
     var got = (win && camp) ? (sc.levelStars || 0) : 0;

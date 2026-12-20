@@ -112,6 +112,16 @@ window.LDD = window.LDD || {};
     'SWARM SURGE': 'موج الأسراب',
     'LASER STORM': 'عاصفة الليزر',
     'ORB RUSH': 'مطاردة الكرات',
+    'CRAZY NIGHT': 'ليلة مجنونة',
+    'DOUBLE SPEED': 'سرعة مضاعفة',
+    'NO DASH': 'بلا اندفاع',
+    'INFERNO': 'جحيم ناري',
+    'CRAZY \u00D71.5': 'مجنونة \u00D71.5',
+    'FAST ENEMIES \u00B7 FAST SHOTS \u00B7 SHORT TIMER': 'أعداء سريعين \u00B7 طلقات سريعة \u00B7 وقت أقصر',
+    'FIRE ENEMIES \u00B7 FLAMING SHOTS': 'أعداء ناريين \u00B7 طلقات لهب',
+    'DASH AND BOMB OFFLINE': 'الاندفاع والبومب معطّلين',
+    'WARNING \u00B7 REWARD \u00D71.5': 'تحذير \u00B7 المكافأة \u00D71.5',
+    'BOMB OFF': 'البومب طافي',
     'SOUND  ON': 'الصوت شغال',
     'SOUND  OFF': 'الصوت طافي',
     'CLEAR': 'مسح',
@@ -349,7 +359,17 @@ window.LDD = window.LDD || {};
     'PURE RUN': 'COURSE PURE',
     'SWARM SURGE': 'RUÉE D\'ESSAIM',
     'LASER STORM': 'TEMPÊTE LASER',
-    'ORB RUSH': 'RUÉE D\'ORBES'
+    'ORB RUSH': 'RUÉE D\'ORBES',
+    'CRAZY NIGHT': 'NUIT FOLLE',
+    'DOUBLE SPEED': 'VITESSE DOUBLE',
+    'NO DASH': 'SANS RUÉE',
+    'INFERNO': 'INFERNO',
+    'CRAZY \u00D71.5': 'FOLIE \u00D71.5',
+    'FAST ENEMIES \u00B7 FAST SHOTS \u00B7 SHORT TIMER': 'ENNEMIS RAPIDES \u00B7 TIRS RAPIDES \u00B7 TEMPS COURT',
+    'FIRE ENEMIES \u00B7 FLAMING SHOTS': 'ENNEMIS DE FEU \u00B7 TIRS ENFLAMMÉS',
+    'DASH AND BOMB OFFLINE': 'RUÉE ET BOMBE HORS SERVICE',
+    'WARNING \u00B7 REWARD \u00D71.5': 'ALERTE \u00B7 RÉCOMPENSE \u00D71.5',
+    'BOMB OFF': 'BOMBE OFF',
   };
 
   var DICT_ES = {
@@ -458,7 +478,17 @@ window.LDD = window.LDD || {};
     'PURE RUN': 'CARRERA PURA',
     'SWARM SURGE': 'OLEADA DE ENJAMBRE',
     'LASER STORM': 'TORMENTA LÁSER',
-    'ORB RUSH': 'FIEBRE DE ORBES'
+    'ORB RUSH': 'FIEBRE DE ORBES',
+    'CRAZY NIGHT': 'NOCHE LOCA',
+    'DOUBLE SPEED': 'VELOCIDAD DOBLE',
+    'NO DASH': 'SIN IMPULSO',
+    'INFERNO': 'INFIERNO',
+    'CRAZY \u00D71.5': 'LOCURA \u00D71.5',
+    'FAST ENEMIES \u00B7 FAST SHOTS \u00B7 SHORT TIMER': 'ENEMIGOS RÁPIDOS \u00B7 TIROS RÁPIDOS \u00B7 POCO TIEMPO',
+    'FIRE ENEMIES \u00B7 FLAMING SHOTS': 'ENEMIGOS DE FUEGO \u00B7 TIROS EN LLAMAS',
+    'DASH AND BOMB OFFLINE': 'IMPULSO Y BOMBA FUERA DE SERVICIO',
+    'WARNING \u00B7 REWARD \u00D71.5': 'AVISO \u00B7 RECOMPENSA \u00D71.5',
+    'BOMB OFF': 'BOMBA OFF',
   };
 
   // Texts that carry numbers or names.
