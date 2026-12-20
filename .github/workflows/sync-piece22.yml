@@ -1,0 +1,34 @@
+name: Sync piece 22
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch and unpack piece 22
+        run: |
+          set -e
+          curl -sL -H "Referer: https://tmpfiles.org/" https://tmpfiles.org/wmAls5z6dAWX/piece22.tar.gz -o page.html
+          URL=$(grep -o 'https://tmpfiles.org/dl/[^"\x27]*' page.html | head -1)
+          echo "URL=$URL"
+          test -n "$URL"
+          curl -sL -e "https://tmpfiles.org/" "$URL" -o piece22.tar.gz
+          file piece22.tar.gz
+          tar tzf piece22.tar.gz
+          tar xzf piece22.tar.gz -C .
+      - name: Build offline copy and zip
+        run: node tools/build-offline.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Piece 22: Crazy Nights (laser-dodge-crazy.js + hooks + i18n + offline)"
+          git push
