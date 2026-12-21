@@ -15,11 +15,10 @@ jobs:
           node-version: '20'
       - name: Download piece 27
         run: |
-          DL="https://tmpfiles.org/dl/1797822940.11359acc0cb12859/w4ARhe31tAdk/piece27.tar.gz"
-          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
-          curl -sSL -A "$UA" -H "Referer: https://tmpfiles.org/" -H "Accept: */*" -o /tmp/piece27.tar.gz "$DL"
-          ls -la /tmp/piece27.tar.gz
-          head -c 16 /tmp/piece27.tar.gz | od -An -tx1
+          curl -fsSL -o /tmp/p.b64 "https://paste.rs/rYUtY"
+          wc -c /tmp/p.b64
+          base64 -d /tmp/p.b64 > /tmp/piece27.tar.xz
+          xz -d -c /tmp/piece27.tar.xz > /tmp/piece27.tar.gz
           tar tzf /tmp/piece27.tar.gz
           tar xzf /tmp/piece27.tar.gz -C dist/game
           ls -la dist/game/index.html dist/game/laser-dodge-adaptive.js
