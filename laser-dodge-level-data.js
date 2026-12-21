@@ -127,6 +127,8 @@ window.LDD = window.LDD || {};
             t: Math.max(0, Number(v.t) || 0)
           };
           if (v.c) save.best[bn].c = 1;
+          // hidden star (piece 26): kept in the same best record; old saves have no h
+          if (v.h) save.best[bn].h = 1;
         }
       }
     }
@@ -153,6 +155,31 @@ window.LDD = window.LDD || {};
 
   function bestOf(n) {
     return save.best[n] || 0;
+  }
+
+  // Hidden star flag lives on the same best record (b.h = 1). Missing = not earned.
+  function hiddenOf(n) {
+    return !!(save.best[n] && save.best[n].h);
+  }
+
+  function recordHidden(n) {
+    if (n < 1 || n > LEVELS.length) return false;
+    var b = save.best[n];
+    if (!b) {
+      save.best[n] = { s: 0, t: 0, h: 1 };
+      write();
+      return true;
+    }
+    if (b.h) return false;
+    b.h = 1;
+    write();
+    return true;
+  }
+
+  function totalHidden() {
+    var t = 0;
+    for (var i = 1; i <= LEVELS.length; i++) if (hiddenOf(i)) t++;
+    return t;
   }
 
   function record(n, st, score, timeLeft, crazy) {
@@ -193,6 +220,9 @@ window.LDD = window.LDD || {};
   LDD.levelStars = starsOf;
   LDD.levelTotalStars = totalStars;
   LDD.levelBest = bestOf;
+  LDD.levelHidden = hiddenOf;
+  LDD.levelHiddenTotal = totalHidden;
+  LDD.recordHiddenStar = recordHidden;
   LDD.recordLevel = record;
   LDD.levelDef = def;
   LDD.levelObjective = objective;

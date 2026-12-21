@@ -208,14 +208,19 @@ window.LDD = window.LDD || {};
     var extra = sc.add.text(W / 2, 342, '', {
       fontFamily: MONO, fontSize: '11px', color: '#b6bfce'
     }).setOrigin(0.5);
-    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra]);
+    // hidden star row (piece 26): one line under the run stats, campaign only
+    var hiddenStarG = sc.add.graphics();
+    var hiddenTxt = sc.add.text(W / 2, 360, '', {
+      fontFamily: MONO, fontSize: '9.5px', fontStyle: 'bold', color: '#8a94a6'
+    }).setOrigin(0.5).setVisible(false);
+    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt]);
 
     var crazy = sc.add.text(W - 42, 62, 'CRAZY \u00D71.5', {
       fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#1a0d02',
       backgroundColor: '#ffb347', padding: { x: 5, y: 2 }
     }).setOrigin(1, 0.5).setVisible(false);
     layer.add(crazy);
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, buttons: [], crazy: crazy };
+    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, buttons: [], crazy: crazy };
     var self = sc;
 
     ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
@@ -348,8 +353,43 @@ window.LDD = window.LDD || {};
     drawReviveIcon(cfg);
   }
 
-  function placeEnd(cfg, win, hasNext, showDouble, showRevive) {
+  // Hidden star line on the end card: condition text always, gold star + short
+  // pop when earned (steady and silent pop animation when reduce-flash is on).
+  function paintHidden(sc, cfg, hs) {
+    var g = cfg.hiddenStarG, t = cfg.hiddenTxt;
+    if (!g || !t) return;
+    g.clear();
+    if (!hs) { cfg.hiddenOn = false; t.setVisible(false).setScale(1).setAlpha(1); return; }
+    var tFn = LDD.t || function (s) { return s; };
+    var earned = !!hs.passed;
+    var txt = (earned ? '\u2605 ' : '? ') + tFn('HIDDEN STAR') + ' \u00B7 ' + hs.text;
+    if (t._setText) { t._en = txt; t._setText(txt); } else t.setText(txt);
+    t.setColor(earned ? '#ffd257' : '#8a94a6');
+    t.setPosition(W / 2, 360).setOrigin(0.5).setVisible(true);
+    // small star / ring left of the line
+    var tw = t.width || 220;
+    var sx = Math.max(24, W / 2 - tw / 2 - 10);
+    if (earned) {
+      starShape(g, sx, 360, 6, true);
+    } else {
+      g.lineStyle(1.3, 0x5f7385, 0.9);
+      g.strokeCircle(sx, 360, 5.4);
+    }
+    var calm = !!(LDD.reduceFlashOn && LDD.reduceFlashOn());
+    cfg.hiddenOn = true;
+    if (earned && !calm) {
+      t.setScale(1.35).setAlpha(0.15);
+      sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 280, ease: 'Back.easeOut' });
+      if (LDD.audio && LDD.audio.power) LDD.audio.power();
+    } else {
+      t.setScale(1).setAlpha(1);
+      if (earned && LDD.audio && LDD.audio.power) LDD.audio.power();
+    }
+  }
+
+  function placeEnd(cfg, win, hasNext, showDouble, showRevive, dy) {
     var i;
+    var oy = dy || 0;
     syncMenuLang(cfg.buttons[2]);
     // hide every button first, then place only the ones this result needs
     for (i = 0; i < cfg.buttons.length; i++) {
@@ -364,43 +404,43 @@ window.LDD = window.LDD || {};
     if (win && hasNext) {
       if (showDouble) {
         // win + rewarded ad: NEXT, RETRY, DOUBLE COINS (>= 44 px tall), SHARE, MENU link
-        placeBtn(cfg.buttons[0], 'primary', 386, W - 64, 56, 22, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 444, W - 64, 40, 15, '#ffd9a8');
-        placeBtn(cfg.buttons[3], 'double', 490, W - 64, 44, 16, '#ffd257');
-        placeShare(cfg, 532, W - 64, 36, 13.5);
-        placeBtn(cfg.buttons[2], 'link', 578, 170, 30, 12, '#9aa4b5');
+        placeBtn(cfg.buttons[0], 'primary', 386 + oy, W - 64, 56, 22, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 444 + oy, W - 64, 40, 15, '#ffd9a8');
+        placeBtn(cfg.buttons[3], 'double', 490 + oy, W - 64, 44, 16, '#ffd257');
+        placeShare(cfg, 532 + oy, W - 64, 36, 13.5);
+        placeBtn(cfg.buttons[2], 'link', 578 + oy, 170, 30, 12, '#9aa4b5');
       } else {
         // win: big orange NEXT, RETRY, small MENU link on its old row, SHARE below
-        placeBtn(cfg.buttons[0], 'primary', 404, W - 64, 60, 24, '#1a0d00');
-        placeBtn(cfg.buttons[1], 'secondary', 484, W - 64, 46, 16, '#ffd9a8');
-        placeBtn(cfg.buttons[2], 'link', 552, 170, 34, 12.5, '#9aa4b5');
-        placeShare(cfg, 598, W - 64, 42, 14.5);
+        placeBtn(cfg.buttons[0], 'primary', 404 + oy, W - 64, 60, 24, '#1a0d00');
+        placeBtn(cfg.buttons[1], 'secondary', 484 + oy, W - 64, 46, 16, '#ffd9a8');
+        placeBtn(cfg.buttons[2], 'link', 552 + oy, 170, 34, 12.5, '#9aa4b5');
+        placeShare(cfg, 598 + oy, W - 64, 42, 14.5);
       }
     } else if (showRevive) {
       // loss with revive offered: RETRY, REVIVE (orange dock), DOUBLE COINS, SHARE, MENU
       var rvOff = !!(cfg.buttons[5] && cfg.buttons[5].disabled);
-      placeBtn(cfg.buttons[1], 'primary', 385, W - 64, 56, 22, '#1a0d00');
+      placeBtn(cfg.buttons[1], 'primary', 385 + oy, W - 64, 56, 22, '#1a0d00');
       if (showDouble) {
-        placeRevive(cfg, 440, W - 64, 42, 15.5, rvOff);
-        placeBtn(cfg.buttons[3], 'double', 487, W - 64, 36, 14.5, '#ffd257');
-        placeShare(cfg, 527, W - 64, 36, 13.5);
-        placeBtn(cfg.buttons[2], 'secondary', 577, W - 64, 48, 16, '#ffd9a8');
+        placeRevive(cfg, 440 + oy, W - 64, 42, 15.5, rvOff);
+        placeBtn(cfg.buttons[3], 'double', 487 + oy, W - 64, 36, 14.5, '#ffd257');
+        placeShare(cfg, 527 + oy, W - 64, 36, 13.5);
+        placeBtn(cfg.buttons[2], 'secondary', 577 + oy, W - 64, 48, 16, '#ffd9a8');
       } else {
-        placeRevive(cfg, 444, W - 64, 44, 16, rvOff);
-        placeShare(cfg, 496, W - 64, 40, 14);
-        placeBtn(cfg.buttons[2], 'secondary', 546, W - 64, 48, 16, '#ffd9a8');
+        placeRevive(cfg, 444 + oy, W - 64, 44, 16, rvOff);
+        placeShare(cfg, 496 + oy, W - 64, 40, 14);
+        placeBtn(cfg.buttons[2], 'secondary', 546 + oy, W - 64, 48, 16, '#ffd9a8');
       }
     } else if (showDouble) {
       // loss (or last level) + rewarded ad: RETRY, DOUBLE COINS, SHARE, MENU
-      placeBtn(cfg.buttons[1], 'primary', 388, W - 64, 58, 22, '#1a0d00');
-      placeBtn(cfg.buttons[3], 'double', 448, W - 64, 42, 15.5, '#ffd257');
-      placeShare(cfg, 494, W - 64, 40, 14);
-      placeBtn(cfg.buttons[2], 'secondary', 540, W - 64, 48, 16, '#ffd9a8');
+      placeBtn(cfg.buttons[1], 'primary', 388 + oy, W - 64, 58, 22, '#1a0d00');
+      placeBtn(cfg.buttons[3], 'double', 448 + oy, W - 64, 42, 15.5, '#ffd257');
+      placeShare(cfg, 494 + oy, W - 64, 40, 14);
+      placeBtn(cfg.buttons[2], 'secondary', 540 + oy, W - 64, 48, 16, '#ffd9a8');
     } else {
       // loss (or last level): big orange RETRY, SHARE, wide MENU secondary
-      placeBtn(cfg.buttons[1], 'primary', 404, W - 64, 58, 23, '#1a0d00');
-      placeShare(cfg, 472, W - 64, 44, 15);
-      placeBtn(cfg.buttons[2], 'secondary', 530, W - 64, 48, 16, '#ffd9a8');
+      placeBtn(cfg.buttons[1], 'primary', 404 + oy, W - 64, 58, 23, '#1a0d00');
+      placeShare(cfg, 472 + oy, W - 64, 44, 15);
+      placeBtn(cfg.buttons[2], 'secondary', 530 + oy, W - 64, 48, 16, '#ffd9a8');
     }
   }
 
@@ -682,6 +722,10 @@ window.LDD = window.LDD || {};
     cfg.coinVal = coinVal;
     drawCoinIcon(cfg);
 
+    // hidden star line (campaign only): condition text + star when earned
+    var hsInfo = (camp && !sc.crazy && LDD.hiddenStar && LDD.hiddenStar.result) ? LDD.hiddenStar.result(sc, win) : null;
+    paintHidden(sc, cfg, hsInfo);
+
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
     if (sc.resultLayer) sc.resultLayer.setVisible(false).setAlpha(0);
@@ -691,7 +735,7 @@ window.LDD = window.LDD || {};
 
     var showDouble = !!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable());
     var showRevive = reviveOffered(sc, win);
-    placeEnd(cfg, win, hasNext, showDouble, showRevive);
+    placeEnd(cfg, win, hasNext, showDouble, showRevive, hsInfo ? 12 : 0);
     if (showDouble) setBtnText(cfg.buttons[3].t, 'DOUBLE COINS \u00D72');
     if (showRevive) setBtnText(cfg.buttons[5].t, 'REVIVE');
     cfg.layer.y = sc.uiOff || 0;
