@@ -15,7 +15,12 @@ jobs:
           node-version: '20'
       - name: Download piece 27
         run: |
-          curl -fsSL -H "Referer: https://tmpfiles.org/" -o /tmp/piece27.tar.gz "https://tmpfiles.org/dl/1797822445.dd844d38147113b4/wdAkhk30lgzB/piece27.tar.gz"
+          DL="https://tmpfiles.org/dl/1797822940.11359acc0cb12859/w4ARhe31tAdk/piece27.tar.gz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          curl -sSL -A "$UA" -H "Referer: https://tmpfiles.org/" -H "Accept: */*" -o /tmp/piece27.tar.gz "$DL"
+          ls -la /tmp/piece27.tar.gz
+          head -c 16 /tmp/piece27.tar.gz | od -An -tx1
+          tar tzf /tmp/piece27.tar.gz
           tar xzf /tmp/piece27.tar.gz -C dist/game
           ls -la dist/game/index.html dist/game/laser-dodge-adaptive.js
       - name: Build offline and commit
