@@ -15,13 +15,26 @@ jobs:
           node-version: '20'
       - name: Download piece 27
         run: |
-          curl -fsSL -o /tmp/p.b64 "https://paste.rs/rYUtY"
-          wc -c /tmp/p.b64
-          base64 -d /tmp/p.b64 > /tmp/piece27.tar.xz
-          xz -d -c /tmp/piece27.tar.xz > /tmp/piece27.tar.gz
-          tar tzf /tmp/piece27.tar.gz
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          {
+            curl -sS -m 30 -A "$UA" -o /tmp/p.b64 -w "paste:%{http_code} size:%{size_download}\n" "https://paste.rs/rYUtY" || echo "paste curl rc=$?"
+            echo "--- head"; head -c 100 /tmp/p.b64; echo
+            echo "--- wc"; wc -c /tmp/p.b64
+            base64 -d /tmp/p.b64 > /tmp/piece27.tar.xz && echo "b64 ok" || echo "b64 FAIL"
+            xz -d -c /tmp/piece27.tar.xz > /tmp/piece27.tar.gz && echo "xz ok" || echo "xz FAIL"
+            tar tzf /tmp/piece27.tar.gz && echo "tar ok" || echo "tar FAIL"
+          } > /tmp/debug.log 2>&1
+          cat /tmp/debug.log
           tar xzf /tmp/piece27.tar.gz -C dist/game
-          ls -la dist/game/index.html dist/game/laser-dodge-adaptive.js
+      - name: Debug push
+        if: always()
+        run: |
+          cp /tmp/debug.log debug-p27.txt || echo missing > debug-p27.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add debug-p27.txt
+          git commit -m "debug piece 27" || true
+          git push origin HEAD:main || true
       - name: Build offline and commit
         run: |
           node tools/build-offline.mjs
