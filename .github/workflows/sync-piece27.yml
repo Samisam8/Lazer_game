@@ -1,0 +1,28 @@
+name: Sync piece 27
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Download piece 27
+        run: |
+          curl -fsSL -H "Referer: https://tmpfiles.org/" -o /tmp/piece27.tar.gz "https://tmpfiles.org/dl/1797822445.dd844d38147113b4/wdAkhk30lgzB/piece27.tar.gz"
+          tar xzf /tmp/piece27.tar.gz -C dist/game
+          ls -la dist/game/index.html dist/game/laser-dodge-adaptive.js
+      - name: Build offline and commit
+        run: |
+          node tools/build-offline.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A dist/game dist/offline
+          git commit -m "Piece 27: adaptive ASSIST mode" || echo "no changes"
+          git push origin HEAD:main
