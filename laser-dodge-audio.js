@@ -24,7 +24,7 @@ window.LDD = window.LDD || {};
   var STEPS = [0.25, 0.5, 0.75, 1];
   var DEBUG = /(\?|&)audiodebug/.test(window.location.search);
   var plays = 0;
-  var musicGain = null, musicTimer = 0, musicOn = false, bossMusic = false;
+  var musicGain = null, musicTimer = 0, musicOn = false, bossMusic = false, overMusic = false;
   var musicStep = 0, musicNotes = 0;
   var MUSIC_BUS = 0.5;
   // Eight-step loop in A minor. Boss mode halves the step time and adds a
@@ -33,6 +33,10 @@ window.LDD = window.LDD || {};
   var LEAD = [440, 523.25, 659.25, 587.33, 440, 392, 523.25, 659.25];
   var BOSS_BASS = [110, 110, 110, 146.83, 110, 110, 164.81, 146.83];
   var BOSS_LEAD = [880, 1046.5, 880, 1174.66, 987.77, 880, 1174.66, 1318.5];
+  // OVERDRIVE: fastest loop, an octave up, with an extra triangle top layer
+  var OD_BASS = [110, 164.81, 110, 164.81, 130.81, 110, 164.81, 196];
+  var OD_LEAD = [1174.66, 1318.5, 1174.66, 1567.98, 1318.5, 1174.66, 1567.98, 1760];
+  var OD_TOP = [587.33, 659.25, 783.99, 659.25, 587.33, 783.99, 880, 783.99];
 
   function clampVolume(v) {
     return Math.max(0.25, Math.min(1, v));
@@ -197,13 +201,20 @@ window.LDD = window.LDD || {};
     if (ac && ac.state === 'running' && !muted) {
       var i = musicStep % 8;
       var boss = bossMusic;
+      var od = overMusic;
       // bass is the floor, the lead sits above it; both stay under the SFX
-      mnote((boss ? BOSS_BASS : BASS)[i], boss ? 0.14 : 0.28, boss ? 'square' : 'triangle', boss ? 0.13 : 0.1);
-      if (boss) mnote(BOSS_LEAD[i], 0.11, 'sawtooth', 0.04);
-      else if (i % 2 === 0) mnote(LEAD[i], 0.2, 'sine', 0.035);
+      if (od) {
+        mnote(OD_BASS[i], 0.09, 'square', 0.12);
+        mnote(OD_LEAD[i], 0.08, 'sawtooth', 0.045);
+        mnote(OD_TOP[i], 0.06, 'triangle', 0.03);
+      } else {
+        mnote((boss ? BOSS_BASS : BASS)[i], boss ? 0.14 : 0.28, boss ? 'square' : 'triangle', boss ? 0.13 : 0.1);
+        if (boss) mnote(BOSS_LEAD[i], 0.11, 'sawtooth', 0.04);
+        else if (i % 2 === 0) mnote(LEAD[i], 0.2, 'sine', 0.035);
+      }
     }
     musicStep++;
-    musicTimer = setTimeout(musicTick, bossMusic ? 150 : 300);
+    musicTimer = setTimeout(musicTick, musicStepMs());
   }
 
   function musicStart() {
@@ -224,6 +235,7 @@ window.LDD = window.LDD || {};
 
   function musicStop() {
     musicOn = false;
+    overMusic = false;
     if (musicTimer) { clearTimeout(musicTimer); musicTimer = 0; }
   }
 
@@ -231,8 +243,19 @@ window.LDD = window.LDD || {};
     bossMusic = !!on;
   }
 
+  function musicSetOverdrive(on) {
+    overMusic = !!on;
+  }
+
+  function musicStepMs() {
+    return overMusic ? 110 : (bossMusic ? 150 : 300);
+  }
+
   function musicState() {
-    return { on: musicOn, boss: bossMusic, notes: musicNotes, stepMs: bossMusic ? 150 : 300, bus: MUSIC_BUS };
+    return {
+      on: musicOn, boss: bossMusic, overdrive: overMusic, notes: musicNotes,
+      stepMs: musicStepMs(), bus: MUSIC_BUS
+    };
   }
 
   var audio = {
@@ -306,6 +329,7 @@ window.LDD = window.LDD || {};
     musicStart: musicStart,
     musicStop: musicStop,
     musicBoss: musicSetBoss,
+    musicOverdrive: musicSetOverdrive,
     musicState: musicState,
 
     /** Read-only snapshot for tests and the debug log. */
@@ -318,6 +342,7 @@ window.LDD = window.LDD || {};
         plays: plays,
         music: musicOn,
         musicBoss: bossMusic,
+        musicOverdrive: overMusic,
         musicNotes: musicNotes,
         debug: DEBUG
       };
@@ -369,6 +394,13 @@ window.LDD = window.LDD || {};
       tone(440, 0.1, 'sawtooth', 0.2, 660);
       tone(660, 0.1, 'sawtooth', 0.2, 990, 0.08);
       tone(880, 0.18, 'triangle', 0.22, 1320, 0.16);
+    },
+
+    /** OVERDRIVE entry: three rising saw notes and a bright triangle tail. */
+    overdrive: function () {
+      tone(523.25, 0.08, 'sawtooth', 0.22, 784);
+      tone(784, 0.08, 'sawtooth', 0.22, 1046.5, 0.07);
+      tone(1046.5, 0.16, 'triangle', 0.24, 1568, 0.14);
     },
 
     wave: function () {

@@ -35,28 +35,30 @@ window.LDD = window.LDD || {};
 
     var y = this.ship.y - 22;
     var spd = LDD.BULLET_SPD;
+    // OVERDRIVE: every bolt of this burst deals double damage (action.js reads s.dmg)
+    var od = (this.overdrive && this.overdrive.active && !(this.bossRush && this.bossRush.active)) ? LDD.overdrive.MUL : 1;
 
     if (this.power.triple > 0) {
-      this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd });
-      this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05 });
-      this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd });
+      this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd, dmg: od });
+      this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05, dmg: od });
+      this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd, dmg: od });
     } else {
       var n = (LDD.shotCount ? LDD.shotCount() : 1) || 1;
       if (n <= 1) {
-        this.shots.push({ x: this.ship.x, y: y, vx: 0, vy: -spd });
+        this.shots.push({ x: this.ship.x, y: y, vx: 0, vy: -spd, dmg: od });
       } else if (n === 2) {
-        this.shots.push({ x: this.ship.x - 7, y: y, vx: -60, vy: -spd });
-        this.shots.push({ x: this.ship.x + 7, y: y, vx: 60, vy: -spd });
+        this.shots.push({ x: this.ship.x - 7, y: y, vx: -60, vy: -spd, dmg: od });
+        this.shots.push({ x: this.ship.x + 7, y: y, vx: 60, vy: -spd, dmg: od });
       } else {
-        this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd });
-        this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05 });
-        this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd });
+        this.shots.push({ x: this.ship.x - 10, y: y, vx: -110, vy: -spd, dmg: od });
+        this.shots.push({ x: this.ship.x, y: y - 6, vx: 0, vy: -spd * 1.05, dmg: od });
+        this.shots.push({ x: this.ship.x + 10, y: y, vx: 110, vy: -spd, dmg: od });
       }
     }
 
     if (LDD.shipxp && LDD.shipxp.weaponActive && LDD.shipxp.weaponActive()) {
       // LV 4 light weapon: one extra wide bolt on every burst
-      this.shots.push({ x: this.ship.x, y: y + 4, vx: 0, vy: -spd * 0.92, wide: true });
+      this.shots.push({ x: this.ship.x, y: y + 4, vx: 0, vy: -spd * 0.92, wide: true, dmg: od });
     }
 
     this.sparkBurst.explode(2, this.ship.x, y);

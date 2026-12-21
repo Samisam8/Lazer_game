@@ -322,7 +322,7 @@ window.LDD = window.LDD || {};
             hit = true;
             break;
           }
-          this.hitEnemy(e, 1);
+          this.hitEnemy(e, s.dmg || 1);
           hit = true;
           break;
         }
@@ -331,7 +331,7 @@ window.LDD = window.LDD || {};
       if (!hit && this.boss && this.boss.hp > 0) {
         var b = this.boss;
         if (Math.abs(s.x - b.x) < 40 && Math.abs(s.y - b.y) < 42) {
-          b.hp -= 1;
+          b.hp -= (s.dmg || 1);
           b.flash = 0.1;
           if (this.bossPhaseBreak) this.bossPhaseBreak();
           if (b.hp > 0) LDD.shake(this, 70, 0.004);
