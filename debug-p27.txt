@@ -1,8 +1,4 @@
 paste:200 size:40040
---- head
-/Td6WFoAAATm1rRGAgAhARwAAAAQz1jMAXUMH4sIAAAAAAAAA+w87XLbRpL+7R/3DGNuXUTmSJDUh2VTolyyJa29kU2XpMSXSqW8
---- wc
-40040 /tmp/p.b64
 b64 ok
 xz ok
 index.html
@@ -12,3 +8,15 @@ laser-dodge-settings.js
 laser-dodge-hiddenstar.js
 laser-dodge-i18n.js
 tar ok
+/home/runner/work/Lazer_game/Lazer_game
+total 2408
+drwxr-xr-x 3 runner runner    4096 Dec 21 03:23 .
+drwxr-xr-x 9 runner runner    4096 Dec 21 03:23 ..
+-rw-r--r-- 1 runner runner 2449980 Dec 21 03:23 lazer-dodge-offline.zip
+drwxr-xr-x 3 runner runner    4096 Dec 21 03:23 offline
+ls: cannot access 'dist/game': No such file or directory
+tar: dist/game: Cannot open: No such file or directory
+tar: Error is not recoverable: exiting now
+ls: cannot access 'dist/game/index.html': No such file or directory
+ls: cannot access 'dist/game/laser-dodge-adaptive.js': No such file or directory
+GROUP FAILED
