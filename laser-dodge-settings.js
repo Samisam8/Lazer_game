@@ -55,7 +55,7 @@ window.LDD = window.LDD || {};
     this.paintSettings();
   };
 
-  var ROWS = [138, 181, 224, 267, 310, 353, 396, 439, 482, 525, 568];
+  var ROWS = [136, 176, 216, 256, 296, 336, 376, 416, 456, 496, 536, 576];
 
   /* -------------------------------------------------------------- settings --- */
 
@@ -86,7 +86,7 @@ window.LDD = window.LDD || {};
     layer.add([dim, panel, head, closeX, rule]);
 
     var labels = ['CONTROL MODE', 'AUTO-FIRE', 'SCREEN SHAKE', 'VIBRATION', 'SOUND FX',
-      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS', 'PERFORMANCE', 'REDUCE FLASHING', 'ASSIST OFFERS'];
+      'LANGUAGE', 'VOLUME', 'CLEAR PROGRESS', 'PERFORMANCE', 'REDUCE FLASHING', 'ASSIST OFFERS', 'GHOST'];
     for (var i = 0; i < labels.length; i++) {
       var y = ROWS[i];
       var lab = this.add.text(42, y - 7, labels[i], {
@@ -192,6 +192,14 @@ window.LDD = window.LDD || {};
       LDD.audio.ui();
     });
 
+    this.menuGhostBtn = mk('ON', ROWS[11], COL.cyan, function () {
+      var gOn = LDD.ghost && LDD.ghost.on ? !LDD.ghost.on() : !self.ghostOn;
+      self.ghostOn = gOn;
+      if (LDD.ghost && LDD.ghost.setOn) LDD.ghost.setOn(gOn);
+      self.paintSettings();
+      LDD.audio.ui();
+    });
+
     this.settingsCloseBtn = this.addButton(layer, 'CLOSE', W / 2, 620, 200, 40, function () {
       self.closeSettings();
     }, { size: 12, color: C.cyan });
@@ -290,6 +298,11 @@ window.LDD = window.LDD || {};
       var offersOn = !!(LDD.adaptive && LDD.adaptive.offersOn ? LDD.adaptive.offersOn() : this.assistOffersOn !== false);
       this.menuAssistBtn.t.setText(offersOn ? 'ON' : 'OFF');
       this.menuAssistBtn.t.setColor(offersOn ? '#9dff6b' : '#94a3b8');
+    }
+    if (this.menuGhostBtn) {
+      var ghostOn = !!(LDD.ghost && LDD.ghost.on ? LDD.ghost.on() : this.ghostOn !== false);
+      this.menuGhostBtn.t.setText(ghostOn ? 'ON' : 'OFF');
+      this.menuGhostBtn.t.setColor(ghostOn ? '#9dff6b' : '#94a3b8');
     }
   };
 

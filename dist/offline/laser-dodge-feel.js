@@ -221,14 +221,18 @@ window.LDD = window.LDD || {};
     var assistDesc = sc.add.text(W / 2, 394, '', {
       fontFamily: MONO, fontSize: '8.5px', color: '#9aa4b5'
     }).setOrigin(0.5).setVisible(false);
-    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt, assistG, assistTitle, assistDesc]);
+    // ghost rival line (piece 28): daily challenge only, under the run stats
+    var ghostTxt = sc.add.text(W / 2, 360, '', {
+      fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#9dff6b'
+    }).setOrigin(0.5).setVisible(false);
+    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt, assistG, assistTitle, assistDesc, ghostTxt]);
 
     var crazy = sc.add.text(W - 42, 62, 'CRAZY \u00D71.5', {
       fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#1a0d02',
       backgroundColor: '#ffb347', padding: { x: 5, y: 2 }
     }).setOrigin(1, 0.5).setVisible(false);
     layer.add(crazy);
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, assistG: assistG, assistTitle: assistTitle, assistDesc: assistDesc, assistOn: false, layout: null, buttons: [], crazy: crazy };
+    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, assistG: assistG, assistTitle: assistTitle, assistDesc: assistDesc, assistOn: false, ghostTxt: ghostTxt, ghostOn: false, ghostKey: '', layout: null, buttons: [], crazy: crazy };
     var self = sc;
 
     ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
@@ -430,6 +434,24 @@ window.LDD = window.LDD || {};
     if (t) t.setPosition(W / 2, 385).setVisible(true);
     if (d) d.setPosition(W / 2, 400).setVisible(true);
     cfg.assistOn = true;
+  }
+
+  // GHOST line (piece 28): daily result, text is translated through the i18n dictionary.
+  function paintGhost(sc, cfg, info) {
+    var t = cfg.ghostTxt;
+    if (!t) return;
+    if (!info || !info.on) {
+      cfg.ghostOn = false;
+      cfg.ghostKey = '';
+      t.setVisible(false);
+      return;
+    }
+    var tFn = LDD.t || function (s) { return s; };
+    var txt = tFn(info.key);
+    if (t._setText) { t._en = info.key; t._setText(txt); } else t.setText(txt);
+    t.setColor(info.color || '#8a94a6').setPosition(W / 2, 360).setOrigin(0.5).setVisible(true);
+    cfg.ghostOn = true;
+    cfg.ghostKey = info.key;
   }
 
   function dismissAssist(sc) {
@@ -797,7 +819,8 @@ window.LDD = window.LDD || {};
     var weeklyStage = !camp && !!sc.weekly && !!LDD.weekly;
     var wInfo = weeklyStage ? (sc.weeklyInfo || LDD.weekly.current()) : null;
     cfg.stage.setText(camp ? LDD.t('STAGE') + ' ' + d.n + ' \u00B7 ' + d.name
-      : (weeklyStage ? LDD.t('WEEK') + ' ' + wInfo.week + ' · ' + LDD.t(wInfo.name) : LDD.t('ENDLESS')));
+      : (weeklyStage ? LDD.t('WEEK') + ' ' + wInfo.week + ' · ' + LDD.t(wInfo.name)
+        : (sc.daily ? LDD.t('DAILY') : LDD.t('ENDLESS'))));
     cfg.score.setText(LDD.fmt(sc.score));
     cfg.best.setText((weeklyStage ? LDD.t('WEEKLY BEST') : LDD.t('BEST')) + ' ' + LDD.fmt(bestVal));
     cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(coinVal));
@@ -825,6 +848,10 @@ window.LDD = window.LDD || {};
     // assist offer (piece 27, loss only): card + ACTIVATE / LATER
     var assistOffer = (!win && camp && !sc.crazy && LDD.adaptive && LDD.adaptive.offerFor) ? LDD.adaptive.offerFor(sc) : null;
     paintAssist(sc, cfg, assistOffer);
+
+    // ghost rival line (piece 28, daily challenge only)
+    var ghostInfo = (!camp && !weeklyStage && sc.daily && LDD.ghost && LDD.ghost.result) ? LDD.ghost.result(sc) : null;
+    paintGhost(sc, cfg, ghostInfo);
 
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
