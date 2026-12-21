@@ -1,0 +1,14 @@
+paste:200 size:40040
+--- head
+/Td6WFoAAATm1rRGAgAhARwAAAAQz1jMAXUMH4sIAAAAAAAAA+w87XLbRpL+7R/3DGNuXUTmSJDUh2VTolyyJa29kU2XpMSXSqW8
+--- wc
+40040 /tmp/p.b64
+b64 ok
+xz ok
+index.html
+laser-dodge-adaptive.js
+laser-dodge-feel.js
+laser-dodge-settings.js
+laser-dodge-hiddenstar.js
+laser-dodge-i18n.js
+tar ok
