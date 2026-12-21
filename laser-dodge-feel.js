@@ -213,14 +213,22 @@ window.LDD = window.LDD || {};
     var hiddenTxt = sc.add.text(W / 2, 360, '', {
       fontFamily: MONO, fontSize: '9.5px', fontStyle: 'bold', color: '#8a94a6'
     }).setOrigin(0.5).setVisible(false);
-    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt]);
+    // assist card (piece 27): optional easier version after 3 fails, loss only
+    var assistG = sc.add.graphics();
+    var assistTitle = sc.add.text(W / 2, 381, 'ASSIST MODE', {
+      fontFamily: MONO, fontSize: '11px', fontStyle: 'bold', color: '#ffb347'
+    }).setOrigin(0.5).setVisible(false);
+    var assistDesc = sc.add.text(W / 2, 394, '', {
+      fontFamily: MONO, fontSize: '8.5px', color: '#9aa4b5'
+    }).setOrigin(0.5).setVisible(false);
+    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt, assistG, assistTitle, assistDesc]);
 
     var crazy = sc.add.text(W - 42, 62, 'CRAZY \u00D71.5', {
       fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#1a0d02',
       backgroundColor: '#ffb347', padding: { x: 5, y: 2 }
     }).setOrigin(1, 0.5).setVisible(false);
     layer.add(crazy);
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, buttons: [], crazy: crazy };
+    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, assistG: assistG, assistTitle: assistTitle, assistDesc: assistDesc, assistOn: false, layout: null, buttons: [], crazy: crazy };
     var self = sc;
 
     ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
@@ -259,6 +267,13 @@ window.LDD = window.LDD || {};
     ref.reviveIcon = sc.add.graphics();
     ref.reviveIconOn = false;
     layer.add(ref.reviveIcon);
+    // [6] ACTIVATE and [7] LATER: the two buttons inside the assist card
+    ref.buttons.push(makeBtn(sc, layer, 'ACTIVATE', 'revive', function () {
+      activateAssist(self);
+    }));
+    ref.buttons.push(makeBtn(sc, layer, 'LATER', 'secondary', function () {
+      dismissAssist(self);
+    }));
     sc._runEnd = ref;
     return ref;
   }
@@ -387,7 +402,53 @@ window.LDD = window.LDD || {};
     }
   }
 
-  function placeEnd(cfg, win, hasNext, showDouble, showRevive, dy) {
+  // ASSIST card (piece 27): dock-style small card over the loss buttons.
+  function setCardText(t, s) {
+    if (!t) return;
+    if (t._setText) { t._en = s; t._setText(s); } else t.setText(s);
+  }
+
+  function paintAssist(sc, cfg, offer) {
+    var g = cfg.assistG, t = cfg.assistTitle, d = cfg.assistDesc;
+    if (!g) return;
+    g.clear();
+    if (!offer) {
+      cfg.assistOn = false;
+      if (t) t.setVisible(false);
+      if (d) d.setVisible(false);
+      return;
+    }
+    var tr = LDD.t || function (s) { return s; };
+    g.fillStyle(0x1a1206, 0.94);
+    g.fillRoundedRect(32, 368, W - 64, 88, 13);
+    g.lineStyle(1.6, ORANGE, 0.9);
+    g.strokeRoundedRect(32, 368, W - 64, 88, 13);
+    g.lineStyle(1, ORANGE_HI, 0.25);
+    g.strokeRoundedRect(37, 373, W - 74, 78, 10);
+    setCardText(t, tr('ASSIST MODE'));
+    setCardText(d, tr('EASIER VERSION OF THIS LEVEL'));
+    if (t) t.setPosition(W / 2, 385).setVisible(true);
+    if (d) d.setPosition(W / 2, 400).setVisible(true);
+    cfg.assistOn = true;
+  }
+
+  function dismissAssist(sc) {
+    var cfg = sc && sc._runEnd;
+    if (LDD.adaptive && LDD.adaptive.dismiss) LDD.adaptive.dismiss(sc);
+    if (!cfg || !cfg.assistOn) return;
+    paintAssist(sc, cfg, null);
+    var a = cfg.layout || {};
+    placeEnd(cfg, a.win, a.hasNext, a.showDouble, a.showRevive, a.dy, false);
+  }
+
+  function activateAssist(sc) {
+    if (!(LDD.adaptive && LDD.adaptive.activate)) return;
+    hideEnd(sc);
+    resetRevive(sc);
+    LDD.adaptive.activate(sc);
+  }
+
+  function placeEnd(cfg, win, hasNext, showDouble, showRevive, dy, offer) {
     var i;
     var oy = dy || 0;
     syncMenuLang(cfg.buttons[2]);
@@ -401,6 +462,41 @@ window.LDD = window.LDD || {};
     cfg.shareIconOn = false;
     if (cfg.reviveIcon) cfg.reviveIcon.clear();
     cfg.reviveIconOn = false;
+    if (offer && !win) {
+      // loss with the assist offer: card on top of a clear column of buttons;
+      // REVIVE stays first (most important), then RETRY, DOUBLE, SHARE, MENU.
+      var rvOff2 = !!(cfg.buttons[5] && cfg.buttons[5].disabled);
+      if (showRevive) {
+        placeRevive(cfg, 482, W - 64, 40, 15, rvOff2);
+        placeBtn(cfg.buttons[1], 'secondary', 516, W - 64, 28, 12.5, '#ffd9a8');
+        if (showDouble) {
+          placeBtn(cfg.buttons[3], 'double', 542, W - 64, 22, 11.5, '#ffd257');
+          placeShare(cfg, 566, W - 64, 22, 11);
+          placeBtn(cfg.buttons[2], 'secondary', 594, W - 64, 30, 13, '#ffd9a8');
+        } else {
+          placeShare(cfg, 540, W - 64, 28, 12);
+          placeBtn(cfg.buttons[2], 'secondary', 575, W - 64, 34, 14, '#ffd9a8');
+        }
+      } else {
+        placeBtn(cfg.buttons[1], 'primary', 484, W - 64, 50, 20, '#1a0d00');
+        if (showDouble) {
+          placeBtn(cfg.buttons[3], 'double', 533, W - 64, 26, 12, '#ffd257');
+          placeShare(cfg, 558, W - 64, 26, 11.5);
+          placeBtn(cfg.buttons[2], 'secondary', 589, W - 64, 32, 13, '#ffd9a8');
+        } else {
+          placeShare(cfg, 538, W - 64, 30, 12.5);
+          placeBtn(cfg.buttons[2], 'secondary', 576, W - 64, 34, 14, '#ffd9a8');
+        }
+      }
+      // the two buttons inside the card
+      placeBtn(cfg.buttons[6], 'revive', 434, 144, 24, 11, '#ffd9a8');
+      cfg.buttons[6].x = W / 2 - 64;
+      cfg.buttons[6].t.x = W / 2 - 64;
+      placeBtn(cfg.buttons[7], 'secondary', 434, 104, 24, 11, '#9aa4b5');
+      cfg.buttons[7].x = W / 2 + 68;
+      cfg.buttons[7].t.x = W / 2 + 68;
+      return;
+    }
     if (win && hasNext) {
       if (showDouble) {
         // win + rewarded ad: NEXT, RETRY, DOUBLE COINS (>= 44 px tall), SHARE, MENU link
@@ -726,6 +822,10 @@ window.LDD = window.LDD || {};
     var hsInfo = (camp && !sc.crazy && LDD.hiddenStar && LDD.hiddenStar.result) ? LDD.hiddenStar.result(sc, win) : null;
     paintHidden(sc, cfg, hsInfo);
 
+    // assist offer (piece 27, loss only): card + ACTIVATE / LATER
+    var assistOffer = (!win && camp && !sc.crazy && LDD.adaptive && LDD.adaptive.offerFor) ? LDD.adaptive.offerFor(sc) : null;
+    paintAssist(sc, cfg, assistOffer);
+
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
     if (sc.resultLayer) sc.resultLayer.setVisible(false).setAlpha(0);
@@ -735,7 +835,8 @@ window.LDD = window.LDD || {};
 
     var showDouble = !!(LDD.ads && LDD.ads.rewardedAvailable && LDD.ads.rewardedAvailable());
     var showRevive = reviveOffered(sc, win);
-    placeEnd(cfg, win, hasNext, showDouble, showRevive, hsInfo ? 12 : 0);
+    cfg.layout = { win: win, hasNext: hasNext, showDouble: showDouble, showRevive: showRevive, dy: hsInfo ? 12 : 0 };
+    placeEnd(cfg, win, hasNext, showDouble, showRevive, hsInfo ? 12 : 0, !!assistOffer);
     if (showDouble) setBtnText(cfg.buttons[3].t, 'DOUBLE COINS \u00D72');
     if (showRevive) setBtnText(cfg.buttons[5].t, 'REVIVE');
     cfg.layer.y = sc.uiOff || 0;

@@ -73,8 +73,9 @@ window.LDD = window.LDD || {};
   }
 
   function eligible(sc) {
+    // ASSIST runs (piece 27) never earn the hidden star; normal stars still count
     return !!(sc && sc.campaign && sc.levelDef && sc.levelNum > 0 && !sc.crazy && !sc.weekly &&
-      !(sc.bossRush && sc.bossRush.active));
+      !sc.assist && !(sc.bossRush && sc.bossRush.active));
   }
 
   function stats(sc) {
