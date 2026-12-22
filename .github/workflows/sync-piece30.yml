@@ -13,7 +13,7 @@ jobs:
       - name: Fetch payload
         run: |
           curl -fsSL -m 180 -o /tmp/p30.tar.gz "https://filebin.net/ldd30sync/piece30.tar.gz"
-          echo "cbad45082365e730eb9cbb5dd3b359cfe9ec9b8525d112ac896c950c16289a09  /tmp/p30.tar.gz" | sha256sum -c -
+          echo "b4edc7638d52c94eb6ae0bea2a5472873107c606846b47866b7797447e12a84e  /tmp/p30.tar.gz" | sha256sum -c -
           tar -tzf /tmp/p30.tar.gz
           tar -xzf /tmp/p30.tar.gz -C .
       - name: Verify
@@ -21,6 +21,7 @@ jobs:
           test -f laser-dodge-goal.js
           grep -q 'laser-dodge-goal.js' index.html
           grep -q "LDD.goal" laser-dodge-goal.js
+          grep -q "LDD.goal.shift" laser-dodge-bossrush.js
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
