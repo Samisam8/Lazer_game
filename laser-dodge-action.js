@@ -473,6 +473,7 @@ window.LDD = window.LDD || {};
 
     var scoreCoins = Math.floor(this.score / LDD.COIN_DIV);
     var totalCoins = scoreCoins + this.coinsRun;
+    if (LDD.coinBonus) totalCoins = LDD.coinBonus(totalCoins);
     if (totalCoins > 0) LDD.addCoins(totalCoins);
     if (this.score > 0) LDD.recordScore(this.score, this.daily ? 'daily' : 'normal');
 

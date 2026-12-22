@@ -326,7 +326,7 @@ window.LDD = window.LDD || {};
 
   var BATCH2 = [];
   (function buildBatch2() {
-    var kinds = ['ship', 'showroom'];
+    var kinds = ['ship', 'showroom', 'legendary'];
     for (var i = 0; i < kinds.length; i++) BATCH2 = BATCH2.concat(tasksFor(kinds[i]));
     for (var g = 2; g <= 10; g++) {
       BATCH2.push(imageTask('bgGalaxy' + g, 'assets/bg/galaxy' + g + '.webp'));

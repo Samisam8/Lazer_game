@@ -168,6 +168,7 @@ window.LDD = window.LDD || {};
             '<div class="sy-all-wrap"><button class="sy-all" type="button"></button></div>' +
           '</section>' +
           '<section class="sy-pane" data-pane="showroom">' +
+            '<div class="sy-legend"></div>' +
             '<div class="sy-sr-list"></div>' +
           '</section>' +
         '</main>' +
@@ -195,6 +196,7 @@ window.LDD = window.LDD || {};
     E.upList = root.querySelector('.sy-up-list');
     E.all = root.querySelector('.sy-all');
     E.srList = root.querySelector('.sy-sr-list');
+    E.legend = root.querySelector('.sy-legend');
     E.coins = root.querySelector('.sy-coins-num');
     E.sound = root.querySelector('.sy-sound');
     E.toast = root.querySelector('.sy-toast');
@@ -735,7 +737,106 @@ window.LDD = window.LDD || {};
 
   /* ------------------------------------------------------------ showroom --- */
 
+  /* ------------------------------------------------------ legendary ship --- */
+
+  function legendaryFile(sk) {
+    var tables = LDD.SPRITE_FILES || {};
+    var f = tables.legendary && tables.legendary[sk.id];
+    if (!f) return '';
+    var path = 'assets/sprite/legendary/' + f + '.webp';
+    return LDD.asset ? LDD.asset(path) : path;
+  }
+
+  function renderLegend() {
+    var L = LDD.legendary;
+    if (!E.legend || !L) return;
+    var c = L.current();
+    var sk = c.skin || LDD.getSkin(c.id);
+    if (!sk) { E.legend.innerHTML = ''; return; }
+    if (c.available || c.owned) L.markSeen();
+    var url = legendaryFile(sk);
+    var eqId = equippedId();
+    var btn = '';
+    if (c.owned) {
+      if (eqId === sk.id) btn = '<button class="sy-leg-btn equipped" type="button" disabled>' + t('EQUIPPED') + '</button>';
+      else btn = '<button class="sy-leg-btn" type="button" data-act="equip" data-id="' + sk.id + '">' + t('EQUIP') + '</button>';
+    } else if (c.available) {
+      btn = '<button class="sy-leg-btn" type="button" data-act="unlock" data-id="' + sk.id + '">' + t('UNLOCK') + '</button>';
+    }
+
+    var html = '<div class="sy-leg-card" data-leg="' + sk.id + '">' +
+      '<div class="sy-leg-top">' +
+        '<span class="sy-leg-kicker">' + t('LEGENDARY SHIP') + '</span>' +
+        '<span class="sy-leg-only">' + t('THIS MONTH ONLY') + '</span>' +
+      '</div>' +
+      '<div class="sy-leg-body">' +
+        '<div class="sy-leg-img"><i style="background-image:url(\'' + url + '\')"></i></div>' +
+        '<div class="sy-leg-mid">' +
+          '<div class="sy-leg-name">' + sk.name + '</div>' +
+          '<div class="sy-leg-stats">HP +' + (sk.hull || 0) + ' \u00B7 WPN x' + (sk.shots || 1) + ' \u00B7 FIRE +' + Math.round((sk.fire || 0) * 100) + '%</div>' +
+          '<div class="sy-leg-bonus">' + t('+10% COINS IN RUNS') + '</div>' +
+          '<div class="sy-leg-days">' + c.daysLeft + ' ' + t('DAYS LEFT') + '</div>' +
+        '</div>' +
+        btn +
+      '</div>' +
+      (!c.owned && !c.available ? '<div class="sy-leg-note">' + t(L.NA_KEY) + '</div>' : '') +
+      '<div class="sy-leg-mine"></div>' +
+    '</div>';
+
+    // last months' legendary ships stay owned and can still be equipped
+    var mine = L.ownedList().filter(function (id) { return id !== sk.id; });
+    E.legend.innerHTML = html;
+    var mineEl = E.legend.querySelector('.sy-leg-mine');
+    if (mineEl && mine.length) {
+      for (var i = 0; i < mine.length; i++) {
+        var msk = LDD.getSkin(mine[i]);
+        if (!msk) continue;
+        var on = eqId === msk.id;
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'sy-leg-chip' + (on ? ' equipped' : '');
+        chip.setAttribute('data-act', 'equip');
+        chip.setAttribute('data-id', msk.id);
+        chip.disabled = on;
+        chip.textContent = msk.name + ' \u00B7 ' + t(on ? 'EQUIPPED' : 'EQUIP');
+        mineEl.appendChild(chip);
+      }
+    }
+    var btns = E.legend.querySelectorAll('button[data-act]');
+    for (var b = 0; b < btns.length; b++) btns[b].addEventListener('click', onLegendClick);
+  }
+
+  function onLegendClick(e) {
+    var b = e.currentTarget;
+    var act = b.getAttribute('data-act');
+    var id = b.getAttribute('data-id');
+    var L = LDD.legendary;
+    if (!L || b.disabled) return;
+    if (act === 'equip') {
+      if (L.equip(id)) {
+        applyEquipped();
+        LDD.audio.ui();
+        showToast(LDD.getSkin(id).name + ' ' + t('READY'));
+      }
+      renderAll();
+      return;
+    }
+    if (act === 'unlock') {
+      b.disabled = true;
+      LDD.audio.ui();
+      L.requestUnlock().then(function (res) {
+        if (res === 'unlocked') {
+          applyEquipped();
+          LDD.audio.coin();
+          showToast(LDD.getSkin(id).name + ' ' + t('UNLOCKED'));
+        }
+        renderAll();
+      });
+    }
+  }
+
   function renderShowroom() {
+    renderLegend();
     for (var i = 0; i < E.srCards.length; i++) {
       var card = E.srCards[i];
       var sk = LDD.getSkin(card.getAttribute('data-id'));
@@ -923,6 +1024,7 @@ window.LDD = window.LDD || {};
     go: function (i) { state.idx = clamp(i, 0, ships().length - 1); renderFleet(); },
     state: state,
     isOpen: function () { return state.open; },
-    ships: ships
+    ships: ships,
+    renderLegend: renderLegend
   };
 })(window.LDD);

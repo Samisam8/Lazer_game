@@ -38,6 +38,11 @@ window.LDD = window.LDD || {};
     s_hydra: 'sp4_acid_hydra', s_cube: 'sp5_void_cube', s_sail: 'sp6_solar_sail'
   };
 
+  // Legendary ships of the month (piece 29)
+  var LEGENDARY = {
+    leg_cyan: 'lg3_astral_leviathan', leg_gold: 'lg1_solar_emperor', leg_violet: 'lg2_void_sovereign'
+  };
+
   var BOSS = {
     ignis: 'b1_ignis_core', cryo: 'b2_cryolith', bio: 'b3_bio_matriarch',
     volt: 'b4_volt_titan', void: 'b5_void_singularity', medusa: 'b6_nebula_medusa',
@@ -51,8 +56,8 @@ window.LDD = window.LDD || {};
   var DREAD_CLEAN = 'sp_boss_dread_clean';
   var DREAD_ART = Math.round(W * 0.62);   // about 62% of the view width
 
-  LDD.SPRITE_FILES = { enemy: ENEMY, ship: SHIP, showroom: SHOWROOM, boss: BOSS };
-  LDD.SPRITE_FRAME = { enemy: 72, ship: 96, showroom: 96, boss: 128 };
+  LDD.SPRITE_FILES = { enemy: ENEMY, ship: SHIP, showroom: SHOWROOM, legendary: LEGENDARY, boss: BOSS };
+  LDD.SPRITE_FRAME = { enemy: 72, ship: 96, showroom: 96, legendary: 96, boss: 128 };
   LDD.DREAD_ART = DREAD_ART;
   // Wingman drone pictures, one per level (256x256 single image each).
   LDD.DRONE_ART = {
@@ -73,7 +78,7 @@ window.LDD = window.LDD || {};
   }
 
   LDD.shipKey = function (id) {
-    return artKey(SHIP[id] ? 'ship' : 'showroom', id);
+    return artKey(SHIP[id] ? 'ship' : (SHOWROOM[id] ? 'showroom' : 'legendary'), id);
   };
 
   function has(scene, texKey) {
@@ -98,7 +103,7 @@ window.LDD = window.LDD || {};
 
   // Boot loads only the equipped ship picture (and the v1a fallback). Enemies,
   // bosses, other ships and showroom pictures load after PLAY appears.
-  var SHEET_FOLDERS = { ship: 'ships', showroom: 'showroom', enemy: 'enemies', boss: 'bosses' };
+  var SHEET_FOLDERS = { ship: 'ships', showroom: 'showroom', legendary: 'legendary', enemy: 'enemies', boss: 'bosses' };
   LDD.SHEET_FOLDERS = SHEET_FOLDERS;
   LDD.DREAD_KEYS = { tex: DREAD_TEX, clean: DREAD_CLEAN, file: DREAD_FILE };
   LDD.spriteTextureKey = key;
@@ -111,10 +116,15 @@ window.LDD = window.LDD || {};
       var sk = LDD.equippedSkin();
       if (sk && sk.id && ids.indexOf(sk.id) < 0) ids.push(sk.id);
     } catch (e) { /* fall back to v1a only */ }
+    // The three legendary ships are tiny: load them at boot, so a shop unlock
+    // shows the ship at once without waiting for the lazy art batches.
+    for (var lid in LEGENDARY) {
+      if (LEGENDARY.hasOwnProperty(lid) && ids.indexOf(lid) < 0) ids.push(lid);
+    }
     for (var n = 0; n < ids.length; n++) {
       var id = ids[n];
-      var kind = SHIP[id] ? 'ship' : 'showroom';
-      var file = SHIP[id] || SHOWROOM[id];
+      var kind = SHIP[id] ? 'ship' : (SHOWROOM[id] ? 'showroom' : 'legendary');
+      var file = SHIP[id] || SHOWROOM[id] || LEGENDARY[id];
       if (!file) continue;
       var k = key(kind, file);
       if (this.textures.exists(k)) continue;

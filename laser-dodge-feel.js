@@ -787,7 +787,7 @@ window.LDD = window.LDD || {};
         extraText = Math.min(sc.kills, d.kills) + '/' + d.kills;
       } else {
         bestVal = sc.best || 0;
-        coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
+        coinVal = (LDD.coinBonus ? LDD.coinBonus(Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0)) : Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0));
         extraText = 'WAVE ' + sc.wave + '  \u00B7  ' + sc.kills + ' KILLS';
       }
     } else {
@@ -807,11 +807,11 @@ window.LDD = window.LDD || {};
         extraText = Math.min(sc.kills, d.kills) + '/' + d.kills;
       } else if (weeklyLoss) {
         bestVal = LDD.weekly.best();
-        coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
+        coinVal = (LDD.coinBonus ? LDD.coinBonus(Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0)) : Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0));
         extraText = 'WAVE ' + sc.wave + '  \u00B7  ' + sc.kills + ' KILLS';
       } else {
         bestVal = sc.best || 0;
-        coinVal = Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0);
+        coinVal = (LDD.coinBonus ? LDD.coinBonus(Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0)) : Math.floor(sc.score / (LDD.COIN_DIV || 160)) + (sc.coinsRun || 0));
         extraText = 'WAVE ' + sc.wave + '  \u00B7  ' + sc.kills + ' KILLS';
       }
     }

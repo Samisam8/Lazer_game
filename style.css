@@ -698,6 +698,126 @@ body {
   cursor: default;
 }
 .sy-all[disabled] .sy-all-tag { display: none; }
+/* ---- LEGENDARY SHIP OF THE MONTH ---- */
+.sy-legend { flex: 0 0 auto; margin-bottom: 8px; }
+.sy-leg-card {
+  border-radius: 14px;
+  padding: 8px 10px 9px;
+  background: linear-gradient(180deg, rgba(34, 26, 54, 0.96), rgba(14, 12, 24, 0.96));
+  border: 1.4px solid rgba(190, 140, 255, 0.55);
+  box-shadow: 0 0 18px -6px rgba(160, 110, 255, 0.65), inset 0 0 16px rgba(120, 80, 220, 0.12);
+}
+.sy-leg-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.sy-leg-kicker {
+  font: 800 8.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 1px;
+  color: #e7d7ff;
+  text-shadow: 0 0 8px rgba(180, 130, 255, 0.8);
+}
+.sy-leg-only {
+  font: 800 7px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.7px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffe600, #ff8800);
+  border: 1px solid #ffd27a;
+  white-space: nowrap;
+}
+.sy-leg-body { display: flex; align-items: center; gap: 9px; }
+.sy-leg-img {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border-radius: 12px;
+  border: 1.6px solid #d9b3ff;
+  background: radial-gradient(circle, rgba(190, 140, 255, 0.22), rgba(7, 8, 11, 0.72) 72%);
+  box-shadow: 0 0 16px -4px rgba(180, 130, 255, 0.8);
+  overflow: hidden;
+}
+.sy-leg-img i {
+  position: absolute;
+  inset: 4px;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+}
+.sy-leg-mid { flex: 1 1 auto; min-width: 0; }
+.sy-leg-name {
+  font: 800 12px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  letter-spacing: 0.4px;
+  color: #fff;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sy-leg-stats {
+  font: 600 7.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #9aa4b5;
+  margin-top: 2px;
+}
+.sy-leg-bonus {
+  font: 800 8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #ffd257;
+  margin-top: 3px;
+  letter-spacing: 0.4px;
+}
+.sy-leg-days {
+  font: 700 7.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #9dff6b;
+  margin-top: 2px;
+  letter-spacing: 0.4px;
+}
+.sy-leg-btn {
+  flex: 0 0 82px;
+  width: 82px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.2px solid #e3c7ff;
+  background: linear-gradient(180deg, #d9a8ff, #8a4dff);
+  color: #14081f;
+  font: 800 8.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(150, 90, 255, 0.45);
+  padding: 0 3px;
+  white-space: nowrap;
+}
+.sy-leg-btn:active { transform: scale(0.97); }
+.sy-leg-btn.equipped {
+  background: rgba(150, 90, 255, 0.14);
+  border-color: rgba(190, 140, 255, 0.5);
+  color: #e7d7ff;
+  box-shadow: inset 0 0 12px rgba(150, 90, 255, 0.18);
+}
+.sy-leg-btn[disabled] { cursor: default; }
+.sy-leg-note {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(138, 148, 166, 0.3);
+  background: rgba(138, 148, 166, 0.08);
+  text-align: center;
+  font: 700 8px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.4px;
+  color: #9aa4b5;
+}
+.sy-leg-mine { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.sy-leg-mine:empty { display: none; }
+.sy-leg-chip {
+  font: 700 7px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(190, 140, 255, 0.45);
+  background: rgba(120, 80, 220, 0.16);
+  color: #e7d7ff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sy-leg-chip.equipped { opacity: 0.7; cursor: default; }
 /* ---- SHOWROOM ---- */
 .sy-sr-list {
   display: flex;

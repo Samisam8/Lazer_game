@@ -83,7 +83,12 @@ window.LDD = window.LDD || {};
     { id: 's_oni', name: 'CYBER SAMURAI ONI', price: 0, showroom: true, unlockLevel: 55, body: 0xff2d55, core: 0xff8aa6, trim: 0x4a1414, shape: 'oni', hull: 32, fire: 0.15, shots: 2 },
     { id: 's_hydra', name: 'TOXIC ACID HYDRA', price: 0, showroom: true, unlockLevel: 75, body: 0x9dff6b, core: 0xe6ffd2, trim: 0x1f4d0d, shape: 'hydra', hull: 35, fire: 0.14, shots: 3 },
     { id: 's_cube', name: 'OBSIDIAN VOID CUBE', price: 0, showroom: true, unlockLevel: 95, body: 0x2b2b3d, core: 0xb9b9ff, trim: 0x08080f, shape: 'cube', hull: 40, fire: 0.16, shots: 3 },
-    { id: 's_sail', name: 'SOLAR SAIL CATAMARAN', price: 0, showroom: true, unlockLevel: 110, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'sail', hull: 45, fire: 0.18, shots: 3 }
+    { id: 's_sail', name: 'SOLAR SAIL CATAMARAN', price: 0, showroom: true, unlockLevel: 110, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'sail', hull: 45, fire: 0.18, shots: 3 },
+    // Legendary ships of the month (piece 29): unlocked with a rewarded ad in the
+    // NEON SHIPYARD showroom, one per month. +10% run coins, nothing else.
+    { id: 'leg_cyan', name: 'ASTRAL LEVIATHAN', price: 0, legendary: true, body: 0x67e8f9, core: 0xf0feff, trim: 0x0a3d4a, shape: 'leviathan', hull: 30, fire: 0.12, shots: 2 },
+    { id: 'leg_gold', name: 'SOLAR EMPEROR', price: 0, legendary: true, body: 0xffd257, core: 0xfff3c4, trim: 0x4d3b0d, shape: 'emperor', hull: 30, fire: 0.12, shots: 2 },
+    { id: 'leg_violet', name: 'VOID SOVEREIGN', price: 0, legendary: true, body: 0x9d4edd, core: 0xe7d7ff, trim: 0x2e0a4a, shape: 'sovereign', hull: 30, fire: 0.12, shots: 2 }
   ];
 
   // Ten segments per line. Each level costs 1.25x the one before.
@@ -184,7 +189,7 @@ window.LDD = window.LDD || {};
 
   /** Old code-drawn ships (cyan..abyss) have no picture and stay hidden. */
   function isHiddenSkin(sk) {
-    return !!sk && !sk.showroom && !/^v[1-6][abc]$/.test(sk.id);
+    return !!sk && !sk.showroom && !sk.legendary && !/^v[1-6][abc]$/.test(sk.id);
   }
 
   function equippedSkin() {
@@ -199,6 +204,7 @@ window.LDD = window.LDD || {};
   function skinUnlocked(sk) {
     if (!sk) return false;
     var u = (LDD.levelsGot && LDD.levelsGot().unlocked) || 1;
+    if (sk.legendary) return owned(sk.id);
     if (sk.showroom) return u >= (sk.unlockLevel || 1);
     if (!sk.galaxy || sk.galaxy <= 1) return true;
     return LDD.levelGalaxy ? LDD.levelGalaxy(u) >= sk.galaxy : true;
@@ -236,7 +242,7 @@ window.LDD = window.LDD || {};
 
   function buySkin(id) {
     var sk = getSkin(id);
-    if (!sk || sk.boss || isHiddenSkin(sk) || owned(id) || id === 'v1a') return false;
+    if (!sk || sk.boss || sk.legendary || isHiddenSkin(sk) || owned(id) || id === 'v1a') return false;
     if (!skinUnlocked(sk)) return false;
     if (profile.coins < sk.price) return false;
     profile.coins -= sk.price;
