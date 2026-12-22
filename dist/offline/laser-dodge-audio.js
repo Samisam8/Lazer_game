@@ -403,6 +403,18 @@ window.LDD = window.LDD || {};
       tone(1046.5, 0.16, 'triangle', 0.24, 1568, 0.14);
     },
 
+    /** Power pickup grabbed: a short bright two-note chime. */
+    pickup: function () {
+      tone(880, 0.07, 'triangle', 0.2, 1320);
+      tone(1320, 0.1, 'sine', 0.18, 1760, 0.06);
+    },
+
+    /** Power pickup ran out: a soft falling blip, never loud. */
+    pickupEnd: function () {
+      tone(520, 0.09, 'sine', 0.1, 410);
+      tone(410, 0.12, 'sine', 0.07, 300, 0.08);
+    },
+
     wave: function () {
       tone(300, 0.14, 'sawtooth', 0.2, 600);
       tone(600, 0.2, 'triangle', 0.18, 900, 0.1);

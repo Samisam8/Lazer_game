@@ -82,6 +82,26 @@ window.LDD = window.LDD || {};
 
     for (var i = 0; i < this.shots.length; i++) {
       var s = this.shots[i];
+      if (s.pk === 'beam') {
+        // WIDE BEAM pickup bolt: 2.2x wider, magenta
+        g.fillStyle(0xff3d9a, 0.3);
+        g.fillCircle(s.x, s.y, 15);
+        g.fillStyle(0xff9ad0, 0.96);
+        g.fillRoundedRect(s.x - 3.6, s.y - 12, 7.2, 20, 3.2);
+        g.fillStyle(0xffffff, 1);
+        g.fillRoundedRect(s.x - 1.4, s.y - 9, 2.8, 14, 1.4);
+        continue;
+      }
+      if (s.pk === 'triple') {
+        // TRIPLE pickup bolt: orange
+        g.fillStyle(0xff9a3c, 0.3);
+        g.fillCircle(s.x, s.y, 8);
+        g.fillStyle(0xffc37a, 0.96);
+        g.fillRoundedRect(s.x - 1.8, s.y - 8, 3.6, 12, 1.8);
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(s.x, s.y - 5, 2);
+        continue;
+      }
       if (s.wide) {
         // light weapon bolt (ship XP level 4)
         g.fillStyle(COL.gold, 0.3);

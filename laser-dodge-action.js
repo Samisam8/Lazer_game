@@ -314,7 +314,7 @@ window.LDD = window.LDD || {};
 
       for (j = this.enemies.length - 1; j >= 0; j--) {
         var e = this.enemies[j];
-        if (Math.hypot(s.x - e.x, s.y - e.y) < e.r + 6) {
+        if (Math.hypot(s.x - e.x, s.y - e.y) < e.r + (s.hr || 6)) {
           if (e.shieldHp > 0) {
             e.shieldHp--;
             e.flash = 0.12;
@@ -330,7 +330,7 @@ window.LDD = window.LDD || {};
 
       if (!hit && this.boss && this.boss.hp > 0) {
         var b = this.boss;
-        if (Math.abs(s.x - b.x) < 40 && Math.abs(s.y - b.y) < 42) {
+        if (Math.abs(s.x - b.x) < 40 + ((s.hr || 6) - 6) && Math.abs(s.y - b.y) < 42 + ((s.hr || 6) - 6)) {
           b.hp -= (s.dmg || 1);
           b.flash = 0.1;
           if (this.bossPhaseBreak) this.bossPhaseBreak();

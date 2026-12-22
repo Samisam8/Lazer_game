@@ -62,6 +62,8 @@ const REQUIRED = [
   'assets/sprite/legendary/lg3_astral_leviathan.webp',
   'assets/sprite/drone/drone_1.webp', 'assets/sprite/drone/drone_2.webp',
   'assets/sprite/drone/drone_3.webp',
+  'assets/sprite/pickups/pk_triple.webp', 'assets/sprite/pickups/pk_beam.webp',
+  'assets/sprite/pickups/pk_homing.webp',
   'assets/tower/01-electromagnetic-rings.webp', 'assets/tower/02-crystal-prism.webp',
   'assets/tower/03-orbital-elevator.webp', 'assets/tower/04-gravity-vortex.webp',
   'assets/tower/05-solar-plasma.webp', 'assets/tower/06-circuit-matrix.webp',

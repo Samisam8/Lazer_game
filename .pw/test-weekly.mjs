@@ -3,6 +3,16 @@ import { chromium } from 'playwright';
 const BASE = 'http://127.0.0.1:8123/index.html?x=weekly';
 const OUT = '/workspace/chats/e719b47b772d575f6b21b24b/shots';
 
+function isoWeekKey(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear();
+  const y0 = new Date(Date.UTC(y, 0, 1));
+  const w = Math.ceil((((t - y0) / 86400000) + 1) / 7);
+  return y + '-W' + String(w).padStart(2, '0');
+}
+
 function seedScript(opt) {
   return (opt) => {
     if (window.top !== window) return;
@@ -239,7 +249,8 @@ const results = {};
     seed.again.seed === seed.sun.seed && JSON.stringify(seed.again) === JSON.stringify(seed.sun) &&
     seed.mon.seed === seed.mon.year * 100 + seed.mon.week && seed.mon.wave >= 1 && seed.mon.wave <= 3 &&
     seed.names.indexOf(seed.mon.name) >= 0 && seed.mods.indexOf(seed.mon.mod) >= 0 &&
-    seed.cur.key === seed.sun.key && seed.y27.key === '2027-W01' && seed.y27.seed !== seed.y26.seed &&
+    seed.cur.key === isoWeekKey(new Date()) && seed.cur.seed === seed.cur.year * 100 + seed.cur.week &&
+    seed.y27.key === '2027-W01' && seed.y27.seed !== seed.y26.seed &&
     seed.onlineStub.enabled === false && seed.onlineStub.fetch === 'function' && seed.onlineStub.submit === 'function';
 
   // ---- 2. menu panel ------------------------------------------------------
