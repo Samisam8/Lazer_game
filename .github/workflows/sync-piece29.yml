@@ -12,7 +12,8 @@ jobs:
           ref: main
       - name: Fetch payload
         run: |
-          curl -fsSL -m 120 -o /tmp/p29.tar.gz "https://tmpfiles.org/dl/wzATkRdV68TS/piece29.tar.gz"
+          curl -fsSL -m 180 -o /tmp/p29.tar.gz "https://filebin.net/ldd29sync/piece29.tar.gz"
+          echo "a18dc3e262dc67df15aa1cbf657688c5c57a4512c95a56235555c4f4ec8a67db  /tmp/p29.tar.gz" | sha256sum -c -
           tar -tzf /tmp/p29.tar.gz
           tar -xzf /tmp/p29.tar.gz -C .
       - name: Verify
