@@ -13,7 +13,7 @@ jobs:
       - name: Fetch payload
         run: |
           curl -fsSL -m 180 -o /tmp/p31.tar.gz "https://filebin.net/ldd31sync/piece31.tar.gz"
-          echo "99d2d15a115c0cc2bb0990b39aa9b6a2d0005400ee8521c4168c243904e83d42  /tmp/p31.tar.gz" | sha256sum -c -
+          echo "8b6306c1277f9879da57b22a7d6aaba2ff2c4d045c3143e40ff1056b335ed231  /tmp/p31.tar.gz" | sha256sum -c -
           tar -tzf /tmp/p31.tar.gz
           tar -xzf /tmp/p31.tar.gz -C .
       - name: Verify
