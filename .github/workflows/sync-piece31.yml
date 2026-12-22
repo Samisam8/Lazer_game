@@ -1,0 +1,49 @@
+name: Sync piece 31
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch payload
+        run: |
+          curl -fsSL -m 180 -o /tmp/p31.tar.gz "https://filebin.net/ldd31sync/piece31.tar.gz"
+          echo "99d2d15a115c0cc2bb0990b39aa9b6a2d0005400ee8521c4168c243904e83d42  /tmp/p31.tar.gz" | sha256sum -c -
+          tar -tzf /tmp/p31.tar.gz
+          tar -xzf /tmp/p31.tar.gz -C .
+      - name: Verify
+        run: |
+          test -f laser-dodge-pickups.js
+          grep -q 'laser-dodge-pickups.js' index.html
+          grep -q "LDD.pickups" laser-dodge-pickups.js
+          test -f assets/sprite/pickups/pk_triple.webp
+          test -f assets/sprite/pickups/pk_beam.webp
+          test -f assets/sprite/pickups/pk_homing.webp
+          grep -q "pk_homing" tools/build-offline.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build offline copy
+        run: |
+          node tools/build-offline.mjs
+          test -f dist/offline/index.html
+          test -f dist/offline/laser-dodge-pickups.js
+          test -f dist/lazer-dodge-offline.zip
+          grep -q 'laser-dodge-pickups.js' dist/offline/index.html
+          grep -q 'pk_triple.webp' dist/offline/laser-dodge-offline-assets.js
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "Piece 31: Power Pickups"
+          git push origin HEAD:main
