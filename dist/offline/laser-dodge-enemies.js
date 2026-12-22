@@ -162,7 +162,7 @@ window.LDD = window.LDD || {};
       for (var k = 0; k < n; k++) {
         var ang = base + (k - (n - 1) / 2) * 0.17;
         var sp = 230;
-        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp);
+        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp, true);
       }
     }
 

@@ -403,6 +403,24 @@ window.LDD = window.LDD || {};
       tone(1046.5, 0.16, 'triangle', 0.24, 1568, 0.14);
     },
 
+    /** PARRY success: short metal "ting". */
+    parryTing: function () {
+      tone(1760, 0.07, 'triangle', 0.2, 2100);
+      tone(2640, 0.12, 'sine', 0.14, 2400, 0.02);
+      tone(1320, 0.05, 'square', 0.05);
+    },
+
+    /** PARRY cooldown finished: soft two-note signal, never loud. */
+    parryReady: function () {
+      tone(660, 0.07, 'sine', 0.1, 880);
+      tone(880, 0.1, 'sine', 0.08, 1100, 0.07);
+    },
+
+    /** PARRY shield opens: very short soft airy blip. */
+    parryOpen: function () {
+      tone(520, 0.06, 'sine', 0.09, 780);
+    },
+
     /** Power pickup grabbed: a short bright two-note chime. */
     pickup: function () {
       tone(880, 0.07, 'triangle', 0.2, 1320);

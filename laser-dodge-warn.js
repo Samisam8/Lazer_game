@@ -93,7 +93,9 @@ window.LDD = window.LDD || {};
       w.t -= dt;
       if (w.t <= 0) {
         this.warns.splice(i, 1);
-        this.foeShots.push({ x: w.x, y: w.y, vx: w.vx, vy: w.vy, r: 5 });
+        var shot = { x: w.x, y: w.y, vx: w.vx, vy: w.vy, r: 5 };
+        if (w.big) { shot.big = true; shot.col = w.col; shot.r = 7; }
+        this.foeShots.push(shot);
         this.sparkBurst.explode(2, w.x, w.y + 6);
       }
     }

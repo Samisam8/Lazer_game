@@ -273,14 +273,14 @@ window.LDD = window.LDD || {};
       for (var k = 0; k < n; k++) {
         var ang = base + (k - (n - 1) / 2) * spread;
         var sp = 250 + (ph - 1) * 20;
-        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp);
+        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp, true);
       }
       // extra shots per boss type
       if (b.key === 'ignis' && ph >= 2) {
         // ring of fire
         for (var rf = 0; rf < 8; rf++) {
           var ra = (Math.PI * 2 * rf) / 8 + b.t;
-          this.foeShoot(b.x, b.y, Math.cos(ra) * 180, Math.sin(ra) * 180);
+          this.foeShoot(b.x, b.y, Math.cos(ra) * 180, Math.sin(ra) * 180, true);
         }
       }
       if (b.key === 'cryo') {
@@ -303,8 +303,8 @@ window.LDD = window.LDD || {};
       }
       if (b.key === 'fortress' && ph >= 2) {
         // side cannons
-        this.foeShoot(ROAD.x + 20, b.y + 10, 0, 260);
-        this.foeShoot(ROAD.right - 20, b.y + 10, 0, 260);
+        this.foeShoot(ROAD.x + 20, b.y + 10, 0, 260, true);
+        this.foeShoot(ROAD.right - 20, b.y + 10, 0, 260, true);
       }
     }
 
@@ -367,7 +367,7 @@ window.LDD = window.LDD || {};
         b.ringCd = Math.max(3.0, 5.4 - (ph - 1) * 0.6);
         for (var r = 0; r < 12; r++) {
           var ra = (Math.PI * 2 * r) / 12 + b.t;
-          this.foeShoot(b.x, b.y, Math.cos(ra) * 200, Math.sin(ra) * 200);
+          this.foeShoot(b.x, b.y, Math.cos(ra) * 200, Math.sin(ra) * 200, true);
         }
         this.audio.tick();
       }

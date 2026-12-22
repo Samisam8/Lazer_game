@@ -67,7 +67,7 @@ window.LDD = window.LDD || {};
       var base = Math.atan2(this.ship.y - m.y, this.ship.x - m.x);
       for (var k = -1; k <= 1; k++) {
         var a = base + k * 0.22;
-        this.foeShoot(m.x, m.y + 24, Math.cos(a) * 210, Math.sin(a) * 210);
+        this.foeShoot(m.x, m.y + 24, Math.cos(a) * 210, Math.sin(a) * 210, true);
       }
       this.audio.alienBrute();
     }
