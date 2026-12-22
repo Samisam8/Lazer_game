@@ -214,6 +214,10 @@ window.LDD = window.LDD || {};
   function inBox(px, py, b) {
     return Math.abs(px - b.cx) <= b.w / 2 && Math.abs(py - b.cy) <= b.h / 2;
   }
+  // the next-goal bar (piece 30) pushes the panel down while it is shown
+  function gshift() {
+    return (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+  }
 
   GameScene.prototype.buildWeeklyPanel = function () {
     if (!this.menuLayer || this.weeklyG) return;
@@ -247,25 +251,32 @@ window.LDD = window.LDD || {};
     var self = this;
     var info = currentInfo();
     var best = bestOf();
+    var oy = gshift();
+    var px0 = PANEL.x, py0 = PANEL.y + oy, bx0 = BTN.x, by0 = BTN.y + oy;
     var g = this.weeklyG;
     g.clear();
     // dock card: black panel, orange frame, sharp corners
     g.fillStyle(0x140d05, 0.94);
-    g.fillRoundedRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 8);
+    g.fillRoundedRect(px0, py0, PANEL.w, PANEL.h, 8);
     g.lineStyle(1.6, ORANGE, 0.92);
-    g.strokeRoundedRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 8);
+    g.strokeRoundedRect(px0, py0, PANEL.w, PANEL.h, 8);
     g.lineStyle(1, ORANGE, 0.2);
-    g.strokeRoundedRect(PANEL.x + 3, PANEL.y + 3, PANEL.w - 6, PANEL.h - 6, 6);
+    g.strokeRoundedRect(px0 + 3, py0 + 3, PANEL.w - 6, PANEL.h - 6, 6);
     g.fillStyle(ORANGE, 1);
-    g.fillRect(PANEL.x + 1, PANEL.y + 12, 3, PANEL.h - 24);
+    g.fillRect(px0 + 1, py0 + 12, 3, PANEL.h - 24);
     // play button
     g.fillStyle(ORANGE, 1);
-    g.fillRoundedRect(BTN.x, BTN.y, BTN.w, BTN.h, 8);
+    g.fillRoundedRect(bx0, by0, BTN.w, BTN.h, 8);
     g.fillStyle(0xffb347, 0.8);
-    g.fillRoundedRect(BTN.x + 2, BTN.y + 2, BTN.w - 4, BTN.h * 0.42, 6);
+    g.fillRoundedRect(bx0 + 2, by0 + 2, BTN.w - 4, BTN.h * 0.42, 6);
     g.lineStyle(1.6, ORANGE_HI, 1);
-    g.strokeRoundedRect(BTN.x, BTN.y, BTN.w, BTN.h, 8);
+    g.strokeRoundedRect(bx0, by0, BTN.w, BTN.h, 8);
 
+    this.weeklyTitleT.setY(208 + oy);
+    this.weeklySubT.setY(226 + oy);
+    this.weeklyBestT.setY(241 + oy);
+    this.weeklyLeftT.setY(256 + oy);
+    this.weeklyBtnT.setY(by0 + BTN.h / 2);
     raw(this.weeklyTitleT, tr('WEEKLY CHALLENGE'));
     raw(this.weeklySubT, tr('WEEK') + ' ' + info.week + '  \u00B7  ' + tr(info.name));
     raw(this.weeklyBestT, tr('YOUR BEST') + ' ' + fmtScore(best));
@@ -468,12 +479,13 @@ window.LDD = window.LDD || {};
       }
       return true;
     }
-    if (inRect(p.x, py, BTN)) {
+    var oy = gshift();
+    if (inRect(p.x, py, { x: BTN.x, y: BTN.y + oy, w: BTN.w, h: BTN.h })) {
       LDD.audio.ui();
       this.startWeekly();
       return true;
     }
-    if (inRect(p.x, py, PANEL)) {
+    if (inRect(p.x, py, { x: PANEL.x, y: PANEL.y + oy, w: PANEL.w, h: PANEL.h })) {
       LDD.audio.ui();
       this.openWeeklyBoard();
       return true;

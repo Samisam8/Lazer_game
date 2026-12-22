@@ -218,6 +218,10 @@ window.LDD = window.LDD || {};
   /* ------------------------------------------------------------- menu bars --- */
 
   var BAR_Y = 590;
+  // the next-goal bar (piece 30) pushes the home panels down while it is shown
+  function gshift() {
+    return (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+  }
 
   GameScene.prototype.buildMissionBars = function () {
     if (!this.menuLayer || this.misG) return;
@@ -247,21 +251,23 @@ window.LDD = window.LDD || {};
     if (this.misLabels) for (var v = 0; v < this.misLabels.length; v++) this.misLabels[v].setVisible(true);
     var o = load();
     g.clear();
+    var by = BAR_Y + (gshift() ? 50 : 0);
     for (var i = 0; i < 3; i++) {
       var m = o.list[i];
       var def = defOf(m.id);
       var x = 24 + i * 118;
       var w = 104;
       g.fillStyle(0x000000, 0.5);
-      g.fillRoundedRect(x, BAR_Y + 12, w, 4, 2);
+      g.fillRoundedRect(x, by + 12, w, 4, 2);
       var r = m.done ? 1 : Math.min(1, m.p / m.t);
       if (r > 0) {
         g.fillStyle(m.done ? COL.orb : COL.magenta, 0.95);
-        g.fillRoundedRect(x, BAR_Y + 12, Math.max(2, w * r), 4, 2);
+        g.fillRoundedRect(x, by + 12, Math.max(2, w * r), 4, 2);
       }
       g.lineStyle(0.8, 0x2a4a5c, 0.8);
-      g.strokeRoundedRect(x, BAR_Y + 12, w, 4, 2);
+      g.strokeRoundedRect(x, by + 12, w, 4, 2);
       var short = def.id.toUpperCase().slice(0, 6);
+      this.misLabels[i].setY(by);
       this.misLabels[i].setText(m.done ? short + ' DONE' : short + ' ' + Math.min(m.p, m.t) + '/' + m.t)
         .setColor(m.done ? '#9dff6b' : '#7ea6bd');
     }

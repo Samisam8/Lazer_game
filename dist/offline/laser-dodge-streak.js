@@ -136,6 +136,11 @@ window.LDD = window.LDD || {};
   var CW = 44;
   var GAP = 4;
 
+  // the next-goal bar (piece 30) pushes the home panels down while it is shown
+  function gshift() {
+    return (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+  }
+
   GameScene.prototype.buildStreak = function () {
     if (!this.menuLayer || this.streakG) return;
     var g = this.add.graphics();
@@ -171,6 +176,8 @@ window.LDD = window.LDD || {};
     var yesterday = LDD.addDayKey(LDD.todayKey(), -1);
     var linked = info.claimed || st.d === yesterday;
     var upto = info.claimed ? st.day : st.day + 1;
+    var oy = gshift();
+    var sy0 = SY + oy;
 
     for (var i = 0; i < 7; i++) {
       var day = i + 1;
@@ -180,18 +187,21 @@ window.LDD = window.LDD || {};
       var bg = done ? 0x0c2a1c : today ? 0x2a2208 : 0x0a1420;
       var line = done ? COL.orb : today ? COL.gold : 0x1d4a5c;
       g.fillStyle(bg, 0.95);
-      g.fillRoundedRect(x, SY, CW, 33, 8);
+      g.fillRoundedRect(x, sy0, CW, 33, 8);
       g.lineStyle(today ? 2 : 1.1, line, today ? 1 : 0.7);
-      g.strokeRoundedRect(x, SY, CW, 33, 8);
+      g.strokeRoundedRect(x, sy0, CW, 33, 8);
       if (done) {
         g.lineStyle(1.8, COL.orb, 0.95);
-        g.lineBetween(x + CW / 2 - 6, SY + 14, x + CW / 2 - 2, SY + 18);
-        g.lineBetween(x + CW / 2 - 2, SY + 18, x + CW / 2 + 6, SY + 8);
+        g.lineBetween(x + CW / 2 - 6, sy0 + 14, x + CW / 2 - 2, sy0 + 18);
+        g.lineBetween(x + CW / 2 - 2, sy0 + 18, x + CW / 2 + 6, sy0 + 8);
       }
       var txt = this.streakTexts[i];
+      txt.n.setY(sy0 + 5);
+      txt.c.setY(sy0 + 20);
       txt.n.setColor(done ? '#6fbf52' : today ? '#ffd257' : '#5f8ba3');
       txt.c.setColor(done ? '#6fbf52' : today ? '#e0b44d' : '#4c6d7d');
     }
+    this.streakCap.setY(504 + oy);
     this.streakCap.setText(info.claimed ?
       'STREAK  \u00B7  DAY ' + st.day + ' CLAIMED  \u00B7  BACK TOMORROW' :
       'STREAK  \u00B7  TAP TO CLAIM DAY ' + info.next + '  +' + info.reward)
@@ -345,8 +355,9 @@ window.LDD = window.LDD || {};
     }
 
     var py = p.y - this.uiOff;
+    var oy = gshift();
     if (p.x >= SX - 4 && p.x <= SX + 7 * (CW + GAP) + 2 &&
-      py >= 502 && py <= SY + 36) {
+      py >= 502 + oy && py <= SY + oy + 36) {
       this.claimStreak();
       return true;
     }

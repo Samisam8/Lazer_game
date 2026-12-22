@@ -478,29 +478,35 @@ window.LDD = window.LDD || {};
     var open = list.length > 0;
     var lockFlash = !open && this._brLockAt && (this.now || 0) - this._brLockAt < 1500;
     var edge = lockFlash ? 0xff5a7a : ORANGE;
+    // the next-goal bar (piece 30) pushes the panel down while it is shown
+    var oy = (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+    var py0 = PANEL.y + oy, mx = MBTN.x, my0 = MBTN.y + oy;
     g.clear();
     g.fillStyle(0x140d05, 0.94);
-    g.fillRoundedRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 8);
+    g.fillRoundedRect(PANEL.x, py0, PANEL.w, PANEL.h, 8);
     g.lineStyle(1.6, edge, lockFlash ? 1 : 0.92);
-    g.strokeRoundedRect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, 8);
+    g.strokeRoundedRect(PANEL.x, py0, PANEL.w, PANEL.h, 8);
     g.lineStyle(1, ORANGE, 0.2);
-    g.strokeRoundedRect(PANEL.x + 3, PANEL.y + 3, PANEL.w - 6, PANEL.h - 6, 6);
+    g.strokeRoundedRect(PANEL.x + 3, py0 + 3, PANEL.w - 6, PANEL.h - 6, 6);
     g.fillStyle(open ? ORANGE : 0x5a4630, 1);
-    g.fillRect(PANEL.x + 1, PANEL.y + 9, 3, PANEL.h - 18);
+    g.fillRect(PANEL.x + 1, py0 + 9, 3, PANEL.h - 18);
     // right button
     if (open) {
       g.fillStyle(ORANGE, 1);
-      g.fillRoundedRect(MBTN.x, MBTN.y, MBTN.w, MBTN.h, 8);
+      g.fillRoundedRect(mx, my0, MBTN.w, MBTN.h, 8);
       g.fillStyle(0xffb347, 0.8);
-      g.fillRoundedRect(MBTN.x + 2, MBTN.y + 2, MBTN.w - 4, MBTN.h * 0.42, 6);
+      g.fillRoundedRect(mx + 2, my0 + 2, MBTN.w - 4, MBTN.h * 0.42, 6);
       g.lineStyle(1.6, ORANGE_HI, 1);
-      g.strokeRoundedRect(MBTN.x, MBTN.y, MBTN.w, MBTN.h, 8);
+      g.strokeRoundedRect(mx, my0, MBTN.w, MBTN.h, 8);
     } else {
       g.fillStyle(0x241505, 0.95);
-      g.fillRoundedRect(MBTN.x, MBTN.y, MBTN.w, MBTN.h, 8);
+      g.fillRoundedRect(mx, my0, MBTN.w, MBTN.h, 8);
       g.lineStyle(1.3, lockFlash ? 0xff5a7a : 0x8a6a30, 0.9);
-      g.strokeRoundedRect(MBTN.x, MBTN.y, MBTN.w, MBTN.h, 8);
+      g.strokeRoundedRect(mx, my0, MBTN.w, MBTN.h, 8);
     }
+    this.brTitleT.setY(506 + oy);
+    this.brSubT.setY(522 + oy);
+    this.brBtnT.setY(my0 + MBTN.h / 2);
     raw(this.brTitleT, tr('BOSS RUSH'));
     raw(this.brSubT, open
       ? tr('ONE BOSS \u00B7 30 SECONDS') + '  \u00B7  ' + tr('BOSSES') + ' ' + list.length + '/' + BOSSES.length
@@ -837,7 +843,8 @@ window.LDD = window.LDD || {};
       }
       return true;
     }
-    if (inRect(p.x, py, MBTN)) {
+    var oy = (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+    if (inRect(p.x, py, { x: MBTN.x, y: MBTN.y + oy, w: MBTN.w, h: MBTN.h })) {
       LDD.audio.ui();
       var list = unlockedList();
       if (!list.length) {
@@ -851,7 +858,7 @@ window.LDD = window.LDD || {};
       this.openBossRushBoard();
       return true;
     }
-    if (inRect(p.x, py, PANEL)) {
+    if (inRect(p.x, py, { x: PANEL.x, y: PANEL.y + oy, w: PANEL.w, h: PANEL.h })) {
       LDD.audio.ui();
       this.openBossRush();
       return true;
@@ -979,12 +986,14 @@ window.LDD = window.LDD || {};
         };
       }
       if (sc.brG) {
+        var oy2 = (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
         st.panel = {
           visible: !!(sc.menuLayer && sc.menuLayer.visible),
           title: sc.brTitleT ? sc.brTitleT.text : '',
           sub: sc.brSubT ? sc.brSubT.text : '',
           btn: sc.brBtnT ? sc.brBtnT.text : '',
-          rect: PANEL, btnRect: MBTN
+          rect: { x: PANEL.x, y: PANEL.y + oy2, w: PANEL.w, h: PANEL.h },
+          btnRect: { x: MBTN.x, y: MBTN.y + oy2, w: MBTN.w, h: MBTN.h }
         };
       }
       if (sc._brResult) {

@@ -31,6 +31,12 @@ window.LDD = window.LDD || {};
   var TILE_W = 110;
   var TILE_H = 72;
 
+  // The next-goal bar (piece 30) sits right under PLAY and pushes the panels
+  // below it down by 60 px while it is shown.  Hidden before level 3 -> 0.
+  function gshift() {
+    return (LDD.goal && LDD.goal.shift) ? LDD.goal.shift() : 0;
+  }
+
   function level() {
     var n = 1;
     try { n = (LDD.levelsGot() && LDD.levelsGot().unlocked) || 1; } catch (e) { n = 1; }
@@ -157,8 +163,10 @@ window.LDD = window.LDD || {};
         fontFamily: DISPLAY, fontSize: '17px', fontStyle: 'bold', color: colour
       }).setOrigin(0.5);
       layer.add([l, v]);
+      self.statLabs.push(l);
       return v;
     };
+    this.statLabs = [];
     this.statBest = mkStat(88, 'BEST', '#ffffff');
     this.statCoins = mkStat(195, 'COINS', '#ffb800');
     this.statStars = mkStat(302, 'STARS', '#9dff6b');
@@ -190,19 +198,24 @@ window.LDD = window.LDD || {};
     for (var i = 1; i <= _len; i++) if (LDD.levelStars(i) > 0) cleared++;
     var def = (typeof LDD.levelDef === 'function') ? LDD.levelDef(lv) : null;
 
+    var d = gshift();
     var g = this.homeCard;
     g.clear();
     g.fillStyle(0x1a1206, 0.86);
-    g.fillRoundedRect(CARD.x, CARD.y, CARD.w, CARD.h, 16);
+    g.fillRoundedRect(CARD.x, CARD.y + d, CARD.w, CARD.h, 16);
     g.lineStyle(2, C.gold, 0.95);
-    g.strokeRoundedRect(CARD.x, CARD.y, CARD.w, CARD.h, 16);
+    g.strokeRoundedRect(CARD.x, CARD.y + d, CARD.w, CARD.h, 16);
     g.lineStyle(1, C.gold, 0.18);
-    g.strokeRoundedRect(CARD.x + 4, CARD.y + 4, CARD.w - 8, CARD.h - 8, 13);
+    g.strokeRoundedRect(CARD.x + 4, CARD.y + d + 4, CARD.w - 8, CARD.h - 8, 13);
+
+    this.homeCardTitle.setY(312 + d);
+    this.homeCardSub.setY(334 + d);
+    this.homeStarText.setY(352 + d);
 
     for (var s = 0; s < 3; s++) {
       var sg = this.homeStars[s];
       sg.clear();
-      starPath(sg, W / 2 + (s - 1) * 18, 296, 6);
+      starPath(sg, W / 2 + (s - 1) * 18, 296 + d, 6);
       var on = s < LDD.levelStars(lv);
       if (on) { sg.fillStyle(C.gold, 1); sg.fillPath(); }
       else { sg.lineStyle(1, 0x6b5a2a, 1); sg.strokePath(); }
@@ -216,13 +229,13 @@ window.LDD = window.LDD || {};
     var bar = this.homeBar;
     bar.clear();
     bar.fillStyle(0x000000, 0.55);
-    bar.fillRoundedRect(36, 358, W - 72, 6, 3);
+    bar.fillRoundedRect(36, 358 + d, W - 72, 6, 3);
     bar.lineStyle(1, C.gold, 0.35);
-    bar.strokeRoundedRect(36, 358, W - 72, 6, 3);
+    bar.strokeRoundedRect(36, 358 + d, W - 72, 6, 3);
     var r = total ? stars / total : 0;
     if (r > 0) {
       bar.fillStyle(C.gold, 0.95);
-      bar.fillRoundedRect(36, 358, Math.max(3, (W - 72) * r), 6, 3);
+      bar.fillRoundedRect(36, 358 + d, Math.max(3, (W - 72) * r), 6, 3);
     }
 
     var pg = this.homePlayG;
@@ -245,11 +258,11 @@ window.LDD = window.LDD || {};
       var tx = layout[t].x;
       shown[tile.id] = 1;
       cg.fillStyle(0x0f172a, 0.82);
-      cg.fillRoundedRect(tx, TILE_Y, TILE_W, TILE_H, 12);
+      cg.fillRoundedRect(tx, TILE_Y + d, TILE_W, TILE_H, 12);
       cg.lineStyle(1.5, tile.colour, 0.9);
-      cg.strokeRoundedRect(tx, TILE_Y, TILE_W, TILE_H, 12);
+      cg.strokeRoundedRect(tx, TILE_Y + d, TILE_W, TILE_H, 12);
       var cx = tx + TILE_W / 2;
-      var cy = TILE_Y + 26;
+      var cy = TILE_Y + d + 26;
       cg.lineStyle(1.8, tile.colour, 0.95);
       cg.fillStyle(tile.colour, 0.95);
       if (tile.id === 'endless') {
@@ -287,20 +300,29 @@ window.LDD = window.LDD || {};
       if (vis) {
         var lx = 0;
         for (var k = 0; k < layout.length; k++) if (layout[k].tile.id === id) lx = layout[k].x;
-        lab.lab.setX(lx + TILE_W / 2);
-        lab.sub.setX(lx + TILE_W / 2);
+        lab.lab.setX(lx + TILE_W / 2).setY(TILE_Y + d + 52);
+        lab.sub.setX(lx + TILE_W / 2).setY(TILE_Y + d + 66);
       }
     }
 
     var sb = this.statBar;
     sb.clear();
     sb.fillStyle(0x0f172a, 0.85);
-    sb.fillRoundedRect(24, 547, W - 48, 32, 10);
+    sb.fillRoundedRect(24, 547 + d, W - 48, 32, 10);
     sb.lineStyle(1, C.cyan, 0.35);
-    sb.strokeRoundedRect(24, 547, W - 48, 32, 10);
+    sb.strokeRoundedRect(24, 547 + d, W - 48, 32, 10);
     sb.lineStyle(1, 0xffffff, 0.14);
-    sb.lineBetween(141, 554, 141, 572);
-    sb.lineBetween(252, 554, 252, 572);
+    sb.lineBetween(141, 554 + d, 141, 572 + d);
+    sb.lineBetween(252, 554 + d, 252, 572 + d);
+
+    if (this.statBest) this.statBest.setY(568 + d);
+    if (this.statCoins) this.statCoins.setY(568 + d);
+    if (this.statStars) this.statStars.setY(568 + d);
+    for (var sl = 0; sl < (this.statLabs ? this.statLabs.length : 0); sl++) {
+      this.statLabs[sl].setY(556 + d);
+    }
+    // the drag hint keeps a small distance from the stats bar on short screens
+    if (this.hintTouch) this.hintTouch.setY(d ? 668 : 626);
   };
 
   /* ------------------------------------------------------------- top icons --- */
@@ -347,7 +369,8 @@ window.LDD = window.LDD || {};
       this.continueLevel();
       return true;
     }
-    if (p.x >= CARD.x && p.x <= CARD.x + CARD.w && py >= CARD.y && py <= CARD.y + CARD.h) {
+    var d = gshift();
+    if (p.x >= CARD.x && p.x <= CARD.x + CARD.w && py >= CARD.y + d && py <= CARD.y + d + CARD.h) {
       LDD.audio.ui();
       this.openLevels();
       return true;
@@ -356,7 +379,7 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < layout.length; i++) {
       var t = layout[i].tile;
       var tx = layout[i].x;
-      if (p.x >= tx && p.x <= tx + TILE_W && py >= TILE_Y && py <= TILE_Y + TILE_H) {
+      if (p.x >= tx && p.x <= tx + TILE_W && py >= TILE_Y + d && py <= TILE_Y + d + TILE_H) {
         LDD.audio.ui();
         if (t.id === 'endless') this.startGame(false);
         else if (t.id === 'daily') this.startGame(true);
