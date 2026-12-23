@@ -336,6 +336,7 @@ window.LDD = window.LDD || {};
         .setVisible(b.hp > 0);
     }
     if (b.flash > 0) this.bossArt.setTintFill(0xffffff);
+    else if (b.color) this.bossArt.setTint(b.color);   // phase colour (piece 34)
     else this.bossArt.clearTint();
   };
 

@@ -495,7 +495,7 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < keys.length; i++) {
       if (this.power[keys[i]] > 0) active.push(keys[i]);
     }
-    var chipY = (this.boss && this.boss.hp > 0) ? 132 : 106;
+    var chipY = (this.boss && this.boss.hp > 0) ? 150 : 106;   // below the phase dots
     var totalW = 0;
     var widths = [];
     for (var i = 0; i < active.length; i++) {
@@ -526,7 +526,7 @@ window.LDD = window.LDD || {};
     if (this.boss && this.boss.hp > 0) {
       var bw = 252;
       var bx2 = (W - 252) / 2;
-      var by2 = bossY + 18;
+      var by2 = bossY + 31;   // pattern name above, phase dots below (piece 34)
       var br = clamp(this.boss.hp / this.boss.maxHp, 0, 1);
       this.gBoss.fillStyle(0x1a0710, 0.9);
       this.gBoss.fillRoundedRect(bx2, by2, bw, 8, 4);

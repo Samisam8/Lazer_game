@@ -428,6 +428,26 @@ window.LDD = window.LDD || {};
       tone(660, 0.12, 'sine', 0.08, 880, 0.08);
     },
 
+    /** Boss phase up: short rising three-note tone, brighter on phase 3. */
+    phaseUp: function (n) {
+      var hi = n === 3 ? 1.12 : 1;
+      tone(392, 0.11, 'triangle', 0.17, 494 * hi);
+      tone(494, 0.11, 'triangle', 0.16, 587 * hi, 0.09);
+      tone(587 * hi, 0.22, 'sine', 0.14, 880 * hi, 0.19);
+    },
+
+    /** Boss charge telegraph: rising zip, 0.8 s before the dash. */
+    chargeWarn: function () {
+      tone(240, 0.55, 'sawtooth', 0.14, 560);
+      tone(560, 0.2, 'square', 0.09, 740, 0.56);
+    },
+
+    /** Boss summon: short falling call. */
+    summon: function () {
+      tone(300, 0.1, 'square', 0.11, 190);
+      tone(220, 0.1, 'square', 0.1, 140, 0.09);
+    },
+
     /** PARRY success: short metal "ting". */
     parryTing: function () {
       tone(1760, 0.07, 'triangle', 0.2, 2100);

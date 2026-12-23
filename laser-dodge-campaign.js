@@ -191,7 +191,7 @@ window.LDD = window.LDD || {};
     var key = this.bossKeyForLevel(this.levelNum);
     var name = LDD.BOSS_NAMES[key] || 'DREADNOUGHT';
     d.bossName = name;
-    var phases = key === 'omega' ? [0.66, 0.33] : [0.5];
+    var phases = [0.66, 0.33];   // three phases for every boss (piece 34)
     this.boss = {
       x: W / 2, y: -90, r: key === 'fortress' ? 52 : 46,
       hp: d.boss, maxHp: d.boss,
@@ -230,10 +230,15 @@ window.LDD = window.LDD || {};
       if (ratio <= 0.5) newPhase = 2;
     }
     if (newPhase !== b.phase) {
-      b.phase = newPhase;
-      this.showPopup(W / 2, this.H * 0.3, b.name + ' PHASE ' + b.phase, b.color);
-      this.audio.wave();
-      this.cameras.main.flash(120, 60, 30, 10);
+      if (LDD.bossphases && LDD.bossphases.onPhase) {
+        // random boss phases (piece 34): colour, stop, badge, tone
+        LDD.bossphases.onPhase(this, b, newPhase);
+      } else {
+        b.phase = newPhase;
+        this.showPopup(W / 2, this.H * 0.3, b.name + ' PHASE ' + b.phase, b.color);
+        this.audio.wave();
+        this.cameras.main.flash(120, 60, 30, 10);
+      }
     }
     var ph = b.phase;
     var speedMul = 1 + (ph - 1) * 0.18;
@@ -255,58 +260,14 @@ window.LDD = window.LDD || {};
     if (b.key === 'chrono' || b.key === 'omega') {
       b.slowCd -= dt;
       if (b.slowCd <= 0) {
-        b.slowCd = ph === 3 ? 3.2 : 4.6;
-        this.hitSlowT = Math.max(this.hitSlowT, 1.2);
+        b.slowCd = ph === 3 ? 4.2 : 5.6;
+        this.hitSlowT = Math.max(this.hitSlowT, 0.9);   // gentler: random phases need room to dodge
         this.showPopup(W / 2, this.H * 0.4, 'TIME SLOW', 0xffd257);
       }
     }
 
-    var fanBase = d.bossFan || 3;
-    var n = fanBase + (ph - 1);
-    b.shotCd -= dt;
-    if (b.shotCd <= 0) {
-      b.shotCd = Math.max(0.5, (d.bossShot || 1.5) - (ph - 1) * 0.25);
-      var base = Math.atan2(this.ship.y - b.y, this.ship.x - b.x);
-      var spread = 0.17;
-      if (b.key === 'bio') spread = 0.22;
-      if (b.key === 'medusa') spread = 0.2;
-      for (var k = 0; k < n; k++) {
-        var ang = base + (k - (n - 1) / 2) * spread;
-        var sp = 250 + (ph - 1) * 20;
-        this.foeShoot(b.x, b.y + 26, Math.cos(ang) * sp, Math.sin(ang) * sp, true);
-      }
-      // extra shots per boss type
-      if (b.key === 'ignis' && ph >= 2) {
-        // ring of fire
-        for (var rf = 0; rf < 8; rf++) {
-          var ra = (Math.PI * 2 * rf) / 8 + b.t;
-          this.foeShoot(b.x, b.y, Math.cos(ra) * 180, Math.sin(ra) * 180, true);
-        }
-      }
-      if (b.key === 'cryo') {
-        // freeze shots already via foeShot? mark last shots freeze
-        for (var fs = this.foeShots.length - n; fs < this.foeShots.length; fs++) {
-          if (this.foeShots[fs]) this.foeShots[fs].freeze = true;
-        }
-      }
-      if (b.key === 'bio' || b.key === 'omega') {
-        if (this.enemies.length < 4 && this.spawnAlien) {
-          var ax = W / 2 + (this.lrand() - 0.5) * 220;
-          this.spawnAlien(this.lrand() < 0.7 ? 'viper' : 'hornet', ax);
-        }
-      }
-      if (b.key === 'volt' || b.key === 'omega') {
-        // lightning telegraph handled by lightningCd
-      }
-      if (b.key === 'kraken' || b.key === 'omega') {
-        // wide arm sweeps handled by armCd
-      }
-      if (b.key === 'fortress' && ph >= 2) {
-        // side cannons
-        this.foeShoot(ROAD.x + 20, b.y + 10, 0, 260, true);
-        this.foeShoot(ROAD.right - 20, b.y + 10, 0, 260, true);
-      }
-    }
+    // primary attacks are the random phase patterns (laser-dodge-bossphases.js)
+    // identity extras moved there too (cryo freeze, ignis ring, fortress cannons)
 
     // sweeps
     b.sweepCd -= dt;
