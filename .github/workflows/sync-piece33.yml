@@ -28,13 +28,15 @@ jobs:
       - name: Build offline copy and the zip
         run: |
           node tools/build-offline.mjs
-          (cd dist/game && rm -f ../lazer-dodge-poki.zip && zip -rq ../lazer-dodge-poki.zip .)
+          rm -f dist/lazer-dodge-poki.zip
+          zip -rq dist/lazer-dodge-poki.zip index.html style.css laser-dodge-*.js assets
       - name: Check the offline copy
         run: |
           test -f dist/offline/laser-dodge-crates.js
           grep -q 'src="laser-dodge-crates.js"' dist/offline/index.html
           grep -q 'crate_ok' dist/offline/laser-dodge-offline-assets.js
           test -f dist/lazer-dodge-poki.zip
+          unzip -l dist/lazer-dodge-poki.zip | grep -q 'assets/sprite/crates/crate_ok.webp'
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
