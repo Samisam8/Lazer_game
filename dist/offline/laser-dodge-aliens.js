@@ -45,7 +45,9 @@ window.LDD = window.LDD || {};
     scarab: { r: 15, hp: 3, speed: 60, points: 130, coin: 1.2, drop: 0.20, fire: 0, ignite: 1.2 },
     hydra: { r: 22, hp: 6, speed: 42, points: 200, coin: 2.0, drop: 0.30, fire: 2.6, freeze: true, heads: 3 },
     wraith: { r: 14, hp: 2, speed: 95, points: 110, coin: 1.0, drop: 0.20, fire: 0, cloak: 1.8 },
-    leech: { r: 13, hp: 3, speed: 100, points: 120, coin: 1.1, drop: 0.20, fire: 0, leech: true }
+    leech: { r: 13, hp: 3, speed: 100, points: 120, coin: 1.1, drop: 0.20, fire: 0, leech: true },
+    // piece 35: support unit, never fires, holds its line (see laser-dodge-guardian.js)
+    guardian: { r: 19, hp: 4, speed: 32, points: 170, coin: 1.8, drop: 0.30, fire: 0 }
   };
   LDD.ALIEN = ALIEN;
 

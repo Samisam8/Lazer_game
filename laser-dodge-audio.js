@@ -448,6 +448,19 @@ window.LDD = window.LDD || {};
       tone(220, 0.1, 'square', 0.1, 140, 0.09);
     },
 
+    /** GUARDIAN appears: soft two-step alert, never loud. */
+    guardian: function () {
+      tone(660, 0.09, 'triangle', 0.12, 660);
+      tone(880, 0.13, 'triangle', 0.11, 880, 0.1);
+    },
+
+    /** GUARDIAN shield breaks: glassy shatter + short low thump. */
+    shieldBreak: function () {
+      burst(0.3, 0.5, 2600, 1.3, 'bandpass', 420);
+      tone(520, 0.18, 'square', 0.1, 120);
+      tone(180, 0.22, 'sine', 0.16, 60, 0.02);
+    },
+
     /** PARRY success: short metal "ting". */
     parryTing: function () {
       tone(1760, 0.07, 'triangle', 0.2, 2100);

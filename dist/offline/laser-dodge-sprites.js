@@ -18,7 +18,7 @@ window.LDD = window.LDD || {};
     stinger: 'stinger', phantom: 'phantom', swarmer: 'swarmer', aegis: 'aegis',
     arachnid: 'arachnid', golem: 'golem', voidray: 'void_ray', eye: 'nebula_eye',
     hornet: 'hornet', slime: 'slime', scarab: 'scarab', hydra: 'hydra',
-    wraith: 'wraith', leech: 'leech',
+    wraith: 'wraith', leech: 'leech', guardian: 'guardian',
     // endless enemies share the same pictures
     scout: 'viper', dodger: 'hornet', gunship: 'overlord', guard: 'aegis', hexer: 'mantis',
     drone: 'wraith', lasher: 'leech', brute: 'golem'
