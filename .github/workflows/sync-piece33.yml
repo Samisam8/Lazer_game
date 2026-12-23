@@ -1,0 +1,45 @@
+name: Sync piece 33 (Gift Crates)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch piece 33 bundle
+        run: |
+          curl -fsSL -H "filename: piece33.tar.gz" -o piece33.tar.gz "https://filebin.net/ldd33sync/piece33.tar.gz"
+          echo "fbe473dbba7b4b491dcab6c535e77a8b78f740f2c142a7074210adb73e517fce  piece33.tar.gz" | sha256sum -c -
+          tar -xzf piece33.tar.gz
+          rm piece33.tar.gz
+      - name: Check the files
+        run: |
+          grep -q 'laser-dodge-crates.js?v=1' index.html
+          test -f laser-dodge-crates.js
+          test -f assets/sprite/crates/crate_ok.webp
+          test -f assets/sprite/crates/crate_hurt.webp
+          test -f assets/sprite/crates/crate_broken.webp
+          node --check laser-dodge-crates.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build offline copy and the zip
+        run: |
+          node tools/build-offline.mjs
+          (cd dist/game && rm -f ../lazer-dodge-poki.zip && zip -rq ../lazer-dodge-poki.zip .)
+      - name: Check the offline copy
+        run: |
+          test -f dist/offline/laser-dodge-crates.js
+          grep -q 'src="laser-dodge-crates.js"' dist/offline/index.html
+          grep -q 'crate_ok' dist/offline/laser-dodge-offline-assets.js
+          test -f dist/lazer-dodge-poki.zip
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short | head -40
+          git commit -m "Piece 33: Gift Crates"
+          git push origin HEAD:main
