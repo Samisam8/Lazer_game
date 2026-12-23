@@ -91,6 +91,8 @@ window.LDD = window.LDD || {};
       if (this.textures.exists(key)) {
         var src = this.textures.get(key).getSourceImage();
         var sc = Math.max(W / src.width, H / src.height);
+        this.galaxyBgScale = sc;
+        this.galaxyBgDims = { w: src.width, h: src.height };
         this.galaxyBgA.setScale(sc).setPosition(W / 2, H / 2);
       }
     }
@@ -166,7 +168,11 @@ window.LDD = window.LDD || {};
     var tex = this.textures.get(key);
     var src = tex.getSourceImage();
     var scale = Math.max(W / src.width, this.H / src.height);
-    img.setScale(scale);
+    img.setScale(scale).setPosition(W / 2, this.H / 2);
+    // play-field drift: base cover scale + source size, used every frame by
+    // updateGalaxyDrift (slow pan / zoom, kept inside the cover margins).
+    this.galaxyBgScale = scale;
+    this.galaxyBgDims = { w: src.width, h: src.height };
     var old = this.galaxyBgA;
     this.galaxyBgA = img;
     this.currentGalaxy = galaxy;
@@ -177,6 +183,35 @@ window.LDD = window.LDD || {};
       img.setAlpha(1);
     }
     if (this.sky) this.sky.setVisible(false);
+  };
+
+  /** Slow live drift of the play-field galaxy photo: gentle pan left/right,
+   *  slight breathing zoom and a small parallax follow of the ship. All moves
+   *  are clamped to the cover margins, so no edge of the photo ever shows.
+   *  One position + one scale write per frame, no new objects (LIGHT safe). */
+  GameScene.prototype.updateGalaxyDrift = function (time, delta) {
+    var a = this.galaxyBgA;
+    if (!a || !a.visible) return;
+    var H = this.H;
+    var base = this.galaxyBgScale || a.scaleX;
+    var dims = this.galaxyBgDims;
+    if (!dims) {
+      var src = this.textures.get(a.texture.key).getSourceImage();
+      dims = this.galaxyBgDims = { w: src.width, h: src.height };
+    }
+    var t = time || 0;
+    var zoom = 1.05 + 0.016 * Math.sin(t * 0.00042);
+    var s = base * zoom;
+    var roomX = Math.max(0, (dims.w * s - W) / 2 - 1);
+    var roomY = Math.max(0, (dims.h * s - H) / 2 - 1);
+    var px = Math.sin(t * 0.00030) * 15;
+    var py = Math.cos(t * 0.00024) * 9;
+    // the photo slides a little against the ship, like a far parallax layer
+    if (this.mode === 'play' && this.ship) px += (this.ship.x - W / 2) * 0.03;
+    if (px > roomX) px = roomX; else if (px < -roomX) px = -roomX;
+    if (py > roomY) py = roomY; else if (py < -roomY) py = -roomY;
+    a.setScale(s);
+    a.setPosition(W / 2 + px, H / 2 + py);
   };
 
   GameScene.prototype.hideGalaxyBg = function () {
@@ -381,6 +416,9 @@ window.LDD = window.LDD || {};
       this.paintHomeRadar();
     } else if (this.sky && this.sky.visible) {
       this.sky.tilePositionY -= delta * 0.006;
+    }
+    if (this.galaxyBgA && this.galaxyBgA.visible) {
+      this.updateGalaxyDrift(time, delta);
     }
   };
 })(window.LDD);

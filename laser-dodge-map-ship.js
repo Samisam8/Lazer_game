@@ -1,8 +1,9 @@
 /* ============================================================================
  *  LASER DODGE & DASH — the ship on the Lightway map
- *  One small ship hovers on the road right above the current level node.
- *  It bobs up and down and glides smoothly along the road when the current
- *  level changes or the galaxy is switched. Load after the galaxy map.
+ *  One small ship sits on the road right above the current level node.
+ *  It stays still: no bob and no glide. When the current level changes or
+ *  the galaxy is switched it snaps straight onto the new node. The node's
+ *  own mapPulse keeps pulsing. Load after the galaxy map.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -83,13 +84,11 @@ window.LDD = window.LDD || {};
     this.mapShipAnchorX = node.x;
     this.mapShipAnchorY = node.y;
 
-    // snap on first show or when the galaxy changes; glide when the level changes
-    var snap = !this.mapShipActive || this.mapShipGalaxy !== this.mapGalaxy;
-    if (snap) {
-      this.mapShipPos.x = tx;
-      this.mapShipPos.y = ty;
-      c.setPosition(tx, ty);
-    }
+    // always snap: the ship sits on the node at once, on first show, on a
+    // level change and on a galaxy switch (no glide, no bob)
+    this.mapShipPos.x = tx;
+    this.mapShipPos.y = ty;
+    c.setPosition(tx, ty);
     this.mapShipActive = true;
     this.mapShipGalaxy = this.mapGalaxy;
     c.setVisible(true);
@@ -111,13 +110,10 @@ window.LDD = window.LDD || {};
       return;
     }
     if (!c.visible || !this.mapShipTarget || !this.mapShipPos) return;
-    // ease toward the target node along the road, then bob
-    var dt = Math.max(1, Math.min(delta || 16, 50));
-    var k = 1 - Math.pow(0.0008, dt / 1000);
-    this.mapShipPos.x += (this.mapShipTarget.x - this.mapShipPos.x) * k;
-    this.mapShipPos.y += (this.mapShipTarget.y - this.mapShipPos.y) * k;
-    var bob = Math.sin((time / 3000) * Math.PI * 2) * 4;
-    c.x = this.mapShipPos.x;
-    c.y = this.mapShipPos.y + bob;
+    // the ship is pinned above its node: no glide, no bob
+    if (c.x !== this.mapShipTarget.x) c.x = this.mapShipTarget.x;
+    if (c.y !== this.mapShipTarget.y) c.y = this.mapShipTarget.y;
+    this.mapShipPos.x = this.mapShipTarget.x;
+    this.mapShipPos.y = this.mapShipTarget.y;
   };
 })(window.LDD);

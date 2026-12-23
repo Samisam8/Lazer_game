@@ -32,7 +32,7 @@ window.LDD = window.LDD || {};
           y: rand(0, this.H),
           sp: 20 + layer * 46 + rand(0, 16),
           s: 0.9 + layer * 0.7 + rand(0, 0.8),
-          a: 0.18 + layer * 0.18 + rand(0, 0.2)
+          a: 0.24 + layer * 0.19 + rand(0, 0.2)
         });
       }
     }
@@ -44,7 +44,7 @@ window.LDD = window.LDD || {};
         y: rand(0, this.H),
         len: rand(30, 110),
         sp: rand(240, 520),
-        a: rand(0.04, 0.12)
+        a: rand(0.07, 0.18)
       });
     }
 
@@ -149,7 +149,7 @@ window.LDD = window.LDD || {};
 
     g.clear();
     // keep the galaxy background visible behind the play field
-    g.fillStyle(0x02030a, 0.35);
+    g.fillStyle(0x02030a, 0.28);
     g.fillRect(0, 0, W, H);
 
     // ---- faint cyan grid --------------------------------------------------
