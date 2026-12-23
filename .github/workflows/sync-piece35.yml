@@ -3,6 +3,9 @@ name: Sync piece 35 (Guardian)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -39,6 +42,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git status --short | head -30
           git add -A
           git commit -m "Piece 35: Guardian enemy (shield field, SHIELD DOWN, webp art, tests)"
-          git push origin HEAD:main
+          git log --oneline -2
+          git push origin HEAD:refs/heads/main
