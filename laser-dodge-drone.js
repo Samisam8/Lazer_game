@@ -133,6 +133,10 @@ window.LDD = window.LDD || {};
         shots.splice(i, 1);
         continue;
       }
+      if (LDD.crates && LDD.crates.droneShot(this, s)) {
+        shots.splice(i, 1);
+        continue;
+      }
       var list = this.enemies || [];
       for (var j = list.length - 1; j >= 0; j--) {
         var e = list[j];

@@ -197,6 +197,13 @@ window.LDD = window.LDD || {};
       var q = dx * dx + dy * dy;
       if (q < bd) { bd = q; best = e; }
     }
+    if (LDD.crates) {
+      var c = LDD.crates.nearest(sc, x, y);
+      if (c) {
+        var cdx = c.x - x, cdy = c.y - y, cq = cdx * cdx + cdy * cdy;
+        if (cq < bd) { bd = cq; best = c; }
+      }
+    }
     return best;
   }
 
@@ -257,6 +264,7 @@ window.LDD = window.LDD || {};
           break;
         }
       }
+      if (!hit && LDD.crates && LDD.crates.missileHit(sc, m)) hit = true;
       if (!hit && sc.boss && sc.boss.hp > 0) {
         var b = sc.boss;
         if (Math.abs(m.x - b.x) < 40 && Math.abs(m.y - b.y) < 42) {

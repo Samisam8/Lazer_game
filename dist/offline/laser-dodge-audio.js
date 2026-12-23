@@ -403,6 +403,31 @@ window.LDD = window.LDD || {};
       tone(1046.5, 0.16, 'triangle', 0.24, 1568, 0.14);
     },
 
+    /** Gift crate takes a hit: short metal clank, small and dry. */
+    crateHit: function () {
+      tone(300, 0.05, 'square', 0.06, 190);
+      tone(620, 0.045, 'triangle', 0.07, 420);
+    },
+
+    /** Gift crate opens: short rising chime. */
+    crateOpen: function () {
+      tone(523, 0.07, 'triangle', 0.11, 660);
+      tone(784, 0.1, 'triangle', 0.11, 1046, 0.06);
+      tone(1046, 0.13, 'sine', 0.09, 1318, 0.12);
+    },
+
+    /** Coins from a crate: quick coin clink. */
+    coins: function () {
+      tone(1318, 0.05, 'square', 0.06, 1568);
+      tone(1760, 0.09, 'square', 0.05, 2093, 0.05);
+    },
+
+    /** Temp buff from a crate: soft power-up blip. */
+    buffUp: function () {
+      tone(440, 0.08, 'sine', 0.09, 660);
+      tone(660, 0.12, 'sine', 0.08, 880, 0.08);
+    },
+
     /** PARRY success: short metal "ting". */
     parryTing: function () {
       tone(1760, 0.07, 'triangle', 0.2, 2100);

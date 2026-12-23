@@ -275,6 +275,7 @@ window.LDD = window.LDD || {};
           break;
         }
       }
+      if (!hit && LDD.crates && LDD.crates.reflectHit(sc, p)) hit = true;
       if (!hit && sc.boss && sc.boss.hp > 0) {
         var b = sc.boss;
         if (Math.abs(p.x - b.x) < 40 && Math.abs(p.y - b.y) < 42) {
