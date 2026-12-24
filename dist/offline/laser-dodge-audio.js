@@ -461,6 +461,23 @@ window.LDD = window.LDD || {};
       tone(180, 0.22, 'sine', 0.16, 60, 0.02);
     },
 
+    /** DAILY CHEST opens: short rising creak + warm chime. */
+    chestOpen: function () {
+      tone(392, 0.08, 'triangle', 0.16, 494);
+      tone(494, 0.08, 'triangle', 0.15, 587, 0.07);
+      tone(659, 0.1, 'triangle', 0.15, 784, 0.14);
+      tone(988, 0.22, 'sine', 0.13, 1318, 0.24);
+      burst(0.18, 0.2, 700, 1.2, 'bandpass', 1600);
+    },
+
+    /** DAILY CHEST coins: bright little coin spill. */
+    chestCoins: function () {
+      tone(1318, 0.05, 'square', 0.09, 1568);
+      tone(1568, 0.06, 'square', 0.08, 1976, 0.05);
+      tone(1976, 0.1, 'square', 0.07, 2349, 0.11);
+      tone(1760, 0.16, 'triangle', 0.07, 2637, 0.17);
+    },
+
     /** PARRY success: short metal "ting". */
     parryTing: function () {
       tone(1760, 0.07, 'triangle', 0.2, 2100);

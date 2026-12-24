@@ -62,6 +62,15 @@ window.LDD = window.LDD || {};
       for (var i = 0; i < run.cards.length; i++) if (run.cards[i] === id) n++;
       return n;
     },
+    // add one card to the current run (e.g. a DAILY CHEST reward); respects
+    // the card's max stacks, so a full card just gives nothing extra.
+    grant: function (id) {
+      if (!BY_ID[id]) return false;
+      if (LDD.cards.count(id) >= BY_ID[id].max) return false;
+      if (run.cards.length >= 40) return false;
+      run.cards.push(id);
+      return true;
+    },
     mul: function (id, per) { return Math.pow(per, LDD.cards.count(id)); },
     run: function () { return run; }
   };
