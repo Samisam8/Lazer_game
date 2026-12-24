@@ -38,9 +38,9 @@ window.LDD = window.LDD || {};
   var toastTimer = 0;
   var dealTimer = 0;
 
-  var SVG_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-  var SVG_SOUND_ON = '<svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
-    '<svg class="off" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  // Piece 39: no vector icons. Back is a CSS chevron, sound is a text note.
+  var IC_BACK = '<span class="sy-ic sy-chev" aria-hidden="true"></span>';
+  var IC_SOUND = '<span class="sy-ic on" aria-hidden="true">\u266A</span><span class="sy-ic off" aria-hidden="true">\u266A</span>';
 
   function t(s) { return LDD.t ? LDD.t(s) : s; }
   function fmt(n) { return LDD.fmt ? LDD.fmt(Math.round(n)) : String(Math.round(n)); }
@@ -126,10 +126,10 @@ window.LDD = window.LDD || {};
     root.innerHTML =
       '<div class="sy-frame">' +
         '<header class="sy-top">' +
-          '<button class="sy-iconbtn sy-back" type="button" aria-label="Back">' + SVG_BACK + '</button>' +
+          '<button class="sy-iconbtn sy-back" type="button" aria-label="Back">' + IC_BACK + '</button>' +
           '<div class="sy-brand"><b data-t="NEON SHIPYARD">NEON SHIPYARD</b><span data-t="TACTICAL BAY">TACTICAL BAY</span></div>' +
           '<div class="sy-coins"><i class="sy-coin"></i><span class="sy-coins-num">0</span></div>' +
-          '<button class="sy-iconbtn sy-sound" type="button" aria-label="Sound">' + SVG_SOUND_ON + '</button>' +
+          '<button class="sy-iconbtn sy-sound" type="button" aria-label="Sound">' + IC_SOUND + '</button>' +
         '</header>' +
         '<nav class="sy-tabs" role="tablist">' +
           '<button class="sy-tab" type="button" role="tab" data-tab="fleet"><span data-t="MY FLEET">MY FLEET</span></button>' +

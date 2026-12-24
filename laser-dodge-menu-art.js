@@ -76,7 +76,10 @@ window.LDD = window.LDD || {};
     this.menuScrim = this.add.graphics().setDepth(51).setVisible(false);
     this.menuFx = this.add.graphics().setDepth(52).setVisible(false);
     this.radarG = this.add.graphics().setDepth(53).setVisible(false);
-    this.heroG = this.add.graphics().setDepth(54).setVisible(false);
+    // Piece 39: the menu hero ship is the equipped ship webp (frame 0 of its
+    // sprite sheet), never a code drawing. Missing picture -> nothing shown.
+    this.heroImg = this.add.image(W / 2, (this.uiOff || 0) + HERO_Y, 'bgSpace')
+      .setDepth(54).setVisible(false).setDisplaySize(74, 74);
     this.menuBgT = 0;
     this.layoutHomeArt();
     this.paintHero();
@@ -103,9 +106,9 @@ window.LDD = window.LDD || {};
       scrim(this.menuScrim, H);
     }
     if (this.radarG) this.radarG.setPosition(W / 2, off + HERO_Y);
-    if (this.heroG) {
+    if (this.heroImg) {
       this.heroBaseY = off + HERO_Y;
-      this.heroG.setPosition(W / 2, this.heroBaseY);
+      this.heroImg.setPosition(W / 2, this.heroBaseY).setDisplaySize(74, 74);
     }
     if (this.sky) {
       this.sky.setPosition(W / 2, H / 2).setSize(W, H);
@@ -119,7 +122,7 @@ window.LDD = window.LDD || {};
       this.menuScrim.setVisible(on);
       this.menuFx.setVisible(on);
       this.radarG.setVisible(on);
-      this.heroG.setVisible(on);
+      if (this.heroImg) this.heroImg.setVisible(on && this.heroHasArt !== false);
     }
     if (this.sky) this.sky.setVisible(!on);
   };
@@ -200,14 +203,19 @@ window.LDD = window.LDD || {};
       dims = this.galaxyBgDims = { w: src.width, h: src.height };
     }
     var t = time || 0;
-    var zoom = 1.05 + 0.016 * Math.sin(t * 0.00042);
+    // Piece 39: the galaxy now drifts clearly: about 3x the old pan and zoom.
+    // LIGHT mode and reduce-motion keep it alive but calmer (never zero).
+    var calm = 1;
+    if (LDD.reduceFlashOn && LDD.reduceFlashOn()) calm = 0.45;
+    if (LDD.perf && LDD.perf.active && LDD.perf.active()) calm *= 0.75;
+    var zoom = 1 + calm * (0.11 + 0.045 * Math.sin(t * 0.00058));
     var s = base * zoom;
     var roomX = Math.max(0, (dims.w * s - W) / 2 - 1);
     var roomY = Math.max(0, (dims.h * s - H) / 2 - 1);
-    var px = Math.sin(t * 0.00030) * 15;
-    var py = Math.cos(t * 0.00024) * 9;
-    // the photo slides a little against the ship, like a far parallax layer
-    if (this.mode === 'play' && this.ship) px += (this.ship.x - W / 2) * 0.03;
+    var px = (Math.sin(t * 0.00047) * 22 + Math.sin(t * 0.00019 + 0.7) * 10) * calm;
+    var py = (Math.sin(t * 0.00053) * 14 + Math.sin(t * 0.00021 + 1.3) * 10) * calm;
+    // the photo slides against the ship, like a far parallax layer
+    if (this.mode === 'play' && this.ship) px += (this.ship.x - W / 2) * 0.05;
     if (px > roomX) px = roomX; else if (px < -roomX) px = -roomX;
     if (py > roomY) py = roomY; else if (py < -roomY) py = -roomY;
     a.setScale(s);
@@ -275,62 +283,24 @@ window.LDD = window.LDD || {};
     var sw = t * 0.35;
     g.lineStyle(1, C.cyan, 0.16);
     g.lineBetween(0, 0, Math.cos(sw) * R, Math.sin(sw) * R);
-    // ship bobs
-    this.heroG.y = this.heroBaseY + Math.sin(t * 3.4) * 6;
+    // ship bobs (the picture, not a code drawing)
+    if (this.heroImg) this.heroImg.y = this.heroBaseY + Math.sin(t * 3.4) * 6;
   };
 
-  /** Draw the equipped ship, centred on 0,0 in a 74 wide box. */
-  LDD.drawHeroShip = function (g, skin) {
-    var s = 0.78;
-    var body = skin.body;
-    var core = skin.core;
-    var trim = skin.trim;
-    g.clear();
-    g.fillStyle(body, 0.06);
-    g.fillCircle(0, 0, 46);
-    g.lineStyle(1, body, 0.25);
-    g.strokeCircle(0, 0, 40);
-
-    g.fillStyle(trim, 0.95);
-    g.fillTriangle(-26 * s, 20 * s, -10 * s, -2 * s, -10 * s, 18 * s);
-    g.fillTriangle(26 * s, 20 * s, 10 * s, -2 * s, 10 * s, 18 * s);
-    g.fillStyle(trim, 1);
-    g.fillRoundedRect(-19 * s, 10 * s, 9 * s, 15 * s, 2);
-    g.fillRoundedRect(10 * s, 10 * s, 9 * s, 15 * s, 2);
-
-    g.fillStyle(0x07131d, 1);
-    g.beginPath();
-    g.moveTo(0, -30 * s);
-    g.lineTo(-8 * s, -11 * s);
-    g.lineTo(-12 * s, 6 * s);
-    g.lineTo(-10 * s, 19 * s);
-    g.lineTo(-4 * s, 13 * s);
-    g.lineTo(0, 18 * s);
-    g.lineTo(4 * s, 13 * s);
-    g.lineTo(10 * s, 19 * s);
-    g.lineTo(12 * s, 6 * s);
-    g.lineTo(8 * s, -11 * s);
-    g.closePath();
-    g.fillPath();
-    g.lineStyle(2.4, body, 1);
-    g.strokePath();
-
-    g.fillStyle(core, 0.95);
-    g.fillEllipse(0, -6 * s, 10 * s, 17 * s);
-    g.fillStyle(0xffffff, 0.85);
-    g.fillEllipse(-1.6 * s, -9 * s, 3.4 * s, 6 * s);
-
-    g.fillStyle(core, 0.9);
-    g.fillCircle(-22 * s, 18 * s, 2);
-    g.fillCircle(22 * s, 18 * s, 2);
-    g.fillStyle(body, 0.5);
-    g.fillTriangle(-12 * s, 26 * s, -8 * s, 26 * s, -10 * s, 38 * s);
-    g.fillTriangle(12 * s, 26 * s, 8 * s, 26 * s, 10 * s, 38 * s);
-  };
-
+  /** Menu hero ship: frame 0 of the equipped ship webp sheet. */
   GameScene.prototype.paintHero = function () {
-    if (!this.heroG) return;
-    LDD.drawHeroShip(this.heroG, LDD.equippedSkin());
+    if (!this.heroImg) return;
+    var sk = null;
+    try { sk = LDD.equippedSkin(); } catch (e) { sk = null; }
+    var tex = (sk && LDD.shipKey && LDD.shipKey(sk.id)) || (LDD.shipKey && LDD.shipKey('v1a')) || '';
+    if (!tex || !this.textures.exists(tex)) {
+      this.heroHasArt = false;
+      this.heroImg.setVisible(false);
+      return;
+    }
+    this.heroHasArt = true;
+    this.heroImg.setTexture(tex).setFrame(0).setDisplaySize(74, 74);
+    if (this.mode === 'menu' && this.menuBg && this.menuBg.visible) this.heroImg.setVisible(true);
   };
 
   /* ------------------------------------------------------------- icon art --- */

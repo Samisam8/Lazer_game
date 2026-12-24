@@ -223,10 +223,12 @@ body {
   box-shadow: 0 0 10px rgba(255, 123, 0, 0.25);
 }
 .sy-iconbtn:active { transform: scale(0.94); }
-.sy-iconbtn svg { width: 16px; height: 16px; display: block; }
+.sy-ic { display: block; line-height: 1; font-size: 18px; }
+.sy-chev { width: 9px; height: 9px; border-left: 2.6px solid currentColor; border-bottom: 2.6px solid currentColor; transform: rotate(45deg); margin-left: 4px; font-size: 0; }
 .sy-sound .off { display: none; }
 .sy-sound.muted .on { display: none; }
-.sy-sound.muted .off { display: block; }
+.sy-sound.muted .off { display: block; position: relative; }
+.sy-sound.muted .off::after { content: ''; position: absolute; left: -1px; right: -1px; top: 50%; height: 2px; background: currentColor; transform: rotate(-38deg); }
 .sy-sound.muted { color: #8a94a6; border-color: rgba(138, 148, 166, 0.45); box-shadow: none; }
 .sy-brand {
   flex: 1 1 auto;

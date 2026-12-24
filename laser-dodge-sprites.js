@@ -1,7 +1,8 @@
 /* ============================================================================
  *  LASER DODGE & DASH — sprite sheets for ships, enemies, bosses and showroom
  *  Every picture is a webp strip of four frames: 0 idle, 1 bank left,
- *  2 bank right, 3 thrust. If a sheet is missing the code drawing stays.
+ *  2 bank right, 3 thrust. If a sheet is missing the foe stays unseen: no
+ *  code-drawn fallback exists any more (piece 39).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -258,11 +259,8 @@ window.LDD = window.LDD || {};
     return !!e && has(this, artKey('enemy', e.type));
   };
 
-  var baseDrawAlien = GameScene.prototype.drawAlien;
-  GameScene.prototype.drawAlien = function (g, e) {
-    if (this.foeArtReady(e)) return;
-    baseDrawAlien.call(this, g, e);
-  };
+  // Piece 39: the old code-drawn alien/enemy fallback is never called.
+  GameScene.prototype.drawAlien = function () {};
 
   var baseRenderEnemies = GameScene.prototype.renderEnemies;
   GameScene.prototype.renderEnemies = function () {
@@ -281,7 +279,7 @@ window.LDD = window.LDD || {};
 
   /** The DREADNOUGHT has its own 640x640 picture on a pure black background.
    *  Canvas threshold turns near-black pixels to alpha 0, once, and the clean
-   *  canvas texture is reused. If the picture is missing the code drawing stays. */
+   *  canvas texture is reused. If the picture is missing nothing is drawn. */
   function dreadTex(scene) {
     if (has(scene, DREAD_CLEAN)) return DREAD_CLEAN;
     if (!has(scene, DREAD_TEX)) return '';
@@ -305,13 +303,12 @@ window.LDD = window.LDD || {};
     return DREAD_CLEAN;
   }
 
-  var baseDrawBoss = GameScene.prototype.drawBoss;
   GameScene.prototype.drawBoss = function (g, b) {
     var isDread = !b.key || b.key === 'dread';
     var tex = isDread ? dreadTex(this) : artKey('boss', b.key);
     if (!has(this, tex)) {
+      // no picture: show nothing (no code-drawn boss fallback)
       if (this.bossArt) this.bossArt.setVisible(false);
-      baseDrawBoss.call(this, g, b);
       return;
     }
     if (!this.bossArt || this.bossArt.texture.key !== tex) {

@@ -1,8 +1,13 @@
 /* ============================================================================
  *  LASER DODGE & DASH — the space highway
  *  An endless vertical track: glowing edge rails, moving lane markers, a
- *  three-layer starfield, drifting debris and a slow passing planet. All of
- *  it is plain Graphics redrawn every frame, so it scales to any window.
+ *  three-layer starfield, drifting debris and a slow passing planet.
+ *  Piece 39: the three star layers are bigger and faster (far dots, mid
+ *  sparks, near short streaks) and one more layer of long streaks runs inside
+ *  the road, so the ship clearly flies forward. Everything is drawn in the
+ *  single gRoad Graphics batch (no extra full-screen layers, no FPS cost).
+ *  The flow speeds up with the level and the wave, and gets calmer (never
+ *  off) in LIGHT mode and reduce-motion.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -23,28 +28,33 @@ window.LDD = window.LDD || {};
     this.gRoad = this.add.graphics().setDepth(0);
     this.scroll = 0;
 
+    // three parallax layers, top to bottom: far dots, mid sparks, near streaks
     this.stars = [];
-    var counts = [34, 26, 18];
+    var counts = [44, 32, 24];
+    var speeds = [44, 165, 290];
     for (var layer = 0; layer < 3; layer++) {
       for (var i = 0; i < counts[layer]; i++) {
+        var sz = layer === 0 ? 1.0 + rand(0, 0.8) : layer === 1 ? 1.7 + rand(0, 0.7) : 2.2 + rand(0, 0.9);
         this.stars.push({
+          layer: layer,
           x: rand(0, W),
           y: rand(0, this.H),
-          sp: 20 + layer * 46 + rand(0, 16),
-          s: 0.9 + layer * 0.7 + rand(0, 0.8),
-          a: 0.24 + layer * 0.19 + rand(0, 0.2)
+          sp: speeds[layer] + rand(0, 28),
+          s: sz,
+          len: layer === 0 ? 0 : (layer === 1 ? sz * 2.2 : sz * 4.0),
+          a: 0.32 + layer * 0.16 + rand(0, 0.2)
         });
       }
     }
 
     this.streaks = [];
-    for (var k = 0; k < 12; k++) {
+    for (var k = 0; k < 24; k++) {
       this.streaks.push({
-        x: rand(ROAD.x + 8, ROAD.right - 8),
+        x: rand(8, W - 8),
         y: rand(0, this.H),
-        len: rand(30, 110),
-        sp: rand(240, 520),
-        a: rand(0.07, 0.18)
+        len: rand(46, 150),
+        sp: rand(360, 760),
+        a: rand(0.12, 0.3)
       });
     }
 
@@ -75,6 +85,19 @@ window.LDD = window.LDD || {};
     this.nebB = this.add.image(W * 0.8, this.H * 0.7, 'glow')
       .setScale(6.0).setTint(COL.magenta).setAlpha(0.06)
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(0);
+
+  };
+
+  /** Flow factor: faster with the level and the wave. LIGHT and reduce-motion
+   *  slow it down but never stop it. */
+  GameScene.prototype.roadFlow = function () {
+    var lv = Math.max(1, this.levelNum || 1);
+    var wave = Math.max(0, this.wave || 0);
+    var rush = 1 + Math.min(0.85, (lv % 10) * 0.035 + Math.floor(lv / 10) * 0.045 + wave * 0.03);
+    var calm = 1;
+    if (LDD.reduceFlashOn && LDD.reduceFlashOn()) calm = 0.45;
+    if (LDD.perf && LDD.perf.active && LDD.perf.active()) calm *= 0.65;
+    return rush * calm;
   };
 
   GameScene.prototype.rockShape = function () {
@@ -96,21 +119,22 @@ window.LDD = window.LDD || {};
   GameScene.prototype.updateRoad = function (dt) {
     var active = this.mode === 'play' && !this.paused;
     var speed = active ? (this.power.slow > 0 ? 0.62 : 1) : 0.4;
-    this.scroll += dt * 210 * speed;
+    var flow = this.roadFlow ? this.roadFlow() : 1;
+    this.scroll += dt * 210 * speed * flow;
 
     var i, s;
     for (i = 0; i < this.stars.length; i++) {
       s = this.stars[i];
-      s.y += s.sp * dt * speed * (active ? 1 : 0.5);
+      s.y += s.sp * dt * speed * flow * (active ? 1 : 0.5);
       if (s.y > this.H + 4) {
-        s.y = -4;
+        s.y = -s.len - 6;
         s.x = rand(0, W);
       }
     }
 
     for (i = 0; i < this.streaks.length; i++) {
       s = this.streaks[i];
-      s.y += s.sp * dt * speed;
+      s.y += s.sp * dt * speed * flow;
       if (s.y - s.len > this.H) {
         s.y = -s.len;
         s.x = rand(ROAD.x + 8, ROAD.right - 8);
@@ -120,7 +144,7 @@ window.LDD = window.LDD || {};
 
     for (i = 0; i < this.rocks.length; i++) {
       var r = this.rocks[i];
-      r.y += r.sp * dt * speed;
+      r.y += r.sp * dt * speed * flow;
       r.rot += r.spin * dt;
       if (r.y - r.rad * 2 > this.H) {
         r.y = -r.rad * 2;
@@ -131,7 +155,7 @@ window.LDD = window.LDD || {};
     }
 
     var p = this.planet;
-    p.y += p.sp * dt * speed;
+    p.y += p.sp * dt * speed * flow;
     if (p.y - p.rad > this.H) {
       p.y = -p.rad * 2;
       p.x = rand(W * 0.25, W * 0.75);
@@ -213,13 +237,6 @@ window.LDD = window.LDD || {};
     hex(W * 0.78, H * 0.55, 7);
     hex(W * 0.25, H * 0.75, 6);
 
-    // ---- starfield --------------------------------------------------------
-    for (i = 0; i < this.stars.length; i++) {
-      var s = this.stars[i];
-      g.fillStyle(0xdff6ff, s.a);
-      g.fillRect(s.x, s.y, s.s, s.s * 2.2);
-    }
-
     // ---- ground under the track ------------------------------------------
     g.fillStyle(0x050b16, 0.5);
     g.fillRect(0, 0, ROAD.x, H);
@@ -250,6 +267,19 @@ window.LDD = window.LDD || {};
       g.lineStyle(2, 0x9fe9ff, 0.13);
       for (var ly = -step + laneOff; ly < H + step; ly += step) {
         g.lineBetween(lx, ly, lx, ly + dash);
+      }
+    }
+
+    // ---- starfield: three parallax layers moving down, over the background -
+    for (i = 0; i < this.stars.length; i++) {
+      var s = this.stars[i];
+      g.fillStyle(i % 7 === 0 ? 0x9fe9ff : 0xdff6ff, s.a);
+      if (s.layer === 0) g.fillRect(s.x, s.y, s.s, s.s);
+      else if (s.layer === 1) g.fillRect(s.x, s.y - s.len, s.s, s.len);
+      else {
+        g.fillRect(s.x, s.y - s.len, s.s * 0.5, s.len);
+        g.fillStyle(0xffffff, Math.min(1, s.a + 0.15));
+        g.fillRect(s.x + s.s * 0.1, s.y - s.len * 0.35, s.s * 0.3, s.len * 0.35);
       }
     }
 

@@ -535,11 +535,8 @@ window.LDD = window.LDD || {};
             .setAlpha(c.t < SPAWN_T + 0.15 ? 0.55 + 0.45 * ease : 1)
             .setVisible(true);
         } else {
+          // no picture: show nothing (no code-drawn crate fallback)
           im.setVisible(false);
-          g.fillStyle(AMBER, 0.95);
-          g.fillRoundedRect(c.x - 18, c.y - 16, 36, 32, 6);
-          g.fillStyle(AMBER_DEEP, 1);
-          g.fillRect(c.x - 18, c.y - 3, 36, 6);
         }
       }
     } else if (sc._crImg) {
@@ -657,9 +654,8 @@ window.LDD = window.LDD || {};
         sc.crHudIcon.setPosition(x + 16, y + h / 2 - (mode === 'next' ? 0 : 1)).setDisplaySize(18, 18)
           .setAlpha(mode === 'next' ? 0.75 : 1).setVisible(true);
       } else {
+        // no picture: show nothing (no code-drawn crate icon)
         sc.crHudIcon.setVisible(false);
-        g.fillStyle(AMBER, 1);
-        g.fillCircle(x + 16, y + h / 2, 7);
       }
     }
     if (sc.crTxt) {
