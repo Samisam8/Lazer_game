@@ -4,6 +4,9 @@
  *    MY FLEET  — one big ship on a holo stage, swipe to change, snap to the
  *                nearest ship, tier frame, SPEED/FIREPOWER/SHIELD bars,
  *                comparison with the equipped ship, EQUIP / BUY / ADD SUPPORT.
+ *                Above it: the DAILY DEAL card (piece 37) — one dock ship on
+ *                sale for the local day with a DEAL tag, the struck old price,
+ *                the new price and a countdown to the next deal.
  *    UPGRADES  — SPEED / FIREPOWER / SHIELD cards, ten cells each, long press
  *                on the upgrade button buys again and again, UPGRADE ALL -20%.
  *    SHOWROOM  — the six special ships with their unlock stage and ad button.
@@ -33,6 +36,7 @@ window.LDD = window.LDD || {};
   var drag = null;
   var hold = null;
   var toastTimer = 0;
+  var dealTimer = 0;
 
   var SVG_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
   var SVG_SOUND_ON = '<svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
@@ -134,6 +138,7 @@ window.LDD = window.LDD || {};
         '</nav>' +
         '<main class="sy-panes">' +
           '<section class="sy-pane" data-pane="fleet">' +
+            '<div class="sy-deal"></div>' +
             '<div class="sy-stage">' +
               '<div class="sy-track"></div>' +
               '<button class="sy-arrow prev" type="button" aria-label="Previous"></button>' +
@@ -176,6 +181,7 @@ window.LDD = window.LDD || {};
       '</div>';
     document.body.appendChild(root);
 
+    E.deal = root.querySelector('.sy-deal');
     E.stage = root.querySelector('.sy-stage');
     E.track = root.querySelector('.sy-track');
     E.prev = root.querySelector('.sy-arrow.prev');
@@ -226,6 +232,10 @@ window.LDD = window.LDD || {};
     E.btn.addEventListener('click', onFleetAction);
     E.colBtn.addEventListener('click', onColorBtn);
     E.all.addEventListener('click', onUpgradeAll);
+    E.deal.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.sy-deal-buy') : null;
+      if (b && !b.disabled) onDealClick();
+    });
 
     window.addEventListener('resize', place);
     window.addEventListener('orientationchange', place);
@@ -242,6 +252,7 @@ window.LDD = window.LDD || {};
       html += '<div class="sy-slide" data-idx="' + i + '" data-id="' + sk.id + '">' +
         '<div class="sy-shipbox" style="--tc:' + col + '">' +
           '<div class="sy-shipimg" style="background-image:url(\'' + url + '\')"></div>' +
+          '<span class="sy-dealflag"></span>' +
         '</div>' +
         '<div class="sy-platform"></div>' +
       '</div>';
@@ -429,11 +440,20 @@ window.LDD = window.LDD || {};
     if (!E.track) return;
     var width = E.stage.clientWidth || 1;
     E.track.style.transform = 'translateX(' + (-state.idx * width) + 'px)';
+    var dl = dealNow();
     for (i = 0; i < E.slides.length; i++) {
       sk = list[i];
       var sel = i === state.idx;
       E.slides[i].classList.toggle('selected', sel);
       E.slides[i].classList.toggle('locked', !unlocked(sk));
+      var isDeal = !!(dl && dl.id === sk.id);
+      E.slides[i].classList.toggle('deal', isDeal);
+      var flag = E.slides[i].querySelector('.sy-dealflag');
+      if (flag) {
+        flag.textContent = isDeal
+          ? (dl.state === 'OWNED' ? t('OWNED') : t('DEAL') + ' -' + dl.disc + '%')
+          : '';
+      }
     }
     E.prev.style.opacity = state.idx <= 0 ? '0.35' : '1';
     E.next.style.opacity = state.idx >= list.length - 1 ? '0.35' : '1';
@@ -507,7 +527,8 @@ window.LDD = window.LDD || {};
 
     var isOwned = owned(sk);
     var isEq = equippedId() === sk.id;
-    E.btn.classList.remove('equipped');
+    var dlf = dealForShip(sk, dl);
+    E.btn.classList.remove('equipped', 'deal');
     E.btn.disabled = false;
     if (isEq) {
       E.btn.textContent = t('EQUIPPED');
@@ -520,9 +541,101 @@ window.LDD = window.LDD || {};
       E.btn.disabled = true;
     } else if (sk.showroom) {
       E.btn.textContent = t('ADD SUPPORT');
+    } else if (dlf) {
+      E.btn.textContent = t('BUY') + ' \u00B7 ' + fmt(dlf.price) + ' ' + t('COINS') + '  -' + dlf.disc + '%';
+      E.btn.classList.add('deal');
     } else {
       E.btn.textContent = t('BUY') + ' \u00B7 ' + fmt(priceOf(sk)) + ' ' + t('COINS');
     }
+    renderDeal(dl);
+  }
+
+  /* ------------------------------------------------------------ daily deal --- */
+
+  /** Bring the carousel to a ship (after a deal purchase it is the new one). */
+  function selectShip(id) {
+    var list = ships();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { state.idx = i; break; }
+    }
+    if (E.track) E.track.style.transition = '';
+  }
+
+  function dealNow() {
+    return (LDD.dailydeal && LDD.dailydeal.info) ? LDD.dailydeal.info() : null;
+  }
+
+  /** Today's deal for this ship while it can still be bought (READY only). */
+  function dealForShip(sk, dl) {
+    if (!sk || !dl) return null;
+    return (dl.id === sk.id && dl.state === 'READY') ? dl : null;
+  }
+
+  /** The DAILY DEAL card above the fleet stage. */
+  function renderDeal(dl) {
+    if (!E.deal) return;
+    if (!LDD.dailydeal || !LDD.dailydeal.info) { E.deal.innerHTML = ''; return; }
+    if (dl === undefined) dl = dealNow();
+    if (!dl) { E.deal.innerHTML = ''; return; }
+    var sk = LDD.getSkin(dl.id);
+    if (!sk) { E.deal.innerHTML = ''; return; }
+    var url = shipFile(sk);
+    var col = tierCol(sk);
+    var ready = dl.state === 'READY';
+    var clock = (ready ? t('ENDS IN {t}') : t('NEXT DEAL IN {t}')).replace('{t}', dl.nextInText);
+    var stateTxt = '';
+    if (dl.state === 'BOUGHT') stateTxt = t('DEAL CLAIMED');
+    else if (dl.state === 'OWNED') stateTxt = t('OWNED');
+    else if (dl.state === 'LOCKED') stateTxt = t('UNLOCK AT STAGE') + ' ' + dl.stage;
+    var btnTxt = ready ? (t('BUY') + ' \u00B7 ' + fmt(dl.price))
+      : (dl.state === 'LOCKED' ? t('LOCKED') : (dl.state === 'BOUGHT' ? t('DEAL CLAIMED') : t('OWNED')));
+    E.deal.setAttribute('data-state', dl.state);
+    E.deal.setAttribute('data-id', dl.id);
+    E.deal.innerHTML =
+      '<div class="sy-deal-img" style="--tc:' + col + '"><i style="background-image:url(\'' + url + '\')"></i></div>' +
+      '<div class="sy-deal-mid">' +
+        '<div class="sy-deal-head">' +
+          '<span class="sy-deal-badge">' + t('DAILY DEAL') + '</span>' +
+          '<span class="sy-deal-off">-' + dl.disc + '%</span>' +
+          '<span class="sy-deal-clock">' + clock + '</span>' +
+        '</div>' +
+        '<div class="sy-deal-name">' + sk.name + '</div>' +
+        '<div class="sy-deal-prices">' +
+          '<b class="sy-deal-new">' + fmt(dl.price) + '</b><span class="sy-deal-cur">' + t('COINS') + '</span>' +
+          '<s class="sy-deal-old">' + fmt(dl.base) + '</s>' +
+          (stateTxt ? '<span class="sy-deal-state">' + stateTxt + '</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<button class="sy-deal-buy" type="button"' + (ready ? '' : ' disabled') + '>' + btnTxt + '</button>';
+  }
+
+  function onDealClick() {
+    if (!LDD.dailydeal) return;
+    var inf = dealNow();
+    if (!inf) return;
+    if (inf.state === 'READY') {
+      var res = LDD.dailydeal.buy(inf.id);
+      if (res && res.ok) {
+        applyEquipped();
+        selectShip(inf.id);
+        LDD.audio.coin();
+        showToast(inf.name + ' ' + t('UNLOCKED'));
+      } else {
+        LDD.audio.close();
+        showToast(t('NOT ENOUGH COINS'));
+      }
+      renderAll();
+      return;
+    }
+    LDD.audio.close();
+    if (inf.state === 'LOCKED') showToast(t('LOCKED') + ' \u00B7 ' + t('UNLOCK AT STAGE') + ' ' + inf.stage);
+    else if (inf.state === 'BOUGHT') showToast(t('DEAL CLAIMED') + ' \u00B7 ' + t('NEXT DEAL IN {t}').replace('{t}', inf.nextInText));
+    else showToast(t('OWNED') + ' \u00B7 ' + t('NEXT DEAL IN {t}').replace('{t}', inf.nextInText));
+  }
+
+  function tickDeal() {
+    if (!state.open || state.tab !== 'fleet') return;
+    renderDeal();
   }
 
   function applyEquipped() {
@@ -569,6 +682,21 @@ window.LDD = window.LDD || {};
         showToast(sk.name + ' ' + t('UNLOCKED'));
       }
       renderAll();
+      return;
+    }
+    var dlf = dealForShip(sk, dealNow());
+    if (dlf) {
+      var res = LDD.dailydeal.buy(sk.id);
+      if (res && res.ok) {
+        applyEquipped();
+        selectShip(sk.id);
+        LDD.audio.coin();
+        showToast(sk.name + ' ' + t('UNLOCKED'));
+        renderAll();
+      } else {
+        LDD.audio.close();
+        showToast(t('NOT ENOUGH COINS'));
+      }
       return;
     }
     var price = priceOf(sk);
@@ -948,6 +1076,8 @@ window.LDD = window.LDD || {};
     for (var i = 0; i < list.length; i++) if (list[i].id === eqId) state.idx = i;
     place();
     setTab(tab || 'fleet');
+    clearInterval(dealTimer);
+    dealTimer = setInterval(tickDeal, 15000);
   }
 
   function closeShop() {
@@ -956,6 +1086,8 @@ window.LDD = window.LDD || {};
     stopHold();
     drag = null;
     clearTimeout(toastTimer);
+    clearInterval(dealTimer);
+    dealTimer = 0;
     if (root) {
       root.classList.remove('open');
       if (E.toast) E.toast.classList.remove('show');
@@ -1010,6 +1142,8 @@ window.LDD = window.LDD || {};
         state.open = false;
         stopHold();
         drag = null;
+        clearInterval(dealTimer);
+        dealTimer = 0;
         if (root) root.classList.remove('open');
         this.skinsOpen = false;
       }
@@ -1025,6 +1159,7 @@ window.LDD = window.LDD || {};
     state: state,
     isOpen: function () { return state.open; },
     ships: ships,
-    renderLegend: renderLegend
+    renderLegend: renderLegend,
+    renderDeal: renderDeal
   };
 })(window.LDD);
