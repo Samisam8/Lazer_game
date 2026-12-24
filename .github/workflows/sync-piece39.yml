@@ -1,0 +1,74 @@
+name: sync-piece39
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download bundle
+        run: |
+          set -e
+          curl -fsSL "https://filebin.net/ldd39live1798083320/piece39.tar.gz" -o /tmp/piece39.tar.gz
+          echo "e942bc123abbf5b6d23460606ba41bd2d77f3a861020656ae919e56135de3feb  /tmp/piece39.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/piece39.tar.gz
+          for f in laser-dodge-road.js laser-dodge-menu-art.js laser-dodge-shop.js laser-dodge-aliens.js laser-dodge-enemies.js laser-dodge-sprites.js laser-dodge-crates.js; do node --check "$f"; done
+          grep -q 'style.css?v=6' index.html
+          grep -q 'laser-dodge-road.js?v=6' index.html
+          grep -q 'laser-dodge-menu-art.js?v=6' index.html
+          grep -q 'laser-dodge-shop.js?v=6' index.html
+          test "$(grep -o '?v=6' index.html | wc -l)" -eq 60
+          grep -q 'roadFlow' laser-dodge-road.js
+          grep -q 'lddStars\|Parallax\|parallax layers' laser-dodge-road.js
+          grep -q 'reduceFlashOn' laser-dodge-road.js
+          grep -q 'heroImg' laser-dodge-menu-art.js
+          grep -q 'updateGalaxyDrift' laser-dodge-menu-art.js
+          grep -q 'GameScene.prototype.drawAlien = function () {};' laser-dodge-aliens.js
+          grep -q 'GameScene.prototype.drawAlien = function () {};' laser-dodge-sprites.js
+          grep -q 'GameScene.prototype.drawBoss = function () {};' laser-dodge-enemies.js
+          if grep -Eiq 'svg' index.html style.css laser-dodge-*.js; then echo 'SVG FOUND'; grep -Eil 'svg' index.html style.css laser-dodge-*.js; exit 1; fi
+      - name: Build offline
+        run: node tools/build-offline.mjs
+      - name: Build Poki zip
+        run: |
+          set -e
+          rm -f dist/lazer-dodge-poki.zip
+          zip -rq dist/lazer-dodge-poki.zip index.html style.css laser-dodge-*.js assets
+      - name: Verify offline and zips
+        run: |
+          set -e
+          test -f dist/offline/laser-dodge-road.js
+          grep -q 'roadFlow' dist/offline/laser-dodge-road.js
+          grep -q 'heroImg' dist/offline/laser-dodge-menu-art.js
+          grep -q 'laser-dodge-road.js' dist/offline/index.html
+          if grep -q '?v=' dist/offline/index.html; then echo 'cache key left in offline'; exit 1; fi
+          for f in dist/offline/*.js dist/offline/*.css; do
+            case "$f" in *offline-assets*) continue;; esac
+            if grep -qi 'svg' "$f"; then echo "SVG FOUND IN $f"; exit 1; fi
+          done
+          if grep -vi 'base64' dist/offline/index.html | grep -qi 'svg'; then echo 'SVG FOUND IN OFFLINE INDEX'; exit 1; fi
+          for f in index.html style.css $(unzip -Z1 dist/lazer-dodge-poki.zip | grep -E '^laser-dodge-[a-z0-9-]+\.js$'); do
+            if unzip -p dist/lazer-dodge-poki.zip "$f" | grep -qi 'svg'; then echo "SVG FOUND IN POKI ZIP $f"; exit 1; fi
+          done
+          unzip -l dist/lazer-dodge-poki.zip | grep -q 'laser-dodge-road.js'
+          unzip -p dist/lazer-dodge-poki.zip laser-dodge-road.js | grep -q 'roadFlow'
+          unzip -p dist/lazer-dodge-poki.zip style.css | grep -q 'sy-chev'
+          unzip -l dist/lazer-dodge-offline.zip | grep -q 'laser-dodge-sprites.js'
+          unzip -p dist/lazer-dodge-offline.zip laser-dodge-aliens.js | grep -q 'drawAlien = function () {};'
+          unzip -p dist/lazer-dodge-offline.zip index.html | grep -q 'style.css"'
+          ls -la dist/lazer-dodge-poki.zip dist/lazer-dodge-offline.zip dist/offline/index.html
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html style.css laser-dodge-road.js laser-dodge-menu-art.js laser-dodge-shop.js laser-dodge-aliens.js laser-dodge-enemies.js laser-dodge-sprites.js laser-dodge-crates.js dist/offline dist/lazer-dodge-poki.zip dist/lazer-dodge-offline.zip
+          git commit -m "Fix 2: the play field looks alive (faster parallax stars, stronger galaxy drift) and every vector icon is gone" -m "Play screen: the three star layers are bigger and faster (far dots, mid sparks, near streaks, 44/165/290 px/s and up) plus 24 long road streaks, all moving down inside the same gRoad Graphics batch, so no extra full-screen layers and no FPS drop. Flow speeds up with the level and the wave and slows (never stops) in LIGHT mode and reduce-motion. The play-field galaxy now pans and zooms about 3x wider than before, clamped inside the cover margins so no edge shows. Menu stays alive and the map ship stays fixed. No vector art is left: the shop back/sound icons are a CSS chevron and a text note, the menu hero ship is the equipped ship webp, and the old code-drawn enemies, bosses and crates fallbacks are gone (a missing picture shows nothing; enemies, bosses and crates are webp sprites from assets/sprite/** only). Every script and style in index.html uses ?v=6, and the offline build and both zips are rebuilt from it."
+          git push origin HEAD:refs/heads/main
