@@ -1219,3 +1219,85 @@ body {
   letter-spacing: 0.5px;
   box-shadow: 0 0 18px rgba(255, 183, 0, 0.55);
 }
+
+/* ==========================================================================
+   COIN BOOSTER ×2 (piece 38) — 30 minute optional rewarded-ad booster card
+   ========================================================================== */
+.sy-boost {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(52, 32, 8, 0.96), rgba(18, 15, 10, 0.96));
+  border: 1.4px solid rgba(255, 183, 0, 0.75);
+  box-shadow: 0 0 18px rgba(255, 123, 0, 0.22), inset 0 0 18px rgba(255, 123, 0, 0.08);
+}
+.sy-boost:empty { display: none; }
+.sy-boost[data-state="ACTIVE"] {
+  border-color: rgba(255, 183, 0, 0.45);
+  box-shadow: inset 0 0 14px rgba(255, 183, 0, 0.12);
+}
+.sy-boost-x2 {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1.5px solid #ffb700;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 183, 0, 0.32), rgba(20, 12, 4, 0.9) 75%);
+  color: #ffd257;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-shadow: 0 0 10px rgba(255, 183, 0, 0.7);
+  box-shadow: 0 0 12px -3px #ffb700;
+}
+.sy-boost[data-state="ACTIVE"] .sy-boost-x2 {
+  background: radial-gradient(circle at 50% 40%, rgba(255, 224, 100, 0.45), rgba(30, 18, 4, 0.92) 75%);
+  color: #fff3c4;
+}
+.sy-boost-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sy-boost-title {
+  font: 800 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.7px;
+  color: #ffd257;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 10px rgba(255, 183, 0, 0.4);
+}
+.sy-boost-sub {
+  font: 700 8.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.4px;
+  color: #c9b98f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sy-boost[data-state="ACTIVE"] .sy-boost-sub { color: #ffe9a8; }
+.sy-boost-btn {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.2px solid #ffd27a;
+  background: linear-gradient(180deg, #ffe600, #ff8800);
+  color: #1a1206;
+  font: 800 9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 12px rgba(255, 140, 0, 0.3);
+}
+.sy-boost-btn:active { transform: scale(0.97); }
+.sy-boost-btn[disabled] {
+  background: #15181f;
+  border-color: rgba(255, 123, 0, 0.3);
+  color: #ffd257;
+  box-shadow: none;
+  cursor: default;
+  font-size: 8px;
+}

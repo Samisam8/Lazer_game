@@ -169,6 +169,7 @@ window.LDD = window.LDD || {};
             '</div>' +
           '</section>' +
           '<section class="sy-pane" data-pane="upgrades">' +
+            '<div class="sy-boost"></div>' +
             '<div class="sy-up-list"></div>' +
             '<div class="sy-all-wrap"><button class="sy-all" type="button"></button></div>' +
           '</section>' +
@@ -199,6 +200,7 @@ window.LDD = window.LDD || {};
     E.xpTxt = root.querySelector('.sy-xptxt');
     E.xpNext = root.querySelector('.sy-xpnext');
     E.xpChips = Array.prototype.slice.call(root.querySelectorAll('.sy-chip'));
+    E.boost = root.querySelector('.sy-boost');
     E.upList = root.querySelector('.sy-up-list');
     E.all = root.querySelector('.sy-all');
     E.srList = root.querySelector('.sy-sr-list');
@@ -235,6 +237,10 @@ window.LDD = window.LDD || {};
     E.deal.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('.sy-deal-buy') : null;
       if (b && !b.disabled) onDealClick();
+    });
+    E.boost.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.sy-boost-btn') : null;
+      if (b && !b.disabled) onBoostClick();
     });
 
     window.addEventListener('resize', place);
@@ -633,9 +639,51 @@ window.LDD = window.LDD || {};
     else showToast(t('OWNED') + ' \u00B7 ' + t('NEXT DEAL IN {t}').replace('{t}', inf.nextInText));
   }
 
+  /* ------------------------------------------------------- coin booster --- */
+
+  /** The COIN BOOSTER ×2 (30 MIN) card at the top of the UPGRADES tab. */
+  function renderBoost() {
+    if (!E.boost) return;
+    if (!LDD.booster || !LDD.booster.info) { E.boost.innerHTML = ''; return; }
+    var inf = LDD.booster.info();
+    var act = inf.active;
+    E.boost.setAttribute('data-state', inf.state);
+    E.boost.innerHTML =
+      '<div class="sy-boost-x2">\u00D72</div>' +
+      '<div class="sy-boost-mid">' +
+        '<div class="sy-boost-title">' + t(act ? 'BOOSTER ACTIVE' : 'COIN BOOSTER') + '</div>' +
+        '<div class="sy-boost-sub">' + (act ? t('\u00D72 COINS \u00B7 {t}').replace('{t}', inf.leftText) : t('\u00D72 COINS \u00B7 30 MIN')) + '</div>' +
+      '</div>' +
+      '<button class="sy-boost-btn" type="button"' + (act ? ' disabled' : '') + '>' +
+        (act ? t('ACTIVE') + ' \u00B7 ' + inf.leftText : t('WATCH AD')) + '</button>';
+  }
+
+  function onBoostClick() {
+    if (!LDD.booster) return;
+    LDD.audio.unlock();
+    var inf = LDD.booster.info();
+    if (inf.active) {
+      LDD.audio.ui();
+      showToast(t('BOOSTER ACTIVE') + ' \u00B7 ' + inf.leftText);
+      return;
+    }
+    LDD.audio.ui();
+    LDD.booster.startAd().then(function (res) {
+      if (res.ok) {
+        LDD.audio.coin();
+        showToast(t('BOOSTER ACTIVE') + ' \u00B7 ' + res.info.leftText);
+      } else if (res.reason === 'unavailable') {
+        LDD.audio.close();
+        showToast(t('NO AD RIGHT NOW'));
+      }
+      renderBoost();
+    });
+  }
+
   function tickDeal() {
-    if (!state.open || state.tab !== 'fleet') return;
-    renderDeal();
+    if (!state.open) return;
+    if (state.tab === 'fleet') renderDeal();
+    else if (state.tab === 'upgrades') renderBoost();
   }
 
   function applyEquipped() {
@@ -765,6 +813,7 @@ window.LDD = window.LDD || {};
       btn.textContent = price ? t('UPGRADE') + ' \u00B7 ' + fmt(price) : t('MAX');
       btn.disabled = !price;
     }
+    renderBoost();
     renderUpgradeAll();
     updateCoins();
   }

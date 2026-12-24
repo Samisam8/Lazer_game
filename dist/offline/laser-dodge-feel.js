@@ -591,7 +591,8 @@ window.LDD = window.LDD || {};
     var extra = cfg.coinVal || 0;
     sc._doubleDone = true;
     sc._doubleExtra = extra;
-    if (extra > 0) LDD.addCoins(extra);
+    // the single-run DOUBLE COINS extra is not boosted again by the coin booster
+    if (extra > 0) LDD.addCoins(extra, { noBoost: true });
     cfg.coins.setText(LDD.t('COINS') + ' +' + LDD.fmt(extra * 2));
     drawCoinIcon(cfg);
     var b = cfg.buttons[3];
