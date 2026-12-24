@@ -67,6 +67,7 @@ const REQUIRED = [
   'assets/sprite/pickups/pk_homing.webp',
   'assets/sprite/crates/crate_ok.webp', 'assets/sprite/crates/crate_hurt.webp',
   'assets/sprite/crates/crate_broken.webp',
+  'assets/sprite/chest/chest_closed.webp', 'assets/sprite/chest/chest_open.webp',
   'assets/tower/01-electromagnetic-rings.webp', 'assets/tower/02-crystal-prism.webp',
   'assets/tower/03-orbital-elevator.webp', 'assets/tower/04-gravity-vortex.webp',
   'assets/tower/05-solar-plasma.webp', 'assets/tower/06-circuit-matrix.webp',
