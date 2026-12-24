@@ -3,7 +3,7 @@ on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  sync:
+  fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,45 +13,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Download bundle
+      - name: Patch offline asset list
         run: |
           set -e
-          curl -fsSL "https://filebin.net/ldd36chest1798073252/piece36.tar.gz" -o /tmp/piece36.tar.gz
-          echo "1c9d202051276dbb225312529af91e7e2b71869b3c67c47e9388b8e24ed703ee  /tmp/piece36.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/piece36.tar.gz
-          node --check laser-dodge-audio.js
-          node --check laser-dodge-i18n.js
-          node --check laser-dodge-cards.js
-          node --check laser-dodge-dailych.js
-          grep -q 'laser-dodge-dailych.js?v=1' index.html
-          grep -q 'laser-dodge-cards.js?v=2' index.html
-          grep -q 'laser-dodge-audio.js?v=12' index.html
-          grep -q 'laser-dodge-i18n.js?v=27' index.html
-          grep -q 'laserdash.dailych.v1' laser-dodge-dailych.js
-          grep -q 'chest_closed.webp' tools/build-offline.mjs
-      - name: Build offline
-        run: node tools/build-offline.mjs
-      - name: Build Poki zip
-        run: |
-          set -e
+          python3 - <<'PY'
+          p = 'tools/build-offline.mjs'
+          s = open(p).read()
+          assert 'chest_closed.webp' not in s
+          a = "  'assets/sprite/crates/crate_broken.webp',\n"
+          assert s.count(a) == 1
+          s = s.replace(a, a + "  'assets/sprite/chest/chest_closed.webp', 'assets/sprite/chest/chest_open.webp',\n")
+          open(p, 'w').write(s)
+          PY
+          node --check tools/build-offline.mjs
+          node tools/build-offline.mjs
+          grep -q 'chest_closed' dist/offline/laser-dodge-offline-assets.js
           rm -f dist/lazer-dodge-poki.zip
           zip -rq dist/lazer-dodge-poki.zip index.html style.css laser-dodge-*.js assets
-      - name: Verify offline and zips
-        run: |
-          set -e
-          test -f dist/offline/laser-dodge-dailych.js
-          grep -q 'DAILY CHEST' dist/offline/laser-dodge-dailych.js
-          grep -q 'laserdash.dailych.v1' dist/offline/laser-dodge-dailych.js
-          grep -q 'chest_closed' dist/offline/laser-dodge-offline-assets.js
           unzip -l dist/lazer-dodge-poki.zip | grep -q 'laser-dodge-dailych.js'
           unzip -l dist/lazer-dodge-poki.zip | grep -q 'assets/sprite/chest/chest_closed.webp'
-          unzip -p dist/lazer-dodge-poki.zip laser-dodge-dailych.js | grep -q 'laserdash.dailych.v1'
           ls -la dist/lazer-dodge-poki.zip dist/lazer-dodge-offline.zip dist/offline/index.html
       - name: Commit and push
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html laser-dodge-audio.js laser-dodge-i18n.js laser-dodge-cards.js laser-dodge-dailych.js assets/sprite/chest dist/offline dist/lazer-dodge-poki.zip dist/lazer-dodge-offline.zip
-          git commit -m "Piece 36: Daily chest — one free chest per local day (laserdash.dailych.v1)" -m "Home-screen TACTICAL ORANGE DOCK card (LOCKED before stage 3, READY, CLAIMED with a live countdown to the next chest). 7-day tier cycle seeded from the local day: 30 / 50 / 75+run upgrade / 100 / 130+run upgrade / 160 / 250+rare ship module (TWIN CANNON or SECOND WIND), so a reload never rerolls the reward. Two real webp chest pictures, 0.6 s open animation with coin flight, chest sounds, ar/fr/es/en texts, reduce-flash respected, clear of the goal bar, missions and weekly panel."
+          git add tools/build-offline.mjs dist/offline dist/lazer-dodge-poki.zip dist/lazer-dodge-offline.zip
+          git commit -m "Piece 36: keep chest sprites in the offline asset list"
           git push origin HEAD:refs/heads/main
