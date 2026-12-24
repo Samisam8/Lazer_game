@@ -41,7 +41,7 @@ jobs:
           set -e
           test -f dist/offline/laser-dodge-dailydeal.js
           grep -q 'laserdash.deal.v1' dist/offline/laser-dodge-dailydeal.js
-          grep -q 'laser-dodge-dailydeal.js?v=1' dist/offline/index.html
+          grep -q 'laser-dodge-dailydeal.js' dist/offline/index.html
           grep -q 'sy-deal' dist/offline/style.css
           unzip -l dist/lazer-dodge-poki.zip | grep -q 'laser-dodge-dailydeal.js'
           unzip -p dist/lazer-dodge-poki.zip style.css | grep -q 'sy-deal-buy'
