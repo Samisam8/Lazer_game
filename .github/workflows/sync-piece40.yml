@@ -23,7 +23,7 @@ jobs:
           node -e "const c=JSON.parse(require('fs').readFileSync('playgama-bridge-config.json','utf8')); if(!c) process.exit(1)"
           test -d assets/store
           test -f docs/playgama-submission.md
-          test "$(head -40 index.html | grep -n '<script' | head -1 | grep -c 'https://bridge.playgama.com/v2/stable/playgama-bridge.js\"></script>')" = "1"
+          test "$(head -40 index.html | grep '<script' | head -1 | grep -c '<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>')" = "1"
           ! grep -Eq 'bridge.playgama.com[^>]*(async|defer)' index.html
           ! grep -Eiq 'poki|gameLoadingFinished|commercialBreak|rewardedBreak|gameplayStart|gameplayStop|customEvent' index.html laser-dodge-*.js playgama-bridge-config.json docs/playgama-submission.md
           test "$(grep -o '?v=7' index.html | wc -l)" -ge 70
