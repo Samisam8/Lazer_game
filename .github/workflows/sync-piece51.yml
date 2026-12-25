@@ -16,8 +16,8 @@ jobs:
       - name: Download and verify bundle
         run: |
           set -e
-          curl -fsSL "https://filebin.net/b551d3d2e3c53aeb/piece51.tar.gz" -o /tmp/piece51.tar.gz
-          echo "844a1d7a4e2a17ff8c7aa65decfd230c9c787de0b2a32a0bb31c24983e1a1979  /tmp/piece51.tar.gz" | sha256sum -c -
+          curl -fsSL "https://filebin.net/25d746bfe4ee3f89/piece51.tar.gz" -o /tmp/piece51.tar.gz
+          echo "e74d895ad22e0427a83600a963e8f3af3a0b14d6caf4cc385a8364e92005c911  /tmp/piece51.tar.gz" | sha256sum -c -
           tar -xzf /tmp/piece51.tar.gz
           for f in laser-dodge-chest3d.js laser-dodge-dailych.js laser-dodge-feel.js laser-dodge-juice.js laser-dodge-menus.js laser-dodge-booster.js laser-dodge-bossrush.js laser-dodge-weekly.js laser-dodge-tower-art.js; do node --check "$f"; done
           node --check tools/build-offline.mjs
