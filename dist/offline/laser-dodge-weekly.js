@@ -249,6 +249,17 @@ window.LDD = window.LDD || {};
   GameScene.prototype.paintWeekly = function () {
     if (!this.weeklyG) return;
     var self = this;
+    // Mission 5: the fresh menu shows only PLAY, MY FLEET and SETTINGS.
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) {
+      this.weeklyG.clear();
+      this.weeklyTitleT.setVisible(false); this.weeklySubT.setVisible(false);
+      this.weeklyBestT.setVisible(false); this.weeklyLeftT.setVisible(false);
+      this.weeklyBtnT.setVisible(false);
+      return;
+    }
+    this.weeklyTitleT.setVisible(true); this.weeklySubT.setVisible(true);
+    this.weeklyBestT.setVisible(true); this.weeklyLeftT.setVisible(true);
+    this.weeklyBtnT.setVisible(true);
     var info = currentInfo();
     var best = bestOf();
     var oy = gshift();

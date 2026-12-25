@@ -46,13 +46,8 @@ window.LDD = window.LDD || {};
     return { w: w, h: h, cx: W / 2, bottom: BOTTOM, top: BOTTOM - h, half: w / 2 };
   };
 
-  var basePreload = GameScene.prototype.preload;
-  GameScene.prototype.preload = function () {
-    basePreload.call(this);
-    for (var i = 0; i < FILES.length; i++) {
-      this.load.image('sp_tower_' + (i + 1), LDD.asset('assets/tower/' + FILES[i] + '.webp'));
-    }
-  };
+  // Tower pictures are only for the galaxy map. They load lazily after the
+  // home screen is on screen (see laser-dodge-perf.js).
 
   function spark(scene, c, x, y, r, colour, alpha) {
     var o = scene.add.circle(x, y, r, colour, alpha);

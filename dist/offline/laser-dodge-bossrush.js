@@ -474,6 +474,13 @@ window.LDD = window.LDD || {};
   GameScene.prototype.paintBossRushPanel = function () {
     if (!this.brG) return;
     var g = this.brG;
+    // Mission 5: hidden on the fresh menu (PLAY, MY FLEET, SETTINGS only).
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) {
+      g.clear();
+      this.brTitleT.setVisible(false); this.brSubT.setVisible(false); this.brBtnT.setVisible(false);
+      return;
+    }
+    this.brTitleT.setVisible(true); this.brSubT.setVisible(true); this.brBtnT.setVisible(true);
     var list = unlockedList();
     var open = list.length > 0;
     var lockFlash = !open && this._brLockAt && (this.now || 0) - this._brLockAt < 1500;

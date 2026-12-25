@@ -434,6 +434,16 @@ window.LDD = window.LDD || {};
       this.dcBox.clearTint().setAlpha(claimed ? 0.95 : 1);
     }
 
+    // Mission 5: in normal mode (healthy FPS, WebGL, no reduce-motion) a small
+    // transparent Three.js canvas shows the closed chest and its opening.
+    // Every other case keeps the webp picture above, unchanged.
+    if (LDD.chest3d) {
+      if (st === 'READY' && LDD.chest3d.card(this, { x: x + IMG.x, y: y + IMG.y, size: IMG.size })) {
+        this.dcBox.setVisible(false);
+      }
+      if (LDD.chest3d.hidesBox(this)) this.dcBox.setVisible(false);
+    }
+
     // glow behind an open-ready chest
     this.dcGlow.setPosition(x + IMG.x, y + IMG.y).setVisible(ready);
     if (this.dcGlowTween) {
@@ -513,10 +523,21 @@ window.LDD = window.LDD || {};
       var line = res.rare ? tr('RARE MODULE') : tr('UPGRADE MODULE');
       this.showPopup(W / 2, top - 6, line + '  ' + tr(res.cardName), res.rare ? COL.violet : COL.cyan);
     }
+    var anim3d = false;
+    if (LDD.chest3d) {
+      anim3d = LDD.chest3d.open(this, { x: cx, y: cy, size: IMG.size }, function () {
+        if (self.paintDailych) self.paintDailych();
+        if (self.refreshMenu) self.refreshMenu();
+      });
+      if (anim3d && this.dcBox) this.dcBox.setVisible(false);
+    }
     this.paintDailych();
     this.refreshMenu();
     if (this.time && this.time.delayedCall) {
       this.time.delayedCall(640, function () { if (self.paintDailych) self.paintDailych(); });
+      if (anim3d) {
+        this.time.delayedCall(LDD.chest3d.OPEN_MS + 60, function () { if (self.paintDailych) self.paintDailych(); });
+      }
     }
     return true;
   };

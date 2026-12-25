@@ -115,6 +115,57 @@ window.LDD = window.LDD || {};
     });
   };
 
+  /* ------------------------------------------------------------ hit punch -- */
+
+  function nowMs() {
+    return (window.performance && performance.now) ? performance.now() : Date.now();
+  }
+
+  // Hitting an enemy: the short flash and 3 sparks already come from hitEnemy;
+  // add a light camera nudge (never with reduce-motion on, at most every 55 ms
+  // so rapid fire does not stack into a constant shake).
+  var baseHitEnemy = GameScene.prototype.hitEnemy;
+  GameScene.prototype.hitEnemy = function (e, dmg) {
+    var out = baseHitEnemy.apply(this, arguments);
+    if (e && !(LDD.reduceFlashOn && LDD.reduceFlashOn())) {
+      var t = nowMs();
+      if (!this._hitShakeAt || t - this._hitShakeAt > 55) {
+        this._hitShakeAt = t;
+        LDD.shake(this, 40, 0.0019);
+      }
+    }
+    return out;
+  };
+
+  /* ------------------------------------------------------------ orb pulse -- */
+
+  // Collecting an orb / coin: the short sound comes from collectOrb; add a
+  // small size pulse on the ship and the combo line (pure decoration).
+  var baseCollectOrb = GameScene.prototype.collectOrb;
+  GameScene.prototype.collectOrb = function (orb) {
+    baseCollectOrb.apply(this, arguments);
+    var self = this;
+    if (this.ship && this.tweens && this.ship.scaleX) {
+      var sx = this.ship.scaleX, sy = this.ship.scaleY;
+      this.tweens.killTweensOf(this.ship);
+      this.ship.setScale(sx, sy);
+      this.tweens.add({
+        targets: this.ship, scaleX: sx * 1.12, scaleY: sy * 1.12,
+        duration: 70, yoyo: true, ease: 'Quad.easeOut',
+        onComplete: function () { if (self.ship) self.ship.setScale(sx, sy); }
+      });
+    }
+    if (this.comboText && this.tweens) {
+      this.tweens.killTweensOf(this.comboText);
+      this.comboText.setScale(1);
+      this.tweens.add({
+        targets: this.comboText, scaleX: 1.2, scaleY: 1.2,
+        duration: 80, yoyo: true, ease: 'Quad.easeOut',
+        onComplete: function () { if (self.comboText) self.comboText.setScale(1); }
+      });
+    }
+  };
+
   /* --------------------------------------------------------------- damage -- */
 
   var baseDamage = GameScene.prototype.damagePlayer;

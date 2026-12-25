@@ -22,7 +22,7 @@ window.LDD = window.LDD || {};
   var GameScene = LDD.GameScene;
   if (!GameScene) return;
 
-  var SLOW_MS = 400;
+  var SLOW_MS = 350;
 
   function scene() {
     var g = window.__lddGame;
@@ -876,7 +876,19 @@ window.LDD = window.LDD || {};
     sc._runEndShownAt = (window.performance && performance.now) ? performance.now() : Date.now();
     sc._slowEnd = 0;
     sc.drawTop();
+    // Mission 5: the end card is the only thing on screen (no music/help icons,
+    // no HUD coins ghost behind it).
+    if (sc.topIcons) sc.topIcons.setVisible(false);
+    if (sc.gTop) sc.gTop.setVisible(false);
+    if (sc.coinsText) sc.coinsText.setVisible(false);
   }
+
+  // keep the HUD coins line hidden while the end card is up
+  var baseUpdateHudText = GameScene.prototype.updateHudText;
+  GameScene.prototype.updateHudText = function () {
+    baseUpdateHudText.apply(this, arguments);
+    if (this._runEndActive && this.coinsText && this.coinsText.visible) this.coinsText.setVisible(false);
+  };
 
   function scheduleEnd(sc, win, reason) {
     hideEnd(sc);

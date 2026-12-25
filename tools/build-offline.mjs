@@ -112,7 +112,7 @@ const onDisk = walk(assetRoot)
 const missingOnDisk = REQUIRED.filter((r) => !onDisk.includes(r));
 if (missingOnDisk.length) fail('assets missing from disk', missingOnDisk);
 
-const missingVendor = ['assets/vendor/phaser.min.js'].filter((r) => !fs.existsSync(path.join(GAME, r)));
+const missingVendor = ['assets/vendor/phaser.min.js', 'assets/vendor/three-lite.min.js'].filter((r) => !fs.existsSync(path.join(GAME, r)));
 if (missingVendor.length) fail('assets missing from disk', missingVendor);
 
 // complete asset paths written in the HTML / JS / CSS must exist too
@@ -171,6 +171,7 @@ for (const f of fs.readdirSync(GAME)) {
 fs.writeFileSync(path.join(OUT, MAP_NAME), mapJs);
 copied++;
 copy('assets/vendor/phaser.min.js');
+copy('assets/vendor/three-lite.min.js');
 
 // index.html: inline DOM images, drop the Playgama CDN, add the asset map script
 let html = fs.readFileSync(path.join(GAME, 'index.html'), 'utf8');

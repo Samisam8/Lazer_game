@@ -179,6 +179,8 @@ window.LDD = window.LDD || {};
     var g = this.gTop;
     if (!g) return;
     g.clear();
+    // Mission 5: the fresh menu keeps only PLAY, MY FLEET and SETTINGS.
+    if (this.mode === 'menu' && LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     var x = W - 62;
     var y = 26;
     var on = !this.audio.isMuted();

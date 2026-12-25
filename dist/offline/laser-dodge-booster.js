@@ -182,6 +182,13 @@ window.LDD = window.LDD || {};
     if (!sc || !sc.menuLayer) return;
     buildMenu(sc);
     if (!sc.boostG) return;
+    // Mission 5: no booster pill on the fresh 3-button menu.
+    if (sc.mode === 'menu' && LDD.systemsUnlocked && !LDD.systemsUnlocked()) {
+      sc.boostG.clear();
+      sc.boostT.setVisible(false);
+      return;
+    }
+    sc.boostT.setVisible(true);
     var off = sc.uiOff || 0;
     var act = active();
     var txt = act ? activeText() : readyText();
