@@ -19,6 +19,12 @@ window.LDD = window.LDD || {};
   var TRACK = document.getElementById('loadTrack');
   var PAGEBG = document.getElementById('pagebg');
   var faded = false;
+  var bootStart = (window.performance && performance.now) ? performance.now() : 0;
+  var BOOT_SHOW_AFTER = 650;
+  // The overlay stays hidden while boot is fast; it shows only if loading drags on.
+  var showTimer = setTimeout(function () {
+    if (!faded && OVERLAY) OVERLAY.classList.add('show');
+  }, BOOT_SHOW_AFTER);
 
   LDD.loadProgress = function (value) {
     var p = Math.max(0, Math.min(1, value || 0));
@@ -29,6 +35,8 @@ window.LDD = window.LDD || {};
   LDD.hideLoading = function () {
     if (!OVERLAY || faded) return;
     faded = true;
+    clearTimeout(showTimer);
+    LDD.bootMs = Math.round(((window.performance && performance.now) ? performance.now() : 0) - bootStart);
     LDD.loadProgress(1);
     setTimeout(function () { OVERLAY.classList.add('done'); }, 160);
     setTimeout(function () { OVERLAY.style.display = 'none'; }, 560);

@@ -17,9 +17,13 @@ window.LDD = window.LDD || {};
   if (!GameScene) return;
 
   var BOOST = 1.3;
-  var SHIP_ART = Math.round(54 * BOOST);   // 70
-  var BOSS_ART = Math.round(108 * BOOST);  // 140
-  var ART_GROW = 1.18;                     // enemy picture only: +18%
+  // Phones (narrower than 900 px) get 13% bigger ship and enemy pictures.
+  // The hit circles do not change, so the game stays fair; the picture layer
+  // keeps its own spacing (see keepApart / startY).
+  var MOBILE = (typeof window !== 'undefined' && window.innerWidth && window.innerWidth < 900) ? 1.13 : 1;
+  var SHIP_ART = Math.round(54 * BOOST * MOBILE);   // 70 desktop, 79 phone
+  var BOSS_ART = Math.round(108 * BOOST);           // 140
+  var ART_GROW = 1.18 * MOBILE;                     // enemy picture: +18% desktop, +33% phone
   var ART_K = 2.7 * ART_GROW;              // picture width = r * ART_K (was r * 2.7)
   var PAD = 4;                             // free space around a picture
   var TOP_SAFE = 144;                      // clear strip under the top bar + mission box
@@ -30,6 +34,7 @@ window.LDD = window.LDD || {};
   LDD.SHIP_ART = SHIP_ART;
   LDD.BOSS_ART = BOSS_ART;
   LDD.ENEMY_ART_GROW = ART_GROW;
+  LDD.MOBILE_ART = MOBILE;
 
   /** Half the width of a foe picture (the hit circle stays e.r). */
   function artR(e) {

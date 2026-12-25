@@ -358,6 +358,19 @@ window.LDD = window.LDD || {};
     var ready = st === 'READY';
     var locked = st === 'LOCKED';
     var claimed = st === 'CLAIMED';
+    // Mission 4: the fresh menu shows only PLAY, MY FLEET and SETTINGS.
+    // The chest card stays completely off screen until the game systems unlock.
+    var fresh = LDD.systemsUnlocked && !LDD.systemsUnlocked();
+    var parts = [g, this.dcBox, this.dcTitle, this.dcState, this.dcStreakT, this.dcReward, this.dcGlow, this.dcDot];
+    for (var pi = 0; pi < this.dcPips.length; pi++) parts.push(this.dcPips[pi].d, this.dcPips[pi].c);
+    if (fresh) {
+      g.clear();
+      for (var pj = 0; pj < parts.length; pj++) if (parts[pj]) parts[pj].setVisible(false);
+      if (this.dcGlowTween) this.dcGlowTween.pause();
+      if (this.dcDotTween) this.dcDotTween.pause();
+      return;
+    }
+    for (var pk = 0; pk < parts.length; pk++) if (parts[pk]) parts[pk].setVisible(true);
 
     g.clear();
 
@@ -524,6 +537,8 @@ window.LDD = window.LDD || {};
 
   var baseClickHome = GameScene.prototype.clickHome;
   GameScene.prototype.clickHome = function (p) {
+    // the fresh menu has only PLAY, MY FLEET and SETTINGS
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return baseClickHome.apply(this, arguments);
     if (!overlayOpen(this) && hitChest(this, p)) {
       this.clickDailych();
       return true;

@@ -460,6 +460,8 @@ window.LDD = window.LDD || {};
 
   var baseClickHome = GameScene.prototype.clickHome;
   GameScene.prototype.clickHome = function (p) {
+    // the fresh menu has only PLAY, MY FLEET and SETTINGS
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return baseClickHome.apply(this, arguments);
     var py = p.y - (this.uiOff || 0);
     if (this.weeklyOpen) {
       if (inBox(p.x, py, B_PLAY)) {

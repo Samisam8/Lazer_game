@@ -1,0 +1,211 @@
+{
+  "seed": 130013,
+  "viewport": "412x915",
+  "before": {
+    "levels": 110,
+    "wins": 110,
+    "firstTry": 103,
+    "firstTryRate": 94,
+    "levelWinRate": 100,
+    "attemptWinRate": 94,
+    "earlyWins": 60,
+    "earlyLevels": 60,
+    "highWins": 50,
+    "highLevels": 50,
+    "highWinRate": 100,
+    "fails": []
+  },
+  "after": {
+    "levels": 110,
+    "wins": 96,
+    "firstTry": 78,
+    "firstTryRate": 71,
+    "levelWinRate": 87,
+    "attemptWinRate": 58,
+    "earlyWins": 60,
+    "earlyLevels": 60,
+    "highWins": 36,
+    "highLevels": 50,
+    "highWinRate": 72,
+    "fails": [
+      71,
+      77,
+      89,
+      95,
+      96,
+      98,
+      99,
+      103,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110
+    ]
+  },
+  "beforeTuning": [
+    {
+      "galaxy": 1,
+      "hp": 1,
+      "speed": 1,
+      "density": 1,
+      "bossHp": 220,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 2,
+      "hp": 1.16,
+      "speed": 1.02,
+      "density": 1.05,
+      "bossHp": 380,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 3,
+      "hp": 1.32,
+      "speed": 1.04,
+      "density": 1.1,
+      "bossHp": 500,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 4,
+      "hp": 1.48,
+      "speed": 1.06,
+      "density": 1.15,
+      "bossHp": 640,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 5,
+      "hp": 1.64,
+      "speed": 1.08,
+      "density": 1.2,
+      "bossHp": 800,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 6,
+      "hp": 1.8,
+      "speed": 1.1,
+      "density": 1.25,
+      "bossHp": 900,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 7,
+      "hp": 1.96,
+      "speed": 1.12,
+      "density": 1.3,
+      "bossHp": 1000,
+      "bossShot": 0.98
+    },
+    {
+      "galaxy": 8,
+      "hp": 2.12,
+      "speed": 1.14,
+      "density": 1.35,
+      "bossHp": 1080,
+      "bossShot": 0.96
+    },
+    {
+      "galaxy": 9,
+      "hp": 2.28,
+      "speed": 1.16,
+      "density": 1.4,
+      "bossHp": 1150,
+      "bossShot": 0.94
+    },
+    {
+      "galaxy": 10,
+      "hp": 2.44,
+      "speed": 1.18,
+      "density": 1.45,
+      "bossHp": 1220,
+      "bossShot": 0.92
+    }
+  ],
+  "afterTuning": [
+    {
+      "galaxy": 1,
+      "hp": 1,
+      "speed": 1,
+      "density": 1,
+      "bossHp": 220,
+      "bossShot": 1.02
+    },
+    {
+      "galaxy": 2,
+      "hp": 1.17,
+      "speed": 1.03,
+      "density": 1.06,
+      "bossHp": 400,
+      "bossShot": 1
+    },
+    {
+      "galaxy": 3,
+      "hp": 1.36,
+      "speed": 1.07,
+      "density": 1.12,
+      "bossHp": 540,
+      "bossShot": 0.99
+    },
+    {
+      "galaxy": 4,
+      "hp": 1.58,
+      "speed": 1.11,
+      "density": 1.19,
+      "bossHp": 680,
+      "bossShot": 0.98
+    },
+    {
+      "galaxy": 5,
+      "hp": 1.83,
+      "speed": 1.15,
+      "density": 1.27,
+      "bossHp": 820,
+      "bossShot": 0.97
+    },
+    {
+      "galaxy": 6,
+      "hp": 2.12,
+      "speed": 1.19,
+      "density": 1.36,
+      "bossHp": 950,
+      "bossShot": 0.96
+    },
+    {
+      "galaxy": 7,
+      "hp": 2.45,
+      "speed": 1.23,
+      "density": 1.46,
+      "bossHp": 1080,
+      "bossShot": 0.95
+    },
+    {
+      "galaxy": 8,
+      "hp": 2.83,
+      "speed": 1.27,
+      "density": 1.57,
+      "bossHp": 1220,
+      "bossShot": 0.94
+    },
+    {
+      "galaxy": 9,
+      "hp": 3.27,
+      "speed": 1.31,
+      "density": 1.69,
+      "bossHp": 1350,
+      "bossShot": 0.93
+    },
+    {
+      "galaxy": 10,
+      "hp": 3.78,
+      "speed": 1.35,
+      "density": 1.82,
+      "bossHp": 1480,
+      "bossShot": 0.92
+    }
+  ]
+}

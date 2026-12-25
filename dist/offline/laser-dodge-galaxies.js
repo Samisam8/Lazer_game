@@ -157,25 +157,25 @@ window.LDD = window.LDD || {};
     var d = {
       n: n,
       name: nameFor(g, n - r.from, boss),
-      time: Math.round(46 + 12 * u + (boss ? 38 : 0)),
-      kills: Math.round(13 + 19 * u + (boss ? 2 : 0)),
-      lives: u > 0.62 ? 2 : 3,
+      time: Math.round(44 + 6 * u + (boss ? 38 : 0)),
+      kills: Math.round(13 + 24 * u + (boss ? 2 : 0)),
+      lives: u > 0.50 ? 2 : 3,
       twist: '',
-      warn: Math.max(620, Math.round(950 - 400 * u)),
-      interval: Math.max(0.72, 1.68 - 0.82 * u),
+      warn: Math.max(620, Math.round(1000 - 420 * u)),
+      interval: Math.max(0.55, 1.68 - 1.0 * u),
       maxBeams: u > 0.15 ? 3 : 2,
       patterns: patternsFor(u),
       mix: mixFor(n, g, u),
-      spawnEvery: Math.max(0.55, 1.28 - 0.6 * u),
-      maxFoes: Math.min(8, 5 + Math.floor(u * 4)),
-      fireCd: Math.max(0.55, 1.8 - 1.15 * u),
-      speed: 1.05 + 0.45 * u,
+      spawnEvery: Math.max(0.42, 1.28 - 0.68 * u),
+      maxFoes: Math.min(10, 5 + Math.floor(u * 5)),
+      fireCd: Math.max(0.42, 1.8 - 1.35 * u),
+      speed: 1.05 + 0.5 * u,
       galaxy: g
     };
     if (boss) {
       d.boss = bossHp(g);
       d.bossKills = 12 + Math.floor(g * 0.6);
-      d.bossShot = Math.max(0.85, 1.5 - g * 0.05);
+      d.bossShot = Math.max(0.8, 1.35 - g * 0.045);
       d.bossFan = 3 + Math.floor(g / 4);
       if (g >= 5) d.bossAliens = true;
       if (g === 10) d.final = true;

@@ -22,11 +22,11 @@ window.LDD = window.LDD || {};
   if (!GameScene) return;
 
   /* index = galaxy - 1 */
-  var HP = [1.00, 1.16, 1.32, 1.48, 1.64, 1.80, 1.96, 2.12, 2.28, 2.44];
-  var SPEED = [1.00, 1.02, 1.04, 1.06, 1.08, 1.10, 1.12, 1.14, 1.16, 1.18];
-  var DENSITY = [1.00, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40, 1.45];
-  var BOSS = [220, 380, 500, 640, 800, 900, 1000, 1080, 1150, 1220];
-  var BOSS_SHOT = [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 0.98, 0.96, 0.94, 0.92];
+  var HP = [1.00, 1.17, 1.36, 1.58, 1.83, 2.12, 2.45, 2.83, 3.27, 3.78];
+  var SPEED = [1.00, 1.03, 1.07, 1.11, 1.15, 1.19, 1.23, 1.27, 1.31, 1.35];
+  var DENSITY = [1.00, 1.06, 1.12, 1.19, 1.27, 1.36, 1.46, 1.57, 1.69, 1.82];
+  var BOSS = [220, 400, 540, 680, 820, 950, 1080, 1220, 1350, 1480];
+  var BOSS_SHOT = [1.02, 1.00, 0.99, 0.98, 0.97, 0.96, 0.95, 0.94, 0.93, 0.92];
 
   function idx(g) {
     return Math.max(0, Math.min(9, (g || 1) - 1));
@@ -54,18 +54,14 @@ window.LDD = window.LDD || {};
       var g = d.galaxy || 1;
       var t = LDD.galaxyTuning(g);
 
-      // density: faster spawns and a slightly higher cap (never above 9)
-      if (d.spawnEvery) d.spawnEvery = Math.max(0.5, d.spawnEvery / t.density);
-      if (d.maxFoes) d.maxFoes = Math.min(9, Math.round(d.maxFoes * (1 + (t.density - 1) * 0.5)));
-      if (d.fireCd) d.fireCd = Math.max(0.5, d.fireCd * (1 - 0.03 * (g - 1)));
-
-      // help later on: more time, a longer laser warning and more lives
-      if (g >= 5) {
-        d.time = Math.round(d.time * 1.08);
-        if (d.lives < 3) d.lives = 3;
-      }
-      if (g >= 7 && d.warn) d.warn = Math.round(d.warn * 1.12);
-      if (g >= 8) d.lives = Math.max(d.lives, 4);
+      // density: faster spawns, a higher cap (never above 10) and faster guns
+      if (d.spawnEvery) d.spawnEvery = Math.max(0.40, d.spawnEvery / t.density);
+      if (d.maxFoes) d.maxFoes = Math.min(10, Math.round(d.maxFoes * (1 + (t.density - 1) * 0.65)));
+      if (d.fireCd) d.fireCd = Math.max(0.45, d.fireCd * (1 - 0.045 * (g - 1)));
+      // laser pressure grows with the galaxy, but the warning never drops
+      // below the level value (620 ms at most) so every beam stays readable
+      if (d.interval) d.interval = Math.max(0.45, d.interval * (1 - 0.05 * (g - 1)));
+      if (!d.boss && g >= 4 && d.maxBeams) d.maxBeams = Math.min(4, d.maxBeams + 1);
 
       // the last level of a galaxy carries the galaxy boss
       var r = LDD.galaxyRange ? LDD.galaxyRange(g) : null;

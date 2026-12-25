@@ -33,8 +33,9 @@ window.LDD = window.LDD || {};
   var MONO = LDD.MONO || 'monospace';
   var clamp = LDD.clamp || function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 
-  var PATTERNS = ['spread', 'spiral', 'charge', 'summon'];
-  var NAMES = { spread: 'SPREAD', spiral: 'SPIRAL', charge: 'CHARGE', summon: 'SUMMON' };
+  var PATTERNS = ['spread', 'spiral', 'charge', 'summon', 'rain'];
+  var NAMES = { spread: 'SPREAD', spiral: 'SPIRAL', charge: 'CHARGE', summon: 'SUMMON', rain: 'RAIN' };
+  var RAIN_WARN = 1.15;
   var PHASE_COLORS = [0xff3b4e, 0xb46bff, 0xffb020];
   var RATIO_2 = 0.66, RATIO_3 = 0.33;
   var TRANS_T = 0.8;
@@ -109,11 +110,20 @@ window.LDD = window.LDD || {};
     var key = b.key || 'dread';
     var seed = runSeed(sc, b);
     var plan = forced ? forced.slice() : planFromRng(key, seed);
+    // the late galaxies add the RAIN volley; early bosses keep the four basics
+    var gal = (sc.levelDef && sc.levelDef.galaxy) || 1;
+    if (!forced && gal < 5) {
+      for (var pi = 0; pi < plan.length; pi++) {
+        if (plan[pi] === 'rain') {
+          plan[pi] = plan[pi - 1] === 'spread' ? 'spiral' : 'spread';
+        }
+      }
+    }
     sc._bp = {
       key: key, seed: seed, plan: plan,
       trans: 0, banT: 0, banPhase: 0,
       spreadCd: 0.9, spiralCd: 0.5, spiralAng: 0.6,
-      chargeCd: 2.2, summonCd: 1.5, extraCd: 1.8,
+      chargeCd: 2.2, summonCd: 1.5, extraCd: 1.8, rainCd: 1.6,
       charge: null, cast: 0, pat: plan[0]
     };
     b._bp = sc._bp;
@@ -254,6 +264,23 @@ window.LDD = window.LDD || {};
     }
   }
 
+  /* RAIN: marked spots light up for 1.05 s, then a shot falls from each one.
+   * Every spot is drawn with the normal warning ring, so the player can see
+   * where the shots land and step out before they fly. */
+  function fireRain(sc, b, bp, ph) {
+    var col = b.color || PHASE_COLORS[ph - 1];
+    var n = 2 + (ph >= 2 ? 1 : 0) + (ph >= 3 ? 1 : 0);
+    var baseX = clamp(sc.ship.x, ROAD.x + 24, ROAD.right - 24);
+    var spread = [0, -74, 74, -132, 132];
+    for (var k = 0; k < n; k++) {
+      var x = clamp(baseX + spread[k % spread.length], ROAD.x + 22, ROAD.right - 22);
+      var y = clamp(sc.ship.y - 120 - (k % 2) * 40, 330, sc.H - 190);
+      sc.warns.push({ x: x, y: y, vx: 0, vy: 205, t: RAIN_WARN, warn0: RAIN_WARN, col: col });
+    }
+    if (sc.ringPulse) sc.ringPulse(b.x, b.y + 24, col, 18, 2.6, 320);
+    if (sc.audio && sc.audio.chargeWarn) sc.audio.chargeWarn();
+  }
+
   function tickExtras(sc, b, bp, ph, dt) {
     // OBLIVION FORTRESS: side cannons from phase 2
     if (b.key === 'fortress' && ph >= 2) {
@@ -300,6 +327,12 @@ window.LDD = window.LDD || {};
         bp.summonCd = SUMMON_T[ph - 1];
         dropAdds(sc, b, ph);
       }
+    } else if (pat === 'rain') {
+      bp.rainCd -= dt;
+      if (bp.rainCd <= 0) {
+        bp.rainCd = (2.5 - (ph - 1) * 0.2) * paceFor(b.key);
+        fireRain(sc, b, bp, ph);
+      }
     }
     tickExtras(sc, b, bp, ph, dt);
   }
@@ -320,6 +353,7 @@ window.LDD = window.LDD || {};
     bp.chargeCd = 1.6;
     bp.summonCd = 1.1;
     bp.extraCd = 1.4;
+    bp.rainCd = 1.3;
     bp.pat = bp.plan[ph - 1];
     if (sc.audio && sc.audio.phaseUp) sc.audio.phaseUp(ph);
     if (LDD.haptic) LDD.haptic(30);
@@ -546,7 +580,7 @@ window.LDD = window.LDD || {};
 
   LDD.bossphases = {
     PATTERNS: PATTERNS, NAMES: NAMES, PHASE_COLORS: PHASE_COLORS,
-    RATIO_2: RATIO_2, RATIO_3: RATIO_3, TRANS_T: TRANS_T, WARN_T: WARN_T, MAX_ADDS: MAX_ADDS,
+    RATIO_2: RATIO_2, RATIO_3: RATIO_3, TRANS_T: TRANS_T, WARN_T: WARN_T, MAX_ADDS: MAX_ADDS, RAIN_WARN: RAIN_WARN,
     planFor: planFromRng,
     rngFor: rngFrom,
     /** Test / balance hook: force one plan, e.g. ['spread','spiral','charge']; [] clears. */

@@ -817,6 +817,8 @@ window.LDD = window.LDD || {};
 
   var baseClickHome = GameScene.prototype.clickHome;
   GameScene.prototype.clickHome = function (p) {
+    // the fresh menu has only PLAY, MY FLEET and SETTINGS
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return baseClickHome.apply(this, arguments);
     // another menu overlay owns this tap (weekly board, help, hangar ...)
     if (!this.bossRushOpen && (this.weeklyOpen || this.helpOpen || this.settingsOpen || this.skinsOpen || this.showroomOpen || this.levelsOpen)) {
       return baseClickHome.apply(this, arguments);

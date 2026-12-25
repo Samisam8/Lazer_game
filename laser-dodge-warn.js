@@ -80,7 +80,7 @@ window.LDD = window.LDD || {};
       vy = (dy / d) * 250;
     }
     if (this.gentleT > 0) { vx *= 0.75; vy *= 0.75; }
-    this.warns.push({ x: x, y: y, vx: vx, vy: vy, t: WARN_TIME, col: COL.laser });
+    this.warns.push({ x: x, y: y, vx: vx, vy: vy, t: WARN_TIME, warn0: WARN_TIME, col: COL.laser });
     if (this.warns.length > 14) this.warns.shift();
   };
 
@@ -143,12 +143,18 @@ window.LDD = window.LDD || {};
     if (this.mode !== 'play' || !this.warns) return;
     for (var i = 0; i < this.warns.length; i++) {
       var w = this.warns[i];
-      var k = 1 - w.t / WARN_TIME;
+      var tot = w.warn0 || WARN_TIME;
+      var k = Math.max(0, Math.min(1, 1 - w.t / tot));
       var r = 12 - 5 * k;
       g.lineStyle(2, 0xff1730, 0.35 + 0.55 * k);
       g.strokeCircle(w.x, w.y, r);
       g.fillStyle(0xff1730, 0.10 + 0.18 * k);
       g.fillCircle(w.x, w.y, r);
+      // long telegraph (boss rain): an outer ring closes onto the spot
+      if (tot > 0.5) {
+        g.lineStyle(1.5, 0xff1730, 0.30 + 0.35 * k);
+        g.strokeCircle(w.x, w.y, 10 + 16 * (1 - k));
+      }
     }
   };
 })(window.LDD);

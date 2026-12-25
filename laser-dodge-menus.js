@@ -207,8 +207,8 @@ window.LDD = window.LDD || {};
       g.lineBetween(x - 9, y + 8, x + 9, y - 8);
     }
 
-    // help glyph sits to the right of sound on the start screen
-    if (this.mode === 'menu') {
+    // help glyph sits to the right of sound on the start screen (after level 3)
+    if (this.mode === 'menu' && (!LDD.systemsUnlocked || LDD.systemsUnlocked())) {
       g.fillStyle(0x06131d, 0.75);
       g.fillCircle(W - 26, y, 14);
       g.lineStyle(1.5, COL.gold, 0.85);

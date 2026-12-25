@@ -30,6 +30,9 @@ window.LDD = window.LDD || {};
   var TILE_Y = 420;
   var TILE_W = 110;
   var TILE_H = 72;
+  // New player home: only PLAY, MY FLEET and SETTINGS are visible.
+  var FLEET = { x: 32, y: 250, w: 326, h: 58 };
+  var SET = { x: 32, y: 326, w: 326, h: 50 };
 
   // The next-goal bar (piece 30) sits right under PLAY and pushes the panels
   // below it down by 60 px while it is shown.  Hidden before level 3 -> 0.
@@ -178,6 +181,16 @@ window.LDD = window.LDD || {};
     this.hintDesktop = hint;
     this.hintTouch = hint;
 
+    // new-player buttons: MY FLEET and SETTINGS (hidden after level 3)
+    this.homeFleetG = this.add.graphics();
+    this.homeFleetT = this.add.text(W / 2, FLEET.y + FLEET.h / 2, 'MY FLEET', {
+      fontFamily: DISPLAY, fontSize: '20px', fontStyle: 'bold', color: '#eafcff'
+    }).setOrigin(0.5);
+    this.homeSetG = this.add.graphics();
+    this.homeSetT = this.add.text(W / 2, SET.y + SET.h / 2, 'SETTINGS', {
+      fontFamily: DISPLAY, fontSize: '17px', fontStyle: 'bold', color: '#eafcff'
+    }).setOrigin(0.5);
+    layer.add([this.homeFleetG, this.homeFleetT, this.homeSetG, this.homeSetT]);
     // top round icons (settings cyan, help gold)
     this.topIcons = this.add.graphics().setDepth(85);
     this.menuLayer = layer;
@@ -188,6 +201,50 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.paintHome = function () {
     if (!this.homeCard) return;
+    var fresh = LDD.systemsUnlocked ? !LDD.systemsUnlocked() : false;
+    if (fresh) {
+      // Fresh pilot: exactly three buttons - PLAY, MY FLEET, SETTINGS.
+      this.homeCard.clear(); this.homeBar.clear(); this.homeTileG.clear();
+      this.homeTiles.clear(); this.statBar.clear();
+      this.homeCardTitle.setVisible(false); this.homeCardSub.setVisible(false); this.homeStarText.setVisible(false);
+      for (var fs = 0; fs < this.homeStars.length; fs++) this.homeStars[fs].clear();
+      for (var fl = 0; fl < this.tileLabels.length; fl++) {
+        this.tileLabels[fl].lab.setVisible(false); this.tileLabels[fl].sub.setVisible(false);
+      }
+      if (this.statLabs) for (var fsl = 0; fsl < this.statLabs.length; fsl++) this.statLabs[fsl].setVisible(false);
+      if (this.statBest) this.statBest.setVisible(false);
+      if (this.statCoins) this.statCoins.setVisible(false);
+      if (this.statStars) this.statStars.setVisible(false);
+      if (this.hintTouch) this.hintTouch.setVisible(false);
+      var pg0 = this.homePlayG; pg0.clear();
+      pg0.fillStyle(0xff8a1f, 1); pg0.fillRoundedRect(PLAY.x, PLAY.y, PLAY.w, PLAY.h, 16);
+      pg0.fillStyle(0xffb347, 0.85); pg0.fillRoundedRect(PLAY.x + 3, PLAY.y + 3, PLAY.w - 6, PLAY.h * 0.45, 13);
+      pg0.lineStyle(2.5, 0xffe08a, 1); pg0.strokeRoundedRect(PLAY.x, PLAY.y, PLAY.w, PLAY.h, 16);
+      function pill(g, r, colour) {
+        g.clear();
+        g.fillStyle(colour, 0.10); g.fillRoundedRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 16);
+        g.fillStyle(0x0f172a, 0.90); g.fillRoundedRect(r.x, r.y, r.w, r.h, 13);
+        g.lineStyle(1.8, colour, 0.95); g.strokeRoundedRect(r.x, r.y, r.w, r.h, 13);
+        g.fillStyle(colour, 0.9); g.fillRoundedRect(r.x + 1, r.y + 9, 2.6, r.h - 18, 1.3);
+      }
+      pill(this.homeFleetG, FLEET, C.purple);
+      pill(this.homeSetG, SET, C.cyan);
+      this.homeFleetT.setPosition(W / 2, FLEET.y + FLEET.h / 2).setVisible(true);
+      this.homeSetT.setPosition(W / 2, SET.y + SET.h / 2).setVisible(true);
+      this.homeFleetG.setVisible(true);
+      this.homeSetG.setVisible(true);
+      return;
+    }
+    if (this.homeFleetG) this.homeFleetG.clear();
+    if (this.homeSetG) this.homeSetG.clear();
+    if (this.homeFleetT) this.homeFleetT.setVisible(false);
+    if (this.homeSetT) this.homeSetT.setVisible(false);
+    this.homeCardTitle.setVisible(true); this.homeCardSub.setVisible(true); this.homeStarText.setVisible(true);
+    if (this.statBest) this.statBest.setVisible(true);
+    if (this.statCoins) this.statCoins.setVisible(true);
+    if (this.statStars) this.statStars.setVisible(true);
+    if (this.statLabs) for (var sll = 0; sll < this.statLabs.length; sll++) this.statLabs[sll].setVisible(true);
+    if (this.hintTouch) this.hintTouch.setVisible(true);
     var st = LDD.streakInfo ? null : null;
     void st;
     var stars = LDD.levelTotalStars ? LDD.levelTotalStars() : 0;
@@ -331,8 +388,9 @@ window.LDD = window.LDD || {};
     if (!this.topIcons) return;
     var g = this.topIcons;
     g.clear();
-    this.topIcons.setVisible(this.mode === 'menu' && !this.levelsOpen && !this.skinsOpen && !this.showroomOpen);
-    if (this.mode !== 'menu' || this.levelsOpen || this.skinsOpen) return;
+    var unlocked = LDD.systemsUnlocked ? LDD.systemsUnlocked() : true;
+    this.topIcons.setVisible(this.mode === 'menu' && unlocked && !this.levelsOpen && !this.skinsOpen && !this.showroomOpen);
+    if (this.mode !== 'menu' || this.levelsOpen || this.skinsOpen || !unlocked) return;
     g.fillStyle(0x0b1120, 0.94);
     g.fillCircle(W - 62, 26, 15);
     g.lineStyle(1.5, C.cyan, 0.95);
@@ -361,6 +419,24 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.clickHome = function (p) {
     var py = p.y - this.uiOff;
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) {
+      if (this.helpOpen || this.settingsOpen || this.skinsOpen || this.showroomOpen || this.levelsOpen) return false;
+      if (p.x >= PLAY.x && p.x <= PLAY.x + PLAY.w && py >= PLAY.y && py <= PLAY.y + PLAY.h) {
+        this.continueLevel();
+        return true;
+      }
+      if (p.x >= FLEET.x && p.x <= FLEET.x + FLEET.w && py >= FLEET.y && py <= FLEET.y + FLEET.h) {
+        LDD.audio.ui();
+        this.openSkins();
+        return true;
+      }
+      if (p.x >= SET.x && p.x <= SET.x + SET.w && py >= SET.y && py <= SET.y + SET.h) {
+        LDD.audio.ui();
+        this.openSettings();
+        return true;
+      }
+      return false;
+    }
     if (Math.hypot(p.x - (W - 62), p.y - 26) <= 22) {
       this.openSettings();
       return true;
@@ -491,10 +567,14 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.hitHelp = function (p) {
     return this.mode === 'menu' && !this.helpOpen && !this.settingsOpen &&
+      (!LDD.systemsUnlocked || LDD.systemsUnlocked()) &&
       Math.hypot(p.x - (W - 26), p.y - 26) <= 24;
   };
 
   GameScene.prototype.maybeFirstHelp = function () {
+    // The fresh pilot sees only PLAY, MY FLEET and SETTINGS. The help card
+    // waits until the menu opens up after level 3.
+    if (LDD.systemsUnlocked && !LDD.systemsUnlocked()) return;
     if (LDD.safeGet(HELP_KEY, '0') === '1') return;
     LDD.safeSet(HELP_KEY, '1');
     var self = this;
@@ -516,5 +596,28 @@ window.LDD = window.LDD || {};
   GameScene.prototype.drawTop = function () {
     baseTop.call(this);
     this.paintTopIcons();
+  };
+
+  /* Visible clickable targets on the home screen (for tests and the cockpit audit). */
+  LDD.homeClickables = function (sc) {
+    if (!sc || sc.mode !== 'menu') return [];
+    var out = [];
+    var unlocked = LDD.systemsUnlocked ? LDD.systemsUnlocked() : true;
+    function add(id, x, y, w, h) { out.push({ id: id, x: x, y: y, w: w, h: h }); }
+    add('play', PLAY.x, PLAY.y, PLAY.w, PLAY.h);
+    if (!unlocked) {
+      add('fleet', FLEET.x, FLEET.y, FLEET.w, FLEET.h);
+      add('settings', SET.x, SET.y, SET.w, SET.h);
+      return out;
+    }
+    add('levels', CARD.x, CARD.y, CARD.w, CARD.h);
+    var lay = tileLayout();
+    for (var i = 0; i < lay.length; i++) add(lay[i].tile.id, lay[i].x, TILE_Y, TILE_W, TILE_H);
+    add('settings', W - 62 - 15, 26 - 15, 30, 30);
+    add('help', W - 26 - 15, 26 - 15, 30, 30);
+    if (sc.goalData && LDD.goal && LDD.goal.BAR) {
+      var b = LDD.goal.BAR; add('goal', b.x, b.y, b.w, b.h);
+    }
+    return out;
   };
 })(window.LDD);
