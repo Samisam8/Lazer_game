@@ -9,13 +9,298 @@
   <meta name="theme-color" content="#070b14" />
   <meta name="description" content="Laser Dodge &amp; Dash — fly the space highway with one thumb. Shoot machines and aliens, dodge lane and sweep lasers, chain combos, cross ten galaxies and 110 levels, and run the daily seed." />
   <title>Laser Dodge &amp; Dash</title>
-  <!-- Game icon and app manifest (assets/poki, never loaded by the game itself). -->
-  <link rel="icon" type="image/png" sizes="512x512" href="assets/poki/icon-512.png?v=1" />
-  <link rel="apple-touch-icon" sizes="512x512" href="assets/poki/icon-512.png?v=1" />
-  <link rel="manifest" href="assets/poki/site.webmanifest?v=1" />
+  <!-- Playgama Bridge. First script in <head>, loaded normally (no async/defer). -->
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+  <!-- Playgama boot: initialize the Bridge, load laserdash.* from bridge storage
+       (local fallback), then load the game scripts in order. -->
+  <script>
+    /* Playgama boot: initialize the Bridge, load laserdash.* from bridge storage
+       (with a local fallback), then load the game scripts in order. */
+    (function () {
+      'use strict';
+      var B = window.bridge || null;
+      var PG = { ready: false, bridge: B, audioEnabled: true, paused: false };
+      window.LDD_PG = PG;
+      var KEYS = ['laserdash.ach.v1', 'laserdash.adaptive.v1', 'laserdash.auto.v1', 'laserdash.best.v1', 'laserdash.board.v1', 'laserdash.booster.v1', 'laserdash.bossrush.v1', 'laserdash.coins.v1', 'laserdash.daily.v1', 'laserdash.dailych.v1', 'laserdash.deal.v1', 'laserdash.drag.v1', 'laserdash.drone.v1', 'laserdash.firstfly.v1', 'laserdash.flash.v1', 'laserdash.galaxy.v1', 'laserdash.ghost.v1', 'laserdash.haptic.v1', 'laserdash.help.v1', 'laserdash.lang.v1', 'laserdash.legendary.v1', 'laserdash.levels.v1', 'laserdash.losses.v1', 'laserdash.missions.v1', 'laserdash.mute.v1', 'laserdash.parry.v1', 'laserdash.perf.v1', 'laserdash.prestige.v1', 'laserdash.revive.v1', 'laserdash.scores.v1', 'laserdash.shake.v1', 'laserdash.shipcolor.v1', 'laserdash.shipxp.v1', 'laserdash.skins.v1', 'laserdash.streak.v1', 'laserdash.tier.v1', 'laserdash.tips.v1', 'laserdash.tutorial.v1', 'laserdash.upgrades.v1', 'laserdash.vol.v1', 'laserdash.weekly.v1'];
+      var SCRIPTS = [
+      'assets/vendor/phaser.min.js',
+      'laser-dodge-core.js?v=7',
+      'laser-dodge-save.js?v=7',
+      'laser-dodge-audio.js?v=7',
+      'laser-dodge-road.js?v=7',
+      'laser-dodge-ship.js?v=7',
+      'laser-dodge-hud.js?v=7',
+      'laser-dodge-menus.js?v=7',
+      'laser-dodge-input.js?v=7',
+      'laser-dodge-skins.js?v=7',
+      'laser-dodge-play.js?v=7',
+      'laser-dodge-shoot.js?v=7',
+      'laser-dodge-enemies.js?v=7',
+      'laser-dodge-action.js?v=7',
+      'laser-dodge-level-data.js?v=7',
+      'laser-dodge-galaxies.js?v=7',
+      'laser-dodge-campaign.js?v=7',
+      'laser-dodge-levels.js?v=7',
+      'laser-dodge-start.js?v=7',
+      'laser-dodge-aliens.js?v=7',
+      'laser-dodge-control.js?v=7',
+      'laser-dodge-pretty.js?v=7',
+      'laser-dodge-juice.js?v=7',
+      'laser-dodge-bomb.js?v=7',
+      'laser-dodge-settings.js?v=7',
+      'laser-dodge-menu-art.js?v=7',
+      'laser-dodge-sprites.js?v=7',
+      'laser-dodge-graze.js?v=7',
+      'laser-dodge-weapons.js?v=7',
+      'laser-dodge-miniboss.js?v=7',
+      'laser-dodge-warn.js?v=7',
+      'laser-dodge-balance.js?v=7',
+      'laser-dodge-difficulty.js?v=7',
+      'laser-dodge-streak.js?v=7',
+      'laser-dodge-missions.js?v=7',
+      'laser-dodge-achievements.js?v=7',
+      'laser-dodge-board.js?v=7',
+      'laser-dodge-galaxy-map.js?v=7',
+      'laser-dodge-map-ship.js?v=7',
+      'laser-dodge-gate.js?v=7',
+      'laser-dodge-i18n.js?v=7',
+      'laser-dodge-lasers.js?v=7',
+      'laser-dodge-scale.js?v=7',
+      'laser-dodge-dock.js?v=7',
+      'laser-dodge-showroom.js?v=7',
+      'laser-dodge-shop.js?v=7',
+      'laser-dodge-playgama.js?v=7',
+      'laser-dodge-cards.js?v=7',
+      'laser-dodge-feel.js?v=7',
+      'laser-dodge-first10.js?v=7',
+      'laser-dodge-tutorial.js?v=7',
+      'laser-dodge-widescreen.js?v=7',
+      'laser-dodge-boss-intro.js?v=7',
+      'laser-dodge-perf.js?v=7',
+      'laser-dodge-access.js?v=7',
+      'laser-dodge-share.js?v=7',
+      'laser-dodge-drone.js?v=7',
+      'laser-dodge-weekly.js?v=7',
+      'laser-dodge-crazy.js?v=7',
+      'laser-dodge-shipxp.js?v=7',
+      'laser-dodge-bossrush.js?v=7',
+      'laser-dodge-overdrive.js?v=7',
+      'laser-dodge-hiddenstar.js?v=7',
+      'laser-dodge-adaptive.js?v=7',
+      'laser-dodge-ghost.js?v=7',
+      'laser-dodge-legendary.js?v=7',
+      'laser-dodge-goal.js?v=7',
+      'laser-dodge-pickups.js?v=7',
+      'laser-dodge-parry.js?v=7',
+      'laser-dodge-crates.js?v=7',
+      'laser-dodge-bossphases.js?v=7',
+      'laser-dodge-guardian.js?v=7',
+      'laser-dodge-dailych.js?v=7',
+      'laser-dodge-dailydeal.js?v=7',
+      'laser-dodge-booster.js?v=7',
+      'laser-dodge-loading.js?v=7'
+    ];
+      var syncInstalled = false;
+      var pending = {};
+      var pendingDel = {};
+      var flushTimer = null;
+      var flushing = false;
+
+      function isKey(k) { return typeof k === 'string' && k.indexOf('laserdash.') === 0; }
+
+      function flushNow() {
+        if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+        if (!PG.ready || !B || !B.storage || flushing) return;
+        var ks = Object.keys(pending);
+        var ds = Object.keys(pendingDel);
+        if (!ks.length && !ds.length) return;
+        var vals = ks.map(function (k) { return pending[k]; });
+        var dels = ds.slice();
+        pending = {};
+        pendingDel = {};
+        flushing = true;
+        var calls = 0;
+        var done = function () {
+          flushing = false;
+          if (Object.keys(pending).length || Object.keys(pendingDel).length) schedule();
+        };
+        try {
+          if (ks.length && typeof B.storage.set === 'function') {
+            calls++;
+            var p1 = B.storage.set(ks, vals);
+            if (p1 && typeof p1.then === 'function') p1.then(done, done); else if (!--calls) done();
+          }
+          if (dels.length) {
+            calls++;
+            var p2 = (typeof B.storage.delete === 'function')
+              ? B.storage.delete(dels)
+              : B.storage.set(dels, dels.map(function () { return ''; }));
+            if (p2 && typeof p2.then === 'function') p2.then(done, done); else if (!--calls) done();
+          }
+        } catch (e) { done(); return; }
+        if (!calls) done();
+        setTimeout(done, 4000);
+      }
+
+      function schedule() {
+        if (flushTimer) return;
+        flushTimer = setTimeout(flushNow, 150);
+      }
+
+      function queueSet(k, v) {
+        if (!isKey(k)) return;
+        pending[k] = String(v);
+        delete pendingDel[k];
+        schedule();
+      }
+
+      function queueDel(k) {
+        if (!isKey(k)) return;
+        pendingDel[k] = 1;
+        delete pending[k];
+        schedule();
+      }
+
+      function installStorageSync() {
+        if (syncInstalled) return;
+        syncInstalled = true;
+        try {
+          var SP = window.Storage && window.Storage.prototype;
+          if (!SP) return;
+          var oSet = SP.setItem, oRem = SP.removeItem, oClear = SP.clear;
+          SP.setItem = function (k, v) {
+            oSet.call(this, k, v);
+            if (this === window.localStorage) queueSet(k, v);
+          };
+          SP.removeItem = function (k) {
+            oRem.call(this, k);
+            if (this === window.localStorage) queueDel(k);
+          };
+          SP.clear = function () {
+            var ks = [];
+            if (this === window.localStorage) {
+              try { for (var i = 0; i < this.length; i++) ks.push(this.key(i)); } catch (e) {}
+            }
+            oClear.call(this);
+            for (var j = 0; j < ks.length; j++) queueDel(ks[j]);
+          };
+          window.addEventListener('pagehide', flushNow);
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden) flushNow();
+          });
+        } catch (e) { /* localStorage blocked: nothing to wrap */ }
+      }
+
+      function restoreStored(data) {
+        if (!data || typeof data !== 'object') return;
+        try {
+          for (var i = 0; i < KEYS.length; i++) {
+            var k = KEYS[i];
+            var v = data[k];
+            if (v !== null && typeof v !== 'undefined') {
+              window.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+            }
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function loadScripts() {
+        var left = SCRIPTS.length;
+        var failed = false;
+        function oneDone() {
+          if (failed) return;
+          left--;
+          if (left > 0) return;
+          window.LDD_SCRIPTS_READY = true;
+          try { window.dispatchEvent(new Event('ldd:scripts-ready')); } catch (e) { /* ignore */ }
+        }
+        for (var i = 0; i < SCRIPTS.length; i++) {
+          var src = SCRIPTS[i];
+          var s = document.createElement('script');
+          s.async = false;
+          s.src = src;
+          s.onload = oneDone;
+          s.onerror = (function (name) {
+            return function () {
+              if (name.indexOf('phaser.min.js') !== -1) {
+                failed = true;
+                var f = document.getElementById('fallback');
+                if (f) f.hidden = false;
+              }
+              oneDone();
+            };
+          })(src);
+          (document.body || document.head).appendChild(s);
+        }
+      }
+
+      var scriptsStarted = false;
+      function boot() {
+        if (scriptsStarted) return;
+        scriptsStarted = true;
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', loadScripts);
+        } else {
+          loadScripts();
+        }
+      }
+
+      function finishInit(ok) {
+        if (PG.done) return;
+        PG.done = true;
+        PG.ready = !!ok && !!B;
+        if (!PG.ready) { boot(); return; }
+        try {
+          if (B.platform) {
+            if (B.platform.isAudioEnabled === false) PG.audioEnabled = false;
+            if (B.platform.isPaused === true) PG.paused = true;
+          }
+        } catch (e) {}
+        try {
+          var sp = B.platform && B.platform.sendMessage('in_game_loading_started');
+          if (sp && typeof sp.catch === 'function') sp.catch(function () {});
+        } catch (e) {}
+        installStorageSync();
+        var started = false;
+        function go() {
+          if (started) return;
+          started = true;
+          boot();
+        }
+        try {
+          var gp = B.storage && typeof B.storage.get === 'function' ? B.storage.get(KEYS) : null;
+          if (gp && typeof gp.then === 'function') {
+            var st = setTimeout(go, 2500);
+            gp.then(function (data) {
+              clearTimeout(st);
+              restoreStored(data);
+              go();
+            }, function () { clearTimeout(st); go(); });
+          } else go();
+        } catch (e) { go(); }
+      }
+
+      if (B && typeof B.initialize === 'function') {
+        var timer = setTimeout(function () { finishInit(false); }, 2500);
+        try {
+          var ip = B.initialize();
+          if (ip && typeof ip.then === 'function') {
+            ip.then(function () { clearTimeout(timer); finishInit(true); },
+              function () { clearTimeout(timer); finishInit(false); });
+          } else { clearTimeout(timer); finishInit(true); }
+        } catch (e) { clearTimeout(timer); finishInit(false); }
+      } else {
+        finishInit(false);
+      }
+    })();
+  </script>
+  <!-- Game icon and app manifest (assets/store, never loaded by the game itself). -->
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/store/icon-512.png?v=1" />
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/store/icon-512.png?v=1" />
+  <link rel="manifest" href="assets/store/site.webmanifest?v=1" />
   <!-- UI fonts are optional; the canvas falls back to system fonts if they fail. -->
-  <link rel="stylesheet" href="style.css?v=6" />
-  <link rel="stylesheet" href="laser-dodge-widescreen.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="laser-dodge-widescreen.css?v=7" />
 </head>
 <body>
   <!-- Phaser mounts its canvas inside this element. -->
@@ -47,89 +332,8 @@
   <noscript>
     <div id="noscript">This game needs JavaScript enabled.</div>
   </noscript>
-
-  <script
-    src="assets/vendor/phaser.min.js"
-    onerror="document.getElementById('fallback').hidden = false;"
-  ></script>
-  <!-- Real Poki SDK v2. If it fails, the game still runs with no ads. -->
-  <script async src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
-  <!-- Load order matters. Each file is a plain classic script sharing the
-       one global `LDD` namespace; the last file also boots Phaser. -->
-  <script src="laser-dodge-core.js?v=6"></script>
-  <script src="laser-dodge-save.js?v=6"></script>
-  <script src="laser-dodge-audio.js?v=6"></script>
-  <script src="laser-dodge-road.js?v=6"></script>
-  <script src="laser-dodge-ship.js?v=6"></script>
-  <script src="laser-dodge-hud.js?v=6"></script>
-  <script src="laser-dodge-menus.js?v=6"></script>
-  <script src="laser-dodge-input.js?v=6"></script>
-  <script src="laser-dodge-skins.js"></script>
-  <script src="laser-dodge-play.js"></script>
-  <script src="laser-dodge-shoot.js?v=6"></script>
-  <script src="laser-dodge-enemies.js?v=6"></script>
-  <script src="laser-dodge-action.js?v=6"></script>
-  <script src="laser-dodge-level-data.js?v=6"></script>
-  <script src="laser-dodge-galaxies.js"></script>
-  <script src="laser-dodge-campaign.js?v=6"></script>
-  <script src="laser-dodge-levels.js"></script>
-  <script src="laser-dodge-start.js?v=6"></script>
-  <script src="laser-dodge-aliens.js?v=6"></script>
-  <script src="laser-dodge-control.js"></script>
-  <script src="laser-dodge-pretty.js"></script>
-  <script src="laser-dodge-juice.js"></script>
-  <script src="laser-dodge-bomb.js"></script>
-  <script src="laser-dodge-settings.js?v=6"></script>
-  <script src="laser-dodge-menu-art.js?v=6"></script>
-  <script src="laser-dodge-sprites.js?v=6"></script>
-  <script src="laser-dodge-graze.js"></script>
-  <script src="laser-dodge-weapons.js"></script>
-  <script src="laser-dodge-miniboss.js?v=6"></script>
-  <script src="laser-dodge-warn.js?v=6"></script>
-  <script src="laser-dodge-balance.js"></script>
-  <script src="laser-dodge-difficulty.js"></script>
-  <script src="laser-dodge-streak.js?v=6"></script>
-  <script src="laser-dodge-missions.js?v=6"></script>
-  <script src="laser-dodge-achievements.js?v=6"></script>
-  <script src="laser-dodge-board.js?v=6"></script>
-  <script src="laser-dodge-galaxy-map.js?v=6"></script>
-  <script src="laser-dodge-map-ship.js?v=6"></script>
-  <script src="laser-dodge-gate.js"></script>
-  <script src="laser-dodge-i18n.js?v=6"></script>
-  <script src="laser-dodge-lasers.js"></script>
-  <script src="laser-dodge-scale.js?v=6"></script>
-  <script src="laser-dodge-dock.js"></script>
-  <script src="laser-dodge-showroom.js"></script>
-  <script src="laser-dodge-shop.js?v=6"></script>
-  <script src="laser-dodge-poki.js?v=6"></script>
-  <script src="laser-dodge-cards.js?v=6"></script>
-  <script src="laser-dodge-feel.js?v=6"></script>
-  <script src="laser-dodge-first10.js?v=6"></script>
-  <script src="laser-dodge-tutorial.js?v=6"></script>
-  <script src="laser-dodge-widescreen.js?v=6"></script>
-  <script src="laser-dodge-boss-intro.js?v=6"></script>
-  <script src="laser-dodge-perf.js?v=6"></script>
-  <script src="laser-dodge-access.js?v=6"></script>
-  <script src="laser-dodge-share.js?v=6"></script>
-  <script src="laser-dodge-drone.js?v=6"></script>
-  <script src="laser-dodge-weekly.js?v=6"></script>
-  <script src="laser-dodge-crazy.js?v=6"></script>
-  <script src="laser-dodge-shipxp.js?v=6"></script>
-  <script src="laser-dodge-bossrush.js?v=6"></script>
-  <script src="laser-dodge-overdrive.js?v=6"></script>
-  <script src="laser-dodge-hiddenstar.js?v=6"></script>
-  <script src="laser-dodge-adaptive.js?v=6"></script>
-  <script src="laser-dodge-ghost.js?v=6"></script>
-  <script src="laser-dodge-legendary.js?v=6"></script>
-  <script src="laser-dodge-goal.js?v=6"></script>
-  <script src="laser-dodge-pickups.js?v=6"></script>
-  <script src="laser-dodge-parry.js?v=6"></script>
-  <script src="laser-dodge-crates.js?v=6"></script>
-  <script src="laser-dodge-bossphases.js?v=6"></script>
-  <script src="laser-dodge-guardian.js?v=6"></script>
-  <script src="laser-dodge-dailych.js?v=6"></script>
-  <script src="laser-dodge-dailydeal.js?v=6"></script>
-  <script src="laser-dodge-booster.js?v=6"></script>
-  <script src="laser-dodge-loading.js"></script>
+  <!-- Game scripts are loaded in order by the boot script in <head>. -->
+  <!-- Each game file is a plain classic script sharing the one global `LDD`
+       namespace; the last file also boots Phaser. -->
 </body>
 </html>

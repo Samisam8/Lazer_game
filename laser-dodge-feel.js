@@ -617,7 +617,7 @@ window.LDD = window.LDD || {};
     var b = cfg.buttons[3];
     b.disabled = true;
     paintBtn(b);
-    LDD.ads.rewarded().then(function (ok) {
+    LDD.ads.rewarded('double_coins').then(function (ok) {
       sc._doubleBusy = false;
       if (!sc._runEnd || sc._runEnd !== cfg || !sc._runEndActive || !cfg.layer.visible) return;
       if (ok) {
@@ -669,7 +669,7 @@ window.LDD = window.LDD || {};
     b.disabled = true;
     paintBtn(b);
     drawReviveIcon(cfg);
-    LDD.ads.rewarded().then(function (ok) {
+    LDD.ads.rewarded('revive').then(function (ok) {
       sc._reviveBusy = false;
       if (!sc._runEnd || sc._runEnd !== cfg || !sc._runEndActive || !cfg.layer.visible || sc.mode !== 'over') return;
       if (ok) {

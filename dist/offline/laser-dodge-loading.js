@@ -77,4 +77,12 @@ window.LDD = window.LDD || {};
   };
 
   LDD.setPageBg(0);
+
+  // The scripts load one after another: if the scene was already built before
+  // this file ran, the overlay must still fade out.
+  try {
+    var g0 = window.__lddGame;
+    var sc0 = g0 && g0.scene && g0.scene.scenes && g0.scene.scenes[0];
+    if (sc0 && sc0.ship) LDD.hideLoading();
+  } catch (e) { /* ignore */ }
 })(window.LDD);

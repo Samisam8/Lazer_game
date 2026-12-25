@@ -195,7 +195,7 @@ window.LDD = window.LDD || {};
     if (pending) return Promise.resolve('pending');
     if (!rewardedAvailable()) return Promise.resolve('unavailable');
     pending = true;
-    return LDD.ads.rewarded().then(function (ok) {
+    return LDD.ads.rewarded('legendary').then(function (ok) {
       pending = false;
       if (!ok) return 'cancelled';
       unlock(c.id);

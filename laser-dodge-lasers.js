@@ -312,7 +312,16 @@ window.LDD = window.LDD || {};
 
   function boot() {
     try {
-      window.__lddGame = new Phaser.Game(config);
+      function lddBootGame() {
+        if (window.__lddGame) return;
+        window.__lddGame = new Phaser.Game(config);
+      }
+      if (window.LDD_PG) {
+        if (window.LDD_SCRIPTS_READY) lddBootGame();
+        else window.addEventListener('ldd:scripts-ready', lddBootGame);
+      } else {
+        lddBootGame();
+      }
     } catch (err) {
       console.error('[LDD] Failed to start Phaser:', err);
       var fb = document.getElementById('fallback');

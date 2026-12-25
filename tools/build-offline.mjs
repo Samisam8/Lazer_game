@@ -5,7 +5,7 @@
 //   1. reads every image under assets/ (all except assets/vendor/) and turns
 //      it into a data URI in one file: laser-dodge-offline-assets.js
 //   2. copies the game into dist/offline/ with an index.html that uses that
-//      map instead of XHR and does not call the Poki CDN
+//      map instead of XHR and does not call the Playgama CDN
 //   3. fails loudly and lists every asset that is missing
 //   4. zips dist/offline/ into dist/lazer-dodge-offline.zip (index.html at
 //      the zip root, no tools/, no screenshots, no node_modules)
@@ -102,11 +102,11 @@ function fail(title, list) {
 const assetRoot = path.join(GAME, 'assets');
 if (!fs.existsSync(assetRoot)) fail('assets folder not found in ' + GAME, ['assets/']);
 
-// assets/poki holds the store icon and screenshots. The game never loads them,
+// assets/store holds the store icon and screenshots. The game never loads them,
 // so they stay out of the offline map and out of the offline zip.
 const onDisk = walk(assetRoot)
   .map((p) => path.relative(GAME, p).split(path.sep).join('/'))
-  .filter((rel) => rel.startsWith('assets/') && !rel.startsWith('assets/vendor/') && !rel.startsWith('assets/poki/'))
+  .filter((rel) => rel.startsWith('assets/') && !rel.startsWith('assets/vendor/') && !rel.startsWith('assets/store/'))
   .sort();
 
 const missingOnDisk = REQUIRED.filter((r) => !onDisk.includes(r));
@@ -123,7 +123,7 @@ for (const f of fs.readdirSync(GAME)) {
   const text = fs.readFileSync(path.join(GAME, f), 'utf8');
   let m;
   while ((m = refRe.exec(text))) {
-    if (!m[0].startsWith('assets/poki/')) literalRefs.add(m[0]);
+    if (!m[0].startsWith('assets/store/')) literalRefs.add(m[0]);
   }
 }
 const missingRefs = [...literalRefs].filter((r) => !onDisk.includes(r));
@@ -153,7 +153,7 @@ mapJs += '\n};\n';
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const SKIP = new Set(['index.html', 'index-test.html', 'laser-dodge-poki-stub.js', MAP_NAME]);
+const SKIP = new Set(['index.html', 'index-test.html', MAP_NAME, 'playgama-bridge-config.json']);
 let copied = 0;
 function copy(rel) {
   const from = path.join(GAME, rel);
@@ -172,7 +172,7 @@ fs.writeFileSync(path.join(OUT, MAP_NAME), mapJs);
 copied++;
 copy('assets/vendor/phaser.min.js');
 
-// index.html: inline DOM images, drop the Poki CDN, add the asset map script
+// index.html: inline DOM images, drop the Playgama CDN, add the asset map script
 let html = fs.readFileSync(path.join(GAME, 'index.html'), 'utf8');
 const logo = map['assets/brand/sakka-labs.webp'];
 const logoPortrait = map['assets/brand/sakka-labs-portrait.webp'];
@@ -182,20 +182,16 @@ html = html.replace('src="assets/brand/sakka-labs.webp"', 'src="' + logo + '"');
 
 // page icon: tiny inline webp so the offline page keeps a real favicon;
 // the apple-touch icon and the manifest link are dropped (both need files).
-const iconPath = path.join(GAME, 'assets/poki/icon-512.webp');
-if (!fs.existsSync(iconPath)) fail('Poki icon missing', ['assets/poki/icon-512.webp']);
+const iconPath = path.join(GAME, 'assets/store/icon-512.webp');
+if (!fs.existsSync(iconPath)) fail('store icon missing', ['assets/store/icon-512.webp']);
 const iconUri = 'data:image/webp;base64,' + fs.readFileSync(iconPath).toString('base64');
 html = html.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/webp" href="' + iconUri + '" />');
 html = html.replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '');
 html = html.replace(/\s*<link rel="manifest"[^>]*>/, '');
 
-const pokiBlock = /\s*<!-- Real Poki SDK v2\.[^\n]*-->\s*\n\s*<script(?: async)? src="https:\/\/game-cdn\.poki\.com\/scripts\/v2\/poki-sdk\.js"><\/script>/;
-if (!pokiBlock.test(html)) fail('could not find the Poki SDK tag in index.html', ['index.html']);
-html = html.replace(pokiBlock, '\n  <!-- Offline build: the Poki SDK needs the network, so it is left out. -->');
-
-const coreTag = /^[ \t]*<script src="laser-dodge-core\.js(?:\?v=\d+)?"><\/script>[ \t]*$/m;
-if (!coreTag.test(html)) fail('could not find the core script tag in index.html', ['index.html']);
-html = html.replace(coreTag, (tag) => '  <script src="' + MAP_NAME + '"></script>\n' + tag.trim());
+const bridgeBlock = /\s*<!-- Playgama Bridge\.[^\n]*-->\s*\n\s*<script src="https:\/\/bridge\.playgama\.com\/v2\/stable\/playgama-bridge\.js"><\/script>/;
+if (!bridgeBlock.test(html)) fail('could not find the Playgama Bridge tag in index.html', ['index.html']);
+html = html.replace(bridgeBlock, '\n  <!-- Offline build: the Playgama Bridge needs the network; the game boots without it. -->\n  <script src="' + MAP_NAME + '"></script>');
 // Every script and style is a local file here: drop the ?v= cache keys.
 html = html.replace(/\?v=\d+/g, '');
 

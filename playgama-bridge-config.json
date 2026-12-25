@@ -1,0 +1,27 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "placements": [
+        { "id": "level_completed" },
+        { "id": "level_failed" },
+        { "id": "game_over" },
+        { "id": "menu_return" },
+        { "id": "galaxy_gate" },
+        { "id": "ship_unlock" }
+      ]
+    },
+    "rewarded": {
+      "placements": [
+        { "id": "revive" },
+        { "id": "double_coins" },
+        { "id": "booster" },
+        { "id": "legendary" },
+        { "id": "gate" }
+      ]
+    }
+  },
+  "leaderboards": [
+    { "id": "main", "isMain": true }
+  ]
+}

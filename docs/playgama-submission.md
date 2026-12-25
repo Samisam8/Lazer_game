@@ -1,4 +1,4 @@
-# Poki submission — Laser Dodge & Dash
+# Playgama submission — Laser Dodge & Dash
 
 ## Store text
 
@@ -21,16 +21,16 @@ browser on phone and desktop.
 
 | File | Size | Notes |
 |---|---|---|
-| `assets/poki/icon-512.png` | 512x512 PNG, 222 KB | Source of the store icon, favicon and apple-touch-icon |
-| `assets/poki/icon-512.webp` | 512x512 WebP, 16 KB | Lighter copy, used by the app manifest |
+| `assets/store/icon-512.png` | 512x512 PNG, 222 KB | Source of the store icon, favicon and apple-touch-icon |
+| `assets/store/icon-512.webp` | 512x512 WebP, 16 KB | Lighter copy, used by the app manifest |
 
 The page head in `index.html` declares:
 
-- `<link rel="icon" type="image/png" sizes="512x512" href="assets/poki/icon-512.png?v=1" />`
-- `<link rel="apple-touch-icon" sizes="512x512" href="assets/poki/icon-512.png?v=1" />`
-- `<link rel="manifest" href="assets/poki/site.webmanifest?v=1" />`
+- `<link rel="icon" type="image/png" sizes="512x512" href="assets/store/icon-512.png?v=1" />`
+- `<link rel="apple-touch-icon" sizes="512x512" href="assets/store/icon-512.png?v=1" />`
+- `<link rel="manifest" href="assets/store/site.webmanifest?v=1" />`
 
-The manifest (`assets/poki/site.webmanifest`) lists both icon files, the game name and the
+The manifest (`assets/store/site.webmanifest`) lists both icon files, the game name and the
 portrait fullscreen display mode.
 
 ## Screenshots
@@ -40,30 +40,31 @@ with a small "LASER DODGE & DASH / SAKKA LABS" pill in the bottom-right corner.
 
 | File | Scene | What it shows |
 |---|---|---|
-| `assets/poki/screenshot-1.webp` | Normal combat — Level 79 "ASH WAKE", Galaxy 7 | 7 enemies on screen, sweep laser, combo x3, score 1,201, full HUD and side panels |
-| `assets/poki/screenshot-2.webp` | Boss fight — Level 10 "DREADNOUGHT", Galaxy 1 | Boss ship with boss HP bar, lane laser, enemy bullets, lives 2/3, combo x2 |
-| `assets/poki/screenshot-3.webp` | THE LIGHTWAY map — Galaxy 2 "CYGNUS VEIL" | Level nodes 22-28, ship on node 25, stars 66/330, selected level IRON RIFT |
+| `assets/store/screenshot-1.webp` | Normal combat — Level 79 "ASH WAKE", Galaxy 7 | 7 enemies on screen, sweep laser, combo x3, score 1,201, full HUD and side panels |
+| `assets/store/screenshot-2.webp` | Boss fight — Level 10 "DREADNOUGHT", Galaxy 1 | Boss ship with boss HP bar, lane laser, enemy bullets, lives 2/3, combo x2 |
+| `assets/store/screenshot-3.webp` | THE LIGHTWAY map — Galaxy 2 "CYGNUS VEIL" | Level nodes 22-28, ship on node 25, stars 66/330, selected level IRON RIFT |
 
 PNG copies (for stores that reject WebP):
 
 | File | Size |
 |---|---|
-| `assets/poki/screenshot-1.png` | 1280x800 PNG |
-| `assets/poki/screenshot-2.png` | 1280x800 PNG |
-| `assets/poki/screenshot-3.png` | 1280x800 PNG |
+| `assets/store/screenshot-1.png` | 1280x800 PNG |
+| `assets/store/screenshot-2.png` | 1280x800 PNG |
+| `assets/store/screenshot-3.png` | 1280x800 PNG |
 
 Sizes: the three WebP files are 65 KB, 60 KB and 48 KB.
 
 ## Loading cost
 
-Nothing under `assets/poki/` is loaded by the game code. The only request the page makes is the
+Nothing under `assets/store/` is loaded by the game code. The only request the page makes is the
 favicon / apple-touch-icon (`icon-512.png`); the manifest is fetched by the browser only for
 install prompts. The game boot, lazy image loading and offline build never read the
-screenshots. `tools/build-offline.mjs` leaves `assets/poki/` out of the offline data-URI map
+screenshots. `tools/build-offline.mjs` leaves `assets/store/` out of the offline data-URI map
 and inlines only the 16 KB WebP as the offline page icon.
 
 ## Upload package
 
-- Poki zip: `dist/lazer-dodge-poki.zip` (game files at the zip root, plus `assets/poki/`).
+- Playgama zip: `dist/lazer-dodge-playgama.zip` (game files at the zip root, including
+  `index.html`, `playgama-bridge-config.json`, the scripts and `assets/store/`).
 - Offline copy: `dist/offline/` and `dist/lazer-dodge-offline.zip` (built by the
   "Build offline copy (dist/offline)" workflow on every push to `main`).

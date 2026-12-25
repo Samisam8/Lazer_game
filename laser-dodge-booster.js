@@ -111,7 +111,7 @@ window.LDD = window.LDD || {};
       return Promise.resolve({ ok: false, reason: 'unavailable', info: info() });
     }
     STATE.busy = true;
-    return ads.rewarded().then(function (ok) {
+    return ads.rewarded('booster').then(function (ok) {
       STATE.busy = false;
       if (!ok) return { ok: false, reason: 'ad', info: info() };
       var r = activate();

@@ -1,7 +1,7 @@
 /* ============================================================================
  *  LASER DODGE & DASH — galaxy intro and the galaxy gate
- *  The gate has two steps: a short rewarded ad (Poki SDK when it exists, a
- *  5-second placeholder otherwise) and the new ship for that galaxy. Nothing
+ *  The gate has two steps: a short rewarded ad (Playgama Bridge when it exists,
+ *  a 5-second placeholder otherwise) and the new ship for that galaxy. Nothing
  *  is ever blocked: a missing SDK, an ad error or too few coins all let the
  *  player go on. State: laserdash.galaxy.v1 (intro, gate, seen).
  * ========================================================================== */
@@ -19,13 +19,13 @@ window.LDD = window.LDD || {};
 
   var DEPTH = 95;
 
-  /* ------------------------------------------------------------ Poki stub --- */
+  /* ---------------------------------------------------------- playgama ad --- */
 
-  /** Calls the real rewarded ad if present. Resolves true on success or error. */
+  /** Calls the Bridge rewarded ad if present. Resolves true on success or error. */
   LDD.rewardedAd = function () {
     return new Promise(function (resolve) {
-      var sdk = window.PokiSDK;
-      if (!sdk || typeof sdk.rewardedBreak !== 'function') {
+      var ads = LDD.ads;
+      if (!ads || typeof ads.rewarded !== 'function' || !(ads.rewardedAvailable && ads.rewardedAvailable())) {
         resolve(true);
         return;
       }
@@ -38,11 +38,7 @@ window.LDD = window.LDD || {};
       // Never wait forever, even if the SDK forgets a callback.
       setTimeout(finish, 15000);
       try {
-        var p = sdk.rewardedBreak({
-          adStarted: function () {},
-          adFinished: finish,
-          adFailed: finish
-        });
+        var p = ads.rewarded('gate');
         if (p && typeof p.then === 'function') p.then(finish, finish);
       } catch (e) {
         finish();
