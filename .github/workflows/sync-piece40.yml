@@ -31,6 +31,8 @@ jobs:
       - name: Build offline and Playgama zip
         run: |
           set -e
+          git rm -r -q --ignore-unmatch assets/poki
+          git rm -q --ignore-unmatch laser-dodge-poki.js docs/poki-submission.md dist/lazer-dodge-poki.zip
           node tools/build-offline.mjs
           rm -f dist/lazer-dodge-poki.zip dist/lazer-dodge-playgama.zip
           zip -rq dist/lazer-dodge-playgama.zip index.html style.css playgama-bridge-config.json laser-dodge-*.js assets
@@ -50,8 +52,6 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q --ignore-unmatch laser-dodge-poki.js docs/poki-submission.md dist/lazer-dodge-poki.zip
-          git rm -r -q --ignore-unmatch assets/poki
           git add index.html laser-dodge-*.js playgama-bridge-config.json assets/store tools/build-offline.mjs docs/playgama-submission.md dist/offline dist/lazer-dodge-playgama.zip dist/lazer-dodge-offline.zip
           git status --short | head -30
           git commit -m "Fix 3: swap Poki for Playgama Bridge" -m "Replace Poki SDK with Playgama Bridge adapter, bootstrap, config, store assets and docs; rebuild offline and Playgama zip."
