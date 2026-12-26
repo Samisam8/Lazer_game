@@ -1,0 +1,89 @@
+name: sync-piece61
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download and verify bundle
+        run: |
+          set -e
+          curl -fsSL "https://filebin.net/132e3af3d1ac1366/piece6.tar.gz" -o /tmp/piece6.tar.gz
+          echo "fb9f93f399880d7edf961e834810241f1b6ebf7ffe424af1cfe7d93203c58d6b  /tmp/piece6.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/piece6.tar.gz
+          for f in laser-dodge-first10.js laser-dodge-tutorial.js laser-dodge-share.js laser-dodge-feel.js laser-dodge-i18n.js; do node --check "$f"; done
+          node --check .pw/test-share.mjs
+          node --check .pw/test-firstminute.mjs
+          node --check .pw/test-tutorial.mjs
+          test -f docs/mission6.md
+          test -f .pw/test-share.mjs
+          test -f .pw/test-firstminute.mjs
+          test "$(grep -o '?v=10' index.html | wc -l)" -ge 70
+          test "$(grep -o '?v=9' index.html | wc -l)" = "0"
+          grep -q "laser-dodge-share.js?v=10" index.html
+          grep -q "laser-dodge-tutorial.js?v=10" index.html
+          grep -q "laser-dodge-first10.js?v=10" index.html
+          grep -q "laserdash.shared.v1" laser-dodge-share.js
+          grep -q "CARD SHARED" laser-dodge-share.js
+          grep -q "files: \[file\]" laser-dodge-share.js
+          grep -q "1080" laser-dodge-share.js
+          grep -q "SAKKA LABS" laser-dodge-share.js
+          grep -q "NEXT STAGE" laser-dodge-feel.js
+          grep -q "FINISH {n} MORE STAGES TO UNLOCK THE DOCK" laser-dodge-feel.js
+          grep -q "FOE_DELAY = 1.5" laser-dodge-first10.js
+          grep -q "ORB_DELAY = 3.0" laser-dodge-first10.js
+          grep -q "SHOW_TIME = 8.0" laser-dodge-tutorial.js
+          grep -q "DRAG TO MOVE" laser-dodge-tutorial.js
+          node -e "const c=JSON.parse(require('fs').readFileSync('playgama-bridge-config.json','utf8')); if(!c) process.exit(1)"
+          test -d assets/store
+          test -f assets/vendor/three-lite.min.js
+          test -f laser-dodge-chest3d.js
+          test -f docs/feel-pass.md
+          test -f docs/playgama-submission.md
+          test -f docs/balance-report.md
+          test "1" = "$(head -40 index.html | grep -n '<script' | head -1 | grep -c 'https://bridge.playgama.com/v2/stable/playgama-bridge.js\"></script>')"
+          ! grep -Eq 'bridge.playgama.com[^>]*(async|defer)' index.html
+          ! grep -Eiq 'poki|gameLoadingFinished|commercialBreak|rewardedBreak|gameplayStart|gameplayStop|customEvent' index.html style.css laser-dodge-*.js playgama-bridge-config.json docs/playgama-submission.md docs/balance-report.md docs/feel-pass.md docs/mission6.md
+          echo "bundle ok v10=$(grep -o '?v=10' index.html | wc -l)"
+      - name: Build offline and Playgama zip
+        run: |
+          set -e
+          node tools/build-offline.mjs
+          rm -f dist/lazer-dodge-poki.zip dist/lazer-dodge-playgama.zip
+          zip -rq dist/lazer-dodge-playgama.zip index.html style.css playgama-bridge-config.json laser-dodge-*.js assets
+      - name: Verify artifacts
+        run: |
+          set -e
+          test -f dist/offline/index.html
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'assets/vendor/three-lite.min.js'
+          unzip -l dist/lazer-dodge-offline.zip | grep -q 'assets/vendor/three-lite.min.js'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'laser-dodge-share.js'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'laser-dodge-chest3d.js'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'playgama-bridge-config.json'
+          unzip -p dist/lazer-dodge-playgama.zip index.html | grep -q 'bridge.playgama.com'
+          unzip -p dist/lazer-dodge-playgama.zip laser-dodge-share.js | grep -q 'laserdash.shared.v1'
+          unzip -p dist/lazer-dodge-playgama.zip index.html | grep -q '?v=10'
+          ! unzip -l dist/lazer-dodge-playgama.zip | grep -qi 'poki'
+          unzip -l dist/lazer-dodge-offline.zip | grep -q 'laser-dodge-share.js'
+          unzip -p dist/lazer-dodge-offline.zip index.html | grep -q 'laser-dodge-offline-assets.js'
+          ! unzip -p dist/lazer-dodge-offline.zip index.html | grep -q 'bridge.playgama.com'
+          echo "artifacts ok playgama=$(stat -c%s dist/lazer-dodge-playgama.zip) offline=$(stat -c%s dist/lazer-dodge-offline.zip)"
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q --ignore-unmatch laser-dodge-poki.js docs/poki-submission.md dist/lazer-dodge-poki.zip
+          git rm -r -q --ignore-unmatch assets/poki
+          git add index.html style.css laser-dodge-*.js .pw/test-share.mjs .pw/test-firstminute.mjs .pw/test-tutorial.mjs docs/mission6.md docs/feel-pass.md docs/playgama-submission.md docs/balance-report.md docs/balance-report-before.md docs/balance-winrate.json docs/balance-winrate.csv dist/offline dist/lazer-dodge-playgama.zip dist/lazer-dodge-offline.zip
+          git status --short | head -30
+          git commit -m "Mission 6: first minute + share card + clear result goal" -m "Start level 1 at once with one small bottom hint (8 s, hides on move, tap to skip), first enemy at 1.5 s, first orb at 3.0 s and a first kill before 10 s; add a 1080x1080 PNG share card (SAKKA LABS logo, stage, score, best, equipped ship) shared as a file or downloaded with a local laserdash.shared.v1 counter and CARD SHARED xN label; add one honest result goal line (next stage points to beat / finish N stages to unlock the dock / real next goal); bump cache keys to ?v=10, add test-share and test-firstminute, rebuild offline and Playgama zips."
+          git push origin HEAD:refs/heads/main
