@@ -1,13 +1,16 @@
 /* ============================================================================
- *  LASER DODGE & DASH — first-time drag tutorial (piece 15)
- *  The first time a player starts level 1, a simple animated hand finger shows
- *  the word DRAG (ar/fr/es/en) and moves along a short left-right path over the
- *  play field, with a drag dot at the start. The game never pauses.
- *  The first real drag (pointer moved after pointer down, or a real ship move)
- *  hides it at once and saves laserdash.tutorial.v1 = 1 so it never returns.
- *  If the player does not touch for 6 seconds it also hides and is saved, so
- *  the hint does not repeat. When the finger shows, the old first-fly text
- *  hint is suppressed so the two never overlap.
+ *  LASER DODGE & DASH — first-time move hint (mission 6)
+ *  The first time a player starts level 1, ONE small pill shows at the bottom
+ *  edge of the screen (under the ship, between the corner buttons) with a
+ *  tiny hand icon and "DRAG TO MOVE" (ar/fr/es/en). It never covers the play
+ *  field and never pauses the game.
+ *  It hides when:
+ *    - the player moves (real drag >= 10 px, or the ship moves >= 16 px):
+ *      hidden at once and saved (laserdash.tutorial.v1 = 1) so it never returns
+ *    - the player taps once (down + up without moving): skipped for this run,
+ *      not saved, so the hint comes back next run until the player really moves
+ *    - 8 seconds pass without input: hidden and saved, so it does not repeat
+ *  When this hint shows, the old first-fly text hint is suppressed.
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -18,21 +21,21 @@ window.LDD = window.LDD || {};
   var GameScene = LDD.GameScene;
   if (!GameScene) return;
 
-  var FONT = LDD.FONT || 'Orbitron, Arial, sans-serif';
+  var MONO = LDD.MONO || 'Courier New, monospace';
   var KEY = 'laserdash.tutorial.v1';
-  var SHOW_TIME = 6.0;
+  var TEXT = 'DRAG TO MOVE';
+  var SHOW_TIME = 8.0;
   var DRAG_PX = 10;
   var SHIP_PX = 16;
   var DEPTH = 62;
+  var BOTTOM_GAP = 42;
 
   var ORANGE = 0xffb347;
   var HOT = 0xff7b00;
   var DARK = 0x1a1206;
-  var WORDS = { en: 'DRAG', ar: '\u0627\u0633\u062D\u0628', fr: 'GLISSE', es: 'DESLIZA' };
 
-  function word() {
-    var lang = LDD.lang ? LDD.lang() : 'en';
-    return WORDS[lang] || WORDS.en;
+  function label() {
+    return LDD.t ? LDD.t(TEXT) : TEXT;
   }
 
   function sceneOf() {
@@ -40,27 +43,27 @@ window.LDD = window.LDD || {};
     return g && g.scene && g.scene.scenes && g.scene.scenes[0];
   }
 
-  function drawFinger(g, x, y) {
-    // small fist / palm behind the finger, dark-orange dock style
-    g.fillStyle(0x2a1a0a, 0.97);
-    g.fillRoundedRect(x - 19, y + 2, 38, 34, 14);
-    g.lineStyle(2.2, 0x120c06, 0.95);
-    g.strokeRoundedRect(x - 19, y + 2, 38, 34, 14);
-    // thumb
-    g.fillStyle(0xff9a2e, 1);
-    g.fillCircle(x - 19, y + 13, 7);
-    g.lineStyle(2, 0x120c06, 0.9);
-    g.strokeCircle(x - 19, y + 13, 7);
-    // pointing finger
+  // tiny hand + finger icon (about 22 px wide) inside the pill
+  function drawMiniHand(g, x, y, pulse) {
+    g.fillStyle(0xff9a2e, 0.95);
+    g.fillRoundedRect(x - 4, y - 11, 8, 15, 4);
+    g.fillStyle(0xfff1d6, 0.95);
+    g.fillCircle(x, y - 8, 2.6);
     g.fillStyle(ORANGE, 1);
-    g.fillRoundedRect(x - 9, y - 36, 18, 52, 9);
-    g.lineStyle(2.4, DARK, 1);
-    g.strokeRoundedRect(x - 9, y - 36, 18, 52, 9);
-    // light fingertip + highlight
-    g.fillStyle(0xfff1d6, 0.96);
-    g.fillCircle(x, y - 29, 5.5);
-    g.lineStyle(2, 0xffe0a8, 0.78);
-    g.lineBetween(x - 4, y - 18, x - 4, y + 6);
+    g.fillRoundedRect(x - 8, y + 1, 16, 10, 4);
+    // tiny left/right motion ticks: "swipe"
+    var a = 0.35 + 0.45 * pulse;
+    g.lineStyle(1.6, ORANGE, a);
+    g.lineBetween(x - 15, y - 3, x - 18, y);
+    g.lineBetween(x - 15, y + 3, x - 18, y);
+    g.lineBetween(x + 15, y - 3, x + 18, y);
+    g.lineBetween(x + 15, y + 3, x + 18, y);
+  }
+
+  function pillSize(sc) {
+    var ui = sc._tutorialUi;
+    var tw = ui && ui.text ? ui.text.width : 90;
+    return { w: Math.max(140, Math.round(46 + tw + 20)), h: 34 };
   }
 
   function draw(sc, st) {
@@ -69,80 +72,31 @@ window.LDD = window.LDD || {};
     var W = LDD.W;
     var g = ui.g;
     var text = ui.text;
-    var label = word();
-    if (text.text !== label) {
-      if (text._setText) text._setText(label); else text.setText(label);
+    var word = label();
+    if (text._en !== word) {
+      if (text._setText) text._setText(word); else text.setText(word);
     }
     var pulse = 0.5 + 0.5 * Math.sin(st.t * 5.2);
-
-    // word pill
-    var pw = Math.max(136, text.width + 62);
-    var ph = 48;
-    var tx = W / 2;
-    var ty = st.titleY;
+    var sz = pillSize(sc);
+    var pw = sz.w, ph = sz.h;
+    var tx = st.cx;
+    var ty = st.pillY;
     g.clear();
-    g.fillStyle(DARK, 0.9);
-    g.fillRoundedRect(tx - pw / 2, ty - ph / 2, pw, ph, 14);
-    g.lineStyle(2, ORANGE, 0.78 + 0.22 * pulse);
-    g.strokeRoundedRect(tx - pw / 2, ty - ph / 2, pw, ph, 14);
-    g.lineStyle(1, HOT, 0.35 + 0.25 * pulse);
-    g.strokeRoundedRect(tx - pw / 2 + 4, ty - ph / 2 + 4, pw - 8, ph - 8, 10);
+    g.fillStyle(DARK, 0.86);
+    g.fillRoundedRect(tx - pw / 2, ty - ph / 2, pw, ph, 17);
+    g.lineStyle(1.6, ORANGE, 0.55 + 0.35 * pulse);
+    g.strokeRoundedRect(tx - pw / 2, ty - ph / 2, pw, ph, 17);
+    drawMiniHand(g, tx - pw / 2 + 22, ty + 2, pulse);
 
-    // short left-right swipe track
-    var x0 = st.cx - st.amp;
-    var x1 = st.cx + st.amp;
-    var ly = st.cy + 24;
-    g.lineStyle(2, HOT, 0.28);
-    g.lineBetween(x0, ly, x1, ly);
-    for (var i = 0; i <= 6; i++) {
-      var k = i / 6;
-      var dx = x0 + (x1 - x0) * k;
-      var fade = 0.22 + 0.3 * Math.abs(Math.sin(st.t * 3.2 + k * 5));
-      g.fillStyle(ORANGE, fade);
-      g.fillCircle(dx, ly, 2.4);
-    }
-    // end chevrons
-    g.lineStyle(2.4, ORANGE, 0.6 + 0.3 * pulse);
-    g.lineBetween(x0 - 12, ly - 6, x0 - 18, ly);
-    g.lineBetween(x0 - 12, ly + 6, x0 - 18, ly);
-    g.lineBetween(x1 + 12, ly - 6, x1 + 18, ly);
-    g.lineBetween(x1 + 12, ly + 6, x1 + 18, ly);
-
-    // drag dot (start point) with pulsing ring
-    g.fillStyle(0x2a1a0a, 0.9);
-    g.fillCircle(st.cx, ly, 7);
-    g.lineStyle(2.2, ORANGE, 0.9);
-    g.strokeCircle(st.cx, ly, 7);
-    g.lineStyle(2, HOT, 0.35 + 0.3 * pulse);
-    g.strokeCircle(st.cx, ly, 9 + 4 * pulse);
-    g.fillStyle(0xfff1d6, 0.95);
-    g.fillCircle(st.cx, ly, 3.2);
-
-    // finger along a short sine path, with a small fading trail
-    var phase = st.t * (Math.PI * 2 / 1.5);
-    for (var q = 3; q >= 1; q--) {
-      var tp = phase - q * 0.17;
-      var trx = st.cx + st.amp * Math.sin(tp);
-      var tryy = st.cy - 2 + Math.sin(tp * 2) * 2.5;
-      g.fillStyle(ORANGE, 0.1 + 0.05 * (3 - q));
-      g.fillCircle(trx, tryy + 8, 6);
-    }
-    var fx = st.cx + st.amp * Math.sin(phase);
-    var fy = st.cy - 2 + Math.sin(phase * 2) * 2.5;
-    st.finger.x = fx;
-    st.finger.y = fy;
-    drawFinger(g, fx, fy);
-
-    // keep the label centered above the path
-    text.setPosition(tx, ty);
+    // keep the label right of the icon
+    text.setPosition(tx - pw / 2 + 46, ty);
   }
 
-  function storeState(sc, active, reason) {
-    sc._tutorialInfo = {
-      active: active,
-      reason: reason || null,
-      t: sc._tutorialInfo ? sc._tutorialInfo.t : 0,
-      saved: sc._tutorialInfo ? !!sc._tutorialInfo.saved : false
+  function boundsOf(sc, st) {
+    var sz = pillSize(sc);
+    return {
+      left: Math.round(st.cx - sz.w / 2), right: Math.round(st.cx + sz.w / 2),
+      top: Math.round(st.pillY - sz.h / 2), bottom: Math.round(st.pillY + sz.h / 2)
     };
   }
 
@@ -175,29 +129,25 @@ window.LDD = window.LDD || {};
     var W = LDD.W;
     var H = sc.H || 844;
     var cx = W / 2;
-    var cy = Math.round(H * 0.47);
-    var amp = 52;
-    var titleY = cy - 118;
+    var pillY = H - BOTTOM_GAP;
     var layer = sc.add.container(0, 0).setDepth(DEPTH);
     var g = sc.add.graphics();
-    var text = sc.add.text(cx, titleY, word(), {
-      fontFamily: FONT,
-      fontSize: '26px',
+    var text = sc.add.text(cx, pillY, label(), {
+      fontFamily: MONO,
+      fontSize: '11px',
       fontStyle: 'bold',
-      color: '#ffe9b0',
-      align: 'center',
-      shadow: { offsetX: 0, offsetY: 0, color: '#ff7b00', blur: 16, fill: true }
-    }).setOrigin(0.5);
+      color: '#ffe9b0'
+    }).setOrigin(0, 0.5);
     layer.add([g, text]);
     sc._tutorialLayer = layer;
     sc._tutorialUi = { g: g, text: text };
     var st = {
       active: true, t: 0, age: 0, duration: SHOW_TIME,
-      cx: cx, cy: cy, amp: amp, titleY: titleY,
+      cx: cx, cy: pillY, pillY: pillY, titleY: pillY, amp: 0,
       shipX0: sc.ship ? sc.ship.x : cx,
       shipY0: sc.ship ? sc.ship.y : 0,
       dragMoved: 0,
-      finger: { x: cx, y: cy }
+      finger: { x: cx - 40, y: pillY }
     };
     sc._tutorialState = st;
     sc._tutorialInfo = { active: true, reason: null, t: 0, saved: false };
@@ -227,7 +177,7 @@ window.LDD = window.LDD || {};
       if (sm >= SHIP_PX) { hide(sc, true, 'drag'); return; }
     }
 
-    // no touch for 6 seconds: hide, do not block play, do not repeat
+    // no touch for 8 seconds: hide, do not block play, do not repeat
     if (st.t >= SHOW_TIME) { hide(sc, true, 'timeout'); return; }
     draw(sc, st);
   }
@@ -239,6 +189,20 @@ window.LDD = window.LDD || {};
     if (this._tutorialState) clear(this, false, 'reset');
     return baseReset.apply(this, arguments);
   };
+
+  // one tap (down + up without a real drag) skips the hint for this run.
+  // It is not saved, so the hint comes back next run until the player moves.
+  if (GameScene.prototype.dragUp) {
+    var baseDragUp = GameScene.prototype.dragUp;
+    GameScene.prototype.dragUp = function (p) {
+      var st = this._tutorialState;
+      if (st && st.active && this.mode === 'play') {
+        var moved = Math.max(st.dragMoved || 0, this.drag ? (this.drag.moved || 0) : 0);
+        if (moved < DRAG_PX) hide(this, false, 'tap');
+      }
+      return baseDragUp.apply(this, arguments);
+    };
+  }
 
   var baseUpdate = GameScene.prototype.update;
   GameScene.prototype.update = function (time, delta) {
@@ -252,9 +216,11 @@ window.LDD = window.LDD || {};
 
   LDD.tutorial = {
     key: KEY,
+    text: TEXT,
     showTime: SHOW_TIME,
     dragPx: DRAG_PX,
     shipPx: SHIP_PX,
+    bottomGap: BOTTOM_GAP,
     showIfNeeded: showIfNeeded,
     hide: function (save) {
       var sc = sceneOf();
@@ -275,27 +241,19 @@ window.LDD = window.LDD || {};
         };
       }
       var text = sc._tutorialUi ? sc._tutorialUi.text.text : '';
-      var ui = sc._tutorialUi;
-      var bounds = null;
-      if (ui) {
-        var tw = ui.text.width;
-        var pw = Math.max(136, tw + 62);
-        var left = Math.min(st.cx - st.amp - 24, st.cx - pw / 2);
-        var right = Math.max(st.cx + st.amp + 24, st.cx + pw / 2);
-        bounds = {
-          left: Math.round(left), right: Math.round(right),
-          top: Math.round(st.titleY - 24), bottom: Math.round(st.cy + 24 + 14)
-        };
-      }
+      var b = boundsOf(sc, st);
       return {
         active: true, reason: null, saved: false,
         age: +st.age.toFixed(3), remaining: +(SHOW_TIME - st.age).toFixed(3),
         t: +st.t.toFixed(3), duration: SHOW_TIME,
         text: text, lang: LDD.lang ? LDD.lang() : 'en',
-        cx: st.cx, cy: st.cy, amp: st.amp, titleY: st.titleY,
-        finger: { x: +st.finger.x.toFixed(2), y: +st.finger.y.toFixed(2) },
+        cx: st.cx, cy: st.cy, amp: 0, titleY: st.titleY,
+        pillY: st.pillY,
+        pill: { x: st.cx, y: st.pillY, w: b.right - b.left, h: b.bottom - b.top },
+        finger: { x: st.cx - ((b.right - b.left) / 2) + 22, y: st.pillY + 2 },
         dragMoved: st.dragMoved,
-        bounds: bounds,
+        bounds: b,
+        tapSkippable: true,
         depth: DEPTH,
         layer: !!sc._tutorialLayer,
         oldHintVisible: !!(sc._firstHint && sc._firstHint.visible),

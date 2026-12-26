@@ -181,15 +181,19 @@ window.LDD = window.LDD || {};
     panel.strokeRoundedRect(19, 45, W - 38, 586, 16);
     var rule = sc.add.graphics();
     rule.lineStyle(1, ORANGE, 0.35);
-    rule.lineBetween(38, 140, W - 38, 140);
+    rule.lineBetween(38, 145, W - 38, 145);
     layer.add([dim, panel, rule]);
 
     var title = sc.add.text(W / 2, 82, 'LEVEL CLEAR', {
       fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffb347',
       shadow: { offsetX: 0, offsetY: 0, color: '#ff7b00', blur: 18, fill: true }
     }).setOrigin(0.5);
-    var stage = sc.add.text(W / 2, 115, '', {
+    var stage = sc.add.text(W / 2, 111, '', {
       fontFamily: MONO, fontSize: '11px', color: '#9aa4b5'
+    }).setOrigin(0.5);
+    // Mission 6: one real goal line under the stage (next stage / unlock / next goal)
+    var goalT = sc.add.text(W / 2, 131, '', {
+      fontFamily: MONO, fontSize: '9.5px', fontStyle: 'bold', color: '#ffd9a8'
     }).setOrigin(0.5);
     var scoreTag = sc.add.text(W / 2, 160, 'SCORE', {
       fontFamily: MONO, fontSize: '10px', color: '#8a94a6'
@@ -225,14 +229,14 @@ window.LDD = window.LDD || {};
     var ghostTxt = sc.add.text(W / 2, 360, '', {
       fontFamily: MONO, fontSize: '10px', fontStyle: 'bold', color: '#9dff6b'
     }).setOrigin(0.5).setVisible(false);
-    layer.add([title, stage, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt, assistG, assistTitle, assistDesc, ghostTxt]);
+    layer.add([title, stage, goalT, scoreTag, scoreVal, starsG, coinIcon, coins, best, extra, hiddenStarG, hiddenTxt, assistG, assistTitle, assistDesc, ghostTxt]);
 
     var crazy = sc.add.text(W - 42, 62, 'CRAZY \u00D71.5', {
       fontFamily: MONO, fontSize: '9px', fontStyle: 'bold', color: '#1a0d02',
       backgroundColor: '#ffb347', padding: { x: 5, y: 2 }
     }).setOrigin(1, 0.5).setVisible(false);
     layer.add(crazy);
-    var ref = { layer: layer, title: title, stage: stage, score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, assistG: assistG, assistTitle: assistTitle, assistDesc: assistDesc, assistOn: false, ghostTxt: ghostTxt, ghostOn: false, ghostKey: '', layout: null, buttons: [], crazy: crazy };
+    var ref = { layer: layer, title: title, stage: stage, goalT: goalT, goalInfo: null, goalEn: '', score: scoreVal, best: best, coins: coins, extra: extra, starsG: starsG, coinIcon: coinIcon, hiddenStarG: hiddenStarG, hiddenTxt: hiddenTxt, hiddenOn: false, assistG: assistG, assistTitle: assistTitle, assistDesc: assistDesc, assistOn: false, ghostTxt: ghostTxt, ghostOn: false, ghostKey: '', layout: null, buttons: [], crazy: crazy };
     var self = sc;
 
     ref.buttons.push(makeBtn(sc, layer, 'NEXT', 'primary', function () {
@@ -259,7 +263,7 @@ window.LDD = window.LDD || {};
     ref.buttons.push(makeBtn(sc, layer, 'DOUBLE COINS \u00D72', 'double', function () {
       onDouble(self);
     }));
-    ref.buttons.push(makeBtn(sc, layer, 'SHARE SCORE', 'secondary', function () {
+    ref.buttons.push(makeBtn(sc, layer, 'SHARE', 'secondary', function () {
       if (LDD.share && LDD.share.score) LDD.share.score(self);
     }));
     ref.shareIcon = sc.add.graphics();
@@ -759,6 +763,78 @@ window.LDD = window.LDD || {};
     sc.tweens.timeScale = 1;
   }
 
+  /* ------------------------------------------------- result goal (mission 6) --- */
+
+  // One honest line on the result card. Every number comes from saved data:
+  //  - before 3 stages cleared: how many more stages unlock the dock
+  //  - campaign: the next stage to play and the points to beat its saved best
+  //    (or NO BEST YET when that stage has no score yet)
+  //  - endless / daily / weekly: the real next goal from LDD.goal.compute()
+  function clearedStages() {
+    var n = 0;
+    var len = (LDD.LEVELS && LDD.LEVELS.length) ? LDD.LEVELS.length : 0;
+    for (var i = 1; i <= len; i++) {
+      if (LDD.levelStars && LDD.levelStars(i) > 0) n++;
+    }
+    return n;
+  }
+
+  function resultGoal(sc, win) {
+    var camp = !!(sc.campaign && sc.levelNum > 0 && sc.levelDef);
+    var unlocked = LDD.systemsUnlocked ? !!LDD.systemsUnlocked() : clearedStages() >= 3;
+    var t = LDD.t ? LDD.t : function (s) { return s; };
+    if (camp && !unlocked) {
+      // systems unlock at level 3 (= stage 2 cleared); count real stages left
+      var open = 1;
+      try { open = (LDD.levelsGot && LDD.levelsGot().unlocked) || 1; } catch (e) { open = 1; }
+      var k = Math.max(1, 3 - open);
+      var tpl = k === 1 ? 'FINISH 1 MORE STAGE TO UNLOCK THE DOCK' : 'FINISH {n} MORE STAGES TO UNLOCK THE DOCK';
+      var en = tpl.replace('{n}', String(k));
+      return { kind: 'unlock', value: k, ready: false, en: en, text: t(tpl).replace('{n}', String(k)) };
+    }
+    if (camp) {
+      var len = (LDD.LEVELS && LDD.LEVELS.length) ? LDD.LEVELS.length : 110;
+      var target = win ? sc.levelNum + 1 : sc.levelNum;
+      if (target > len) {
+        var enDone = 'ALL ' + len + ' STAGES CLEARED';
+        return { kind: 'done', value: len, ready: true, en: enDone, text: t(enDone) };
+      }
+      var lv = (LDD.LEVELS && LDD.LEVELS[target - 1]) || { n: target, name: '' };
+      var lb = LDD.levelBest ? LDD.levelBest(target) : null;
+      var bestS = lb && lb.s > 0 ? Math.floor(lb.s) : 0;
+      var base = t('NEXT STAGE') + ': ' + target + ' ' + lv.name + ' \u2014 ';
+      var enBase = 'NEXT STAGE: ' + target + ' ' + lv.name + ' \u2014 ';
+      if (bestS > 0) {
+        var val = bestS + 1;
+        return {
+          kind: 'next', target: target, name: lv.name, best: bestS, value: val, ready: true,
+          en: enBase + fmtBest(val) + ' PTS TO BEAT',
+          text: base + t('{n} PTS TO BEAT').replace('{n}', fmtBest(val))
+        };
+      }
+      return {
+        kind: 'next', target: target, name: lv.name, best: 0, value: 0, ready: true,
+        en: enBase + 'NO BEST YET',
+        text: base + t('NO BEST YET')
+      };
+    }
+    var g = (LDD.goal && LDD.goal.compute) ? LDD.goal.compute() : null;
+    if (g && g.text) {
+      return {
+        kind: 'goal', goalKind: g.kind, value: g.value, ready: !!g.ready,
+        en: 'NEXT GOAL: ' + g.text,
+        text: t('NEXT GOAL') + ': ' + g.text
+      };
+    }
+    return { kind: 'none', value: 0, ready: false, en: '', text: '' };
+  }
+
+  function fmtBest(v) {
+    return LDD.fmt ? LDD.fmt(v) : String(v);
+  }
+
+  LDD.resultGoal = resultGoal;
+
   function showEnd(sc, win, reason) {
     var cfg = buildEnd(sc);
     sc._doubleDone = false;
@@ -769,7 +845,7 @@ window.LDD = window.LDD || {};
     cfg.buttons[5].disabled = false;
     sc._failReason = win ? '' : (reason || 'lives');
     if (sc._shareTimer) { clearTimeout(sc._shareTimer); sc._shareTimer = 0; }
-    if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, sc.weekly ? 'SHARE' : 'SHARE SCORE');
+    if (cfg.buttons[4]) setBtnText(cfg.buttons[4].t, 'SHARE');
     var camp = !!sc.campaign && sc.levelNum > 0;
     var d = sc.levelDef;
     var last = camp && d && d.n >= LDD.LEVELS.length;
@@ -853,6 +929,19 @@ window.LDD = window.LDD || {};
     // ghost rival line (piece 28, daily challenge only)
     var ghostInfo = (!camp && !weeklyStage && sc.daily && LDD.ghost && LDD.ghost.result) ? LDD.ghost.result(sc) : null;
     paintGhost(sc, cfg, ghostInfo);
+
+    // mission 6: one honest goal line under the stage (see resultGoal below)
+    var goal = resultGoal(sc, win);
+    cfg.goalInfo = goal;
+    cfg.goalEn = goal.en || '';
+    cfg.goalT.setText(goal.text || '');
+    var goalSize = 9.5;
+    cfg.goalT.setFontSize(goalSize);
+    while (goalSize > 7 && cfg.goalT.width > W - 50) {
+      goalSize -= 0.5;
+      cfg.goalT.setFontSize(goalSize);
+    }
+    cfg.goalT.setColor(goal.kind === 'unlock' ? '#9dff6b' : '#ffd9a8');
 
     // old canvas panels stay out of the way
     if (sc.overLayer) sc.overLayer.setVisible(false).setAlpha(0);
@@ -1000,6 +1089,9 @@ window.LDD = window.LDD || {};
         visible: !!cfg.layer.visible,
         title: cfg.title.text,
         stage: cfg.stage.text,
+        goal: cfg.goalT ? cfg.goalT.text : '',
+        goalEn: cfg.goalEn || '',
+        goalInfo: cfg.goalInfo || null,
         score: cfg.score.text,
         best: cfg.best.text,
         coins: cfg.coins.text,
@@ -1032,7 +1124,9 @@ window.LDD = window.LDD || {};
           label: cfg.buttons[4] ? cfg.buttons[4].t.text : '',
           en: cfg.buttons[4] ? cfg.buttons[4].t._en : '',
           icon: !!cfg.shareIconOn,
-          last: LDD.share && LDD.share.last ? LDD.share.last() : null
+          last: LDD.share && LDD.share.last ? LDD.share.last() : null,
+          count: LDD.share && LDD.share.count ? LDD.share.count() : 0,
+          state: LDD.share && LDD.share.state ? LDD.share.state() : null
         },
         buttons: cfg.buttons.map(function (b) {
           return { label: b.t.text, x: b.x, y: b.y, w: b.w, h: b.h, visible: b.visible };

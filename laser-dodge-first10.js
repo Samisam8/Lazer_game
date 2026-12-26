@@ -19,6 +19,9 @@ window.LDD = window.LDD || {};
   if (!GameScene) return;
 
   var FIRST_KEY = 'laserdash.firstfly.v1';
+  // Mission 6 first-minute timings (seconds from the first frame of play).
+  var FOE_DELAY = 1.5;   // first enemy appears at 1.5 s
+  var ORB_DELAY = 3.0;   // first orb appears at 3.0 s
   var HINTS = {
     en: 'DRAG TO FLY  \u00B7  AUTO-FIRE ON',
     ar: '\u0627\u0633\u062D\u0628 \u0644\u0644\u0637\u064A\u0631\u0627\u0646  \u00B7  \u0627\u0644\u0631\u0645\u064A \u0627\u0644\u062A\u0644\u0642\u0627\u0626\u064A \u0634\u063A\u0627\u0644',
@@ -37,7 +40,8 @@ window.LDD = window.LDD || {};
       sc._firstHint.destroy(true);
       sc._firstHint = null;
     }
-    var layer = sc.add.container(0, (sc.uiOff || 0) + sc.H * 0.64).setDepth(60);
+    // Mission 6: keep the hint small and at the bottom edge, clear of the play field.
+    var layer = sc.add.container(0, (sc.uiOff || 0) + sc.H - 40).setDepth(60);
     var txt = sc.add.text(W / 2, 0, HINTS.en, {
       fontFamily: LDD.MONO, fontSize: '13px', fontStyle: 'bold', color: '#ffe9b0'
     }).setOrigin(0.5);
@@ -96,6 +100,13 @@ window.LDD = window.LDD || {};
     this._firstFoeSpawned = false;
     this._firstFoeT = 0;
     this._rookiePaid = false;
+    this._firstOrbDone = false;
+    // Mission 6: on level 1 the first minute is scripted: no enemy before
+    // 1.5 s (the quick first foe), first orb at 3.0 s.
+    if (this.campaign && this.levelNum === 1) {
+      this.campSpawnT = FOE_DELAY + 1.6;
+      this.orbTimer = ORB_DELAY;
+    }
   };
 
   GameScene.prototype.spawnQuickFirstFoe = function () {
@@ -109,16 +120,39 @@ window.LDD = window.LDD || {};
     e.maxHp = 1;
     e.quickFirst = true;
     this.campSpawnT = 1.6;
-    this.orbTimer = Math.max(this.orbTimer || 0, 2.6);
     return e;
   };
+
+  // Mission 6: the first orb of level 1 appears at 3.0 s just above the ship,
+  // one short step to a side, so the player can grab it within a second.
+  var baseSpawnOrb = GameScene.prototype.spawnOrb;
+  GameScene.prototype.spawnOrb = function () {
+    var before = this.orbs ? this.orbs.length : 0;
+    var out = baseSpawnOrb.apply(this, arguments);
+    if (this.campaign && this.levelNum === 1 && !this._firstOrbDone &&
+        this.orbs && this.orbs.length > before && this.ship) {
+      this._firstOrbDone = true;
+      var o = this.orbs[this.orbs.length - 1];
+      var road = LDD.ROAD;
+      var side = this.rand && this.rand() < 0.5 ? -1 : 1;
+      var off = 30 + (this.rand ? this.rand() * 26 : 12);
+      o.x = LDD.clamp(this.ship.x + side * off, road.x + 22, road.right - 22);
+      o.y = Math.round(this.ship.y - 150);
+      o.vy = Math.max(o.vy || 0, 96);
+      o.quickFirst = true;
+      if (o.gold && this.goldCount > 0) { this.goldCount--; o.gold = false; o.r = 9; }
+    }
+    return out;
+  };
+
+  LDD.firstMinute = { foeDelay: FOE_DELAY, orbDelay: ORB_DELAY };
 
   var baseUpdateCampaign = GameScene.prototype.updateCampaign;
   GameScene.prototype.updateCampaign = function (dt) {
     if (this.campaign && this.levelNum === 1 && !this._firstFoeSpawned &&
         this.mode === 'play' && !this.levelDone && this.introT <= 0) {
       this._firstFoeT = (this._firstFoeT || 0) + dt;
-      if (this._firstFoeT >= 0.25) {
+      if (this._firstFoeT >= FOE_DELAY) {
         this._firstFoeSpawned = true;
         this.spawnQuickFirstFoe();
       }
