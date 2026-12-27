@@ -296,8 +296,16 @@ window.LDD = window.LDD || {};
     if (!this.heroImg) return;
     var sk = null;
     try { sk = LDD.equippedSkin(); } catch (e) { sk = null; }
-    var tex = (sk && LDD.shipKey && LDD.shipKey(sk.id)) || (LDD.shipKey && LDD.shipKey('v1a')) || '';
+    var want = (sk && LDD.shipKey && LDD.shipKey(sk.id)) || '';
+    var v1 = (LDD.shipKey && LDD.shipKey('v1a')) || '';
+    var tex = want;
     if (!tex || !this.textures.exists(tex)) {
+      // Mission 8: the equipped ship sheet may still be on its way (late
+      // profile or a skin picked in MY FLEET). Ask for it and show v1a now.
+      if (LDD.art && LDD.art.ensureShip) { try { LDD.art.ensureShip(sk && sk.id, this); } catch (e) { /* lazy art off */ } }
+      tex = (v1 && this.textures.exists(v1)) ? v1 : '';
+    }
+    if (!tex) {
       this.heroHasArt = false;
       this.heroImg.setVisible(false);
       return;
@@ -378,7 +386,10 @@ window.LDD = window.LDD || {};
     if (this.campaign && level) {
       this.showGalaxyBg(galaxyForLevel(level));
     } else {
-      if (this.sky) this.sky.setVisible(true);
+      // Mission 8: weekly / daily / endless / crazy / boss rush use the
+      // player's own galaxy picture too (never a plain black sky).
+      var g = (LDD.currentGalaxy && LDD.currentGalaxy()) || 1;
+      this.showGalaxyBg(g);
     }
   };
 

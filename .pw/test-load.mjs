@@ -111,10 +111,10 @@ async function openLoad(w, h, cfg) {
             return { k, ok: !!(f && f.cutWidth), w: f ? f.cutWidth : 0, h: f ? f.cutHeight : 0 };
           })
       },
-      scriptsV11: Array.from(document.scripts).filter(s => /\?v=11/.test(s.src)).map(s => s.src.replace(location.origin, '')),
+      scriptsV12: Array.from(document.scripts).filter(s => /\?v=12/.test(s.src)).map(s => s.src.replace(location.origin, '')),
       scriptsOld: Array.from(document.scripts).filter(s => /[?&]v=(?:10|9|8)\b/.test(s.src)).map(s => s.src),
       nScripts: Array.from(document.scripts).length,
-      bundle: Array.from(document.scripts).filter(s => /laser-dodge-all\.js\?v=11/.test(s.src)).length,
+      bundle: Array.from(document.scripts).filter(s => /laser-dodge-all\.js\?v=12/.test(s.src)).length,
       noIndividualScripts: !Array.from(document.scripts).some(s => /laser-dodge-(?:core|share|feel|pickups)\.js/.test(s.src)),
       mode: sc.mode, level: sc.levelNum
     };
@@ -185,10 +185,10 @@ for (const [w, h, tag] of [[412, 915, '412'], [1280, 800, '1280']]) {
   check(tag + ': the 8 single small files (3 pickups + 3 crates + 2 chest) are NOT requested',
     oldSmall.length === 0, oldSmall);
 
-  // one bundle, ?v=11 everywhere, no old cache key
-  check(tag + ': one script bundle (laser-dodge-all.js?v=11), no individual game scripts, no ?v=10 / ?v=9',
-    s.bundle === 1 && s.noIndividualScripts && s.scriptsOld.length === 0 && s.scriptsV11.length >= 2,
-    { v11: s.scriptsV11, old: s.scriptsOld, nScripts: s.nScripts });
+  // one bundle, ?v=12 everywhere, no old cache key
+  check(tag + ': one script bundle (laser-dodge-all.js?v=12), no individual game scripts, no ?v=10 / ?v=9',
+    s.bundle === 1 && s.noIndividualScripts && s.scriptsOld.length === 0 && s.scriptsV12.length >= 2,
+    { v12: s.scriptsV12, old: s.scriptsOld, nScripts: s.nScripts });
   check(tag + ': PLAY started level 1 straight from the menu', s.mode === 'play' && s.level === 1, { mode: s.mode, level: s.level });
   check(tag + ': zero console errors / page errors', s.errors.length === 0, s.errors);
 }

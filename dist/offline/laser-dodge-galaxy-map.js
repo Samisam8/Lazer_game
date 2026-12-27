@@ -167,9 +167,9 @@ window.LDD = window.LDD || {};
     this.mapNeedReset = true;
     this.mapSel = 0;
 
-    this.gRoad = this.add.graphics();
+    this.gMapRoad = this.add.graphics();
     this.gNodes = this.add.graphics();
-    this.mapScroll.add([this.gRoad, this.gNodes]);
+    this.mapScroll.add([this.gMapRoad, this.gNodes]);
     this.towerNodes = [];
     this.towerNums = [];
     for (var s = 0; s < 21; s++) {
@@ -314,7 +314,7 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.paintLevels = function () {
-    if (!this.towerNums || !this.gRoad) return;
+    if (!this.towerNums || !this.gMapRoad) return;
     var gsel = this.mapGalaxy;
     var th = LDD.galaxyTheme ? LDD.galaxyTheme(gsel) : null;
     var acc = th ? th.accent : COL.cyan;
@@ -375,7 +375,7 @@ window.LDD = window.LDD || {};
     }
 
     // ---- the road of light ------------------------------------------------
-    var gr = this.gRoad;
+    var gr = this.gMapRoad;
     gr.clear();
     if (open) {
       ribbon(gr, roadTop, roadBottom, 0, 34, acc, 0.07, gsel);

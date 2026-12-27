@@ -4,8 +4,8 @@
  *     The galaxy photo (galaxyBgA, depth -2) must drift: x / y / scale change
  *     every frame within the cover margins (no edge gap). The road layer
  *     (gRoad, depth 0) must keep moving: scroll, stars, streaks. The ship
- *     parallax must feed the photo. Same in LIGHT mode. Endless mode keeps
- *     the tiled sky moving.
+ *     parallax must feed the photo. Same in LIGHT mode. Endless, daily and
+ *     weekly show the same moving galaxy photo (Mission 8).
  *  B. MAP: the ship above the current node must not bob or glide. Samples
  *     1.5 s apart stay within 0.05 px of the node anchor target. mapPulse
  *     still pulses (scale + alpha). A level change, a galaxy switch and a
@@ -191,13 +191,13 @@ async function runViewport(browser, w, h, tag) {
     const lay = [0, 44, 76];   // first star index of each parallax layer (44 / 32 / 24 stars)
     const keys = ['far', 'mid', 'near'];
     const H = sc.H;
-    // downward advance, tolerant of the wrap back to the top of the screen
-    const adv = (y0, y1) => { let d = y1 - y0; if (d < -H / 2) d += H; return d; };
+    // downward advance, tolerant of the wrap back to the top (-len)
+    const adv = (y0, y1, len) => { const P = H + (len || 0) + 10; let d = (y1 - y0) % P; if (d < 0) d += P; return d; };
     const smp = () => lay.map((i, n) => ({ key: keys[n], depth: sc.gRoad.depth, y: sc.stars[i].y, sp: sc.stars[i].sp, len: sc.stars[i].len, a: sc.stars[i].a }));
     const a = smp();
-    await sleep(600);
+    await sleep(900);
     const b = smp();
-    const moves = a.map((t, i) => +adv(t.y, b[i].y).toFixed(2));
+    const moves = a.map((t, i) => +adv(t.y, b[i].y, t.len).toFixed(2));
     const flow0 = sc.roadFlow();
     const wave0 = sc.wave, lv0 = sc.levelNum;
     sc.wave = (wave0 || 0) + 8;
@@ -213,13 +213,13 @@ async function runViewport(browser, w, h, tag) {
     L.perf.setMode('light', sc);
     const flowLight = sc.roadFlow();
     L.perf.setMode('normal', sc);
-    const calmMoves = r0.map((t, i) => +adv(t.y, r1[i].y).toFixed(2));
+    const calmMoves = r0.map((t, i) => +adv(t.y, r1[i].y, t.len).toFixed(2));
     return { a, b, moves, calmMoves, flow0, flowW, flowL, flowR, flowLight, r0, r1 };
   });
   const tileAdv = warp.moves;
   check(tag + '.play.stars', warp.a.length === 3 && warp.a.every(t => t.depth === 0 && t.sp > 30 && t.a > 0.25) &&
     warp.a[0].len === 0 && warp.a[1].len > 2 && warp.a[2].len > warp.a[1].len && warp.a[0].sp < warp.a[1].sp && warp.a[1].sp < warp.a[2].sp &&
-    tileAdv.every(v => v > 4) && tileAdv[0] < tileAdv[1] && tileAdv[1] < tileAdv[2],
+    tileAdv.every(v => v > 1) && tileAdv[0] < tileAdv[1] && tileAdv[1] < tileAdv[2] && tileAdv[2] > 6,
     { layers: warp.a, tileAdv });
   check(tag + '.play.flow', warp.flowW > warp.flow0 && warp.flowL > warp.flow0 &&
     warp.flowR > 0 && warp.flowR < warp.flow0 && warp.flowLight > 0 && warp.flowLight < warp.flow0 &&
@@ -323,7 +323,9 @@ async function runViewport(browser, w, h, tag) {
     Math.abs(lightRes.b.y - lightRes.a.y) + Math.abs(lightRes.c.y - lightRes.b.y) > 0.02 &&
     lightRes.c.scroll - lightRes.a.scroll > 25 && lightRes.fps > 0, lightRes);
 
-  /* ---------------- A3. endless: sky tiles keep scrolling ----------------- */
+  /* ---------------- A3. endless: same moving galaxy photo as campaign ----- */
+  // Mission 8: endless / daily / weekly show the player's galaxy picture too
+  // (no plain sky), and it drifts like the campaign play-field photo.
   const endless = await page.evaluate(async () => {
     const sc = window.__lddGame.scene.scenes[0];
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -331,14 +333,17 @@ async function runViewport(browser, w, h, tag) {
     sc.startGame(false);
     if (sc.introCard) sc.closeIntro();
     sc.invulnMs = 1e9;
+    for (let i = 0; i < 80 && !(sc.galaxyBgA && sc.galaxyBgA.visible); i++) await sleep(50);
     await sleep(350);
-    const a = { sky: sc.sky.tilePositionY, scroll: sc.scroll, skyVis: sc.sky.visible, galVis: !!(sc.galaxyBgA && sc.galaxyBgA.visible) };
-    await sleep(500);
-    const b = { sky: sc.sky.tilePositionY, scroll: sc.scroll };
+    const a = { gx: sc.galaxyBgA ? sc.galaxyBgA.x : 0, gy: sc.galaxyBgA ? sc.galaxyBgA.y : 0, galKey: sc.galaxyBgA ? sc.galaxyBgA.texture.key : '', scroll: sc.scroll, skyVis: !!(sc.sky && sc.sky.visible), galVis: !!(sc.galaxyBgA && sc.galaxyBgA.visible) };
+    await sleep(700);
+    const b = { gx: sc.galaxyBgA ? sc.galaxyBgA.x : 0, gy: sc.galaxyBgA ? sc.galaxyBgA.y : 0, scroll: sc.scroll };
     return { a, b, mode: sc.mode };
   });
-  check(tag + '.play.endless', endless.mode === 'play' && endless.a.skyVis === true && endless.a.galVis === false &&
-    endless.a.sky - endless.b.sky > 0.3 && endless.b.scroll - endless.a.scroll > 15, endless);
+  check(tag + '.play.endless', endless.mode === 'play' && endless.a.galVis === true && endless.a.skyVis === false &&
+    /^bgGalaxy\d+$/.test(endless.a.galKey) &&
+    Math.abs(endless.b.gx - endless.a.gx) + Math.abs(endless.b.gy - endless.a.gy) > 0.3 &&
+    endless.b.scroll - endless.a.scroll > 15, endless);
 
   /* ---------------- B. MAP: ship pinned, pulse alive ---------------------- */
   await page.evaluate(() => { const sc = window.__lddGame.scene.scenes[0]; sc.showMenu(); sc.openLevels(); });

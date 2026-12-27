@@ -18,11 +18,11 @@ check('index: first script in head is the Playgama Bridge, no async/defer',
   /^<script src="https:\/\/bridge\.playgama\.com\/v2\/stable\/playgama-bridge\.js">$/.test(firstScript), firstScript);
 check('index: bridge script tag has no async/defer', !/bridge\.playgama[^>]*(async|defer)/.test(html));
 check('index: bridge.initialize is called before game scripts load', /\.initialize\(\)/.test(head) && !/laser-dodge-core\.js/.test(head.slice(0, head.indexOf('initialize'))));
-check('index: one script bundle + Phaser, every file uses ?v=11 (no ?v=10 / ?v=9)',
-  (html.match(/\?v=11/g) || []).length >= 5 &&
-  /'laser-dodge-all\.js\?v=11'/.test(html) && /'assets\/vendor\/phaser\.min\.js\?v=11'/.test(html) &&
+check('index: one script bundle + Phaser, every file uses ?v=12 (no ?v=10 / ?v=9)',
+  (html.match(/\?v=12/g) || []).length >= 5 &&
+  /'laser-dodge-all\.js\?v=12'/.test(html) && /'assets\/vendor\/phaser\.min\.js\?v=12'/.test(html) &&
   !/:v=10|[?&]v=10/.test(html) && !/[?&]v=9/.test(html),
-  (html.match(/\?v=11/g) || []).length);
+  (html.match(/\?v=12/g) || []).length);
 
 const cfgPath = `${GAME}/playgama-bridge-config.json`;
 let cfg = null;

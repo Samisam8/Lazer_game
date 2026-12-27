@@ -112,6 +112,38 @@ window.LDD = window.LDD || {};
     return out;
   }
 
+  /** One ship sheet task for a skin id (ship / showroom / legendary). */
+  function shipTask(id) {
+    if (!id) return null;
+    var kinds = ['ship', 'showroom', 'legendary'];
+    for (var i = 0; i < kinds.length; i++) {
+      var kind = kinds[i];
+      var table = LDD.SPRITE_FILES[kind] || {};
+      var file = table[id];
+      if (!file) continue;
+      return {
+        key: LDD.spriteTextureKey(kind, file), kind: 'sheet', frame: LDD.SPRITE_FRAME[kind],
+        src: 'assets/sprite/' + LDD.SHEET_FOLDERS[kind] + '/' + file + '.webp', file: file
+      };
+    }
+    return null;
+  }
+
+  /** Mission 8: load one ship sheet (+ v1a as the always-ready fallback). */
+  function ensureShip(scene, id) {
+    if (!scene) return 0;
+    var list = [];
+    var v1 = shipTask('v1a');
+    if (v1) list.push(v1);
+    var eq = id;
+    if (!eq) {
+      try { var sk = LDD.equippedSkin(); eq = sk && sk.id; } catch (e) { eq = ''; }
+    }
+    var t = shipTask(eq);
+    if (t) list.push(t);
+    return enqueue(scene, list);
+  }
+
   function shipKeys() {
     var out = [];
     var kinds = ['ship', 'showroom', 'legendary'];
@@ -208,6 +240,13 @@ window.LDD = window.LDD || {};
         try { scene.paintLevels(); } catch (e) { /* map stays as it is */ }
         scene._artRepaint = false;
       }
+    }
+    // Mission 8: a ship sheet arrived -> swap the player ship (or the menu
+    // hero) to the equipped picture at once.
+    if (scene.mode === 'menu') {
+      if (scene.paintHero) { try { scene.paintHero(); } catch (e3) { /* hero stays */ } }
+    } else if (scene.syncShipArt) {
+      try { scene.syncShipArt(); } catch (e4) { /* ship stays */ }
     }
   }
 
@@ -323,6 +362,13 @@ window.LDD = window.LDD || {};
       wanted[g] = true;
       list = list.concat(galaxyKeys(g));
     }
+    // the equipped ship must always be among the pictures a run can show
+    var v1 = shipTask('v1a');
+    if (v1) list.push(v1);
+    var eq = '';
+    try { var sk = LDD.equippedSkin(); eq = sk && sk.id; } catch (e) { eq = ''; }
+    var st = shipTask(eq);
+    if (st) list.push(st);
     return enqueue(scene, list);
   }
 
@@ -370,6 +416,7 @@ window.LDD = window.LDD || {};
     ensureBosses: function (scene) { return ensureBosses(scene || currentScene()); },
     ensureAll: function (scene) { return ensureAll(scene || currentScene()); },
     ensureShips: function (scene) { return ensureShips(scene || currentScene()); },
+    ensureShip: function (id, scene) { return ensureShip(scene || currentScene(), id); },
     done: function () { return doneGalaxies(currentScene()); },
     shipsDone: function () { return shipsDone(currentScene()); },
     state: function () {
@@ -425,12 +472,58 @@ window.LDD = window.LDD || {};
     return baseStartLevel.apply(this, arguments);
   };
 
+  function equippedId() {
+    try { var sk = LDD.equippedSkin(); return sk && sk.id; } catch (e) { return ''; }
+  }
+
   var baseStartGame = GameScene.prototype.startGame;
-  GameScene.prototype.startGame = function (daily, level) {
-    if (level && level > 0) ensureGalaxy(this, LDD.levelGalaxy ? LDD.levelGalaxy(level) : 1, true);
-    else ensureAll(this);
+  GameScene.prototype.startGame = function (daily, level, weekly) {
+    ensureShip(this, equippedId());
+    if (level && level > 0) {
+      ensureGalaxy(this, LDD.levelGalaxy ? LDD.levelGalaxy(level) : 1, true);
+    } else {
+      // Mission 8: a mode without a stage (weekly / daily / endless / crazy)
+      // shows the player's own galaxy: load that picture first, then the rest
+      // of the art those modes can use.
+      ensureGalaxy(this, (LDD.currentGalaxy && LDD.currentGalaxy()) || 1, true);
+      ensureAll(this);
+    }
     return baseStartGame.apply(this, arguments);
   };
+
+  // Mission 8: the equipped ship sheet loads as soon as the skin is applied,
+  // the ship is drawn, the run resets or the menu refreshes (never waits for
+  // the MY FLEET screen to open).
+  var baseApplySkin = GameScene.prototype.applySkin;
+  if (baseApplySkin) {
+    GameScene.prototype.applySkin = function () {
+      ensureShip(this, equippedId());
+      return baseApplySkin.apply(this, arguments);
+    };
+  }
+  var baseDrawShip = GameScene.prototype.drawShip;
+  if (baseDrawShip) {
+    GameScene.prototype.drawShip = function () {
+      ensureShip(this, equippedId());
+      return baseDrawShip.apply(this, arguments);
+    };
+  }
+  var baseResetRun = GameScene.prototype.resetRun;
+  if (baseResetRun) {
+    GameScene.prototype.resetRun = function () {
+      ensureShip(this, equippedId());
+      return baseResetRun.apply(this, arguments);
+    };
+  }
+  var baseRefreshMenu = GameScene.prototype.refreshMenu;
+  if (baseRefreshMenu) {
+    GameScene.prototype.refreshMenu = function () {
+      ensureShip(this, equippedId());
+      var r = baseRefreshMenu.apply(this, arguments);
+      if (this.paintHero) { try { this.paintHero(); } catch (e) { /* hero stays */ } }
+      return r;
+    };
+  }
 
   // BOSS RUSH: its pick board lists every beaten boss, so bring in all boss
   // pictures when the board (or a run) opens; the board repaints when they land.

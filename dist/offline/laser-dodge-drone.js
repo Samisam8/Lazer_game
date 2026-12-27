@@ -170,7 +170,7 @@ window.LDD = window.LDD || {};
     g.clear();
 
     if (hasArt) {
-      if (!this.droneArt) this.droneArt = this.add.image(bx, by, tex).setDepth(8);
+      if (!this.droneArt) this.droneArt = this.add.image(bx, by, tex).setDepth(7.5);
       if (this.droneArt.texture.key !== tex) this.droneArt.setTexture(tex);
       this.droneArt
         .setPosition(bx, by)

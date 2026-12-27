@@ -1,7 +1,7 @@
 // Mission 7 — one script bundle instead of 77 separate requests.
 // Reads tools/game-scripts.json (load order) and joins the files into
 // dist/game/laser-dodge-all.js. Each file keeps its own contents; the index
-// page loads Phaser + this one bundle with ?v=11.
+// page loads Phaser + this one bundle with ?v=12.
 // Run from the repo root:  node tools/build-bundle.mjs
 import fs from 'fs';
 import path from 'path';

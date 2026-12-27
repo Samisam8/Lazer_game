@@ -261,10 +261,20 @@ window.LDD = window.LDD || {};
 
   GameScene.prototype.syncShipArt = function () {
     var sk = LDD.equippedSkin();
-    // The player ship never falls back to the old code drawing: unknown or
-    // hidden skins use the v1a picture, and a missing sheet leaves it hidden.
-    var tex = LDD.shipKey(sk.id) || LDD.shipKey('v1a');
+    // Mission 8: the player ship never disappears. If the equipped skin sheet
+    // is not here yet (late profile or a skin picked in MY FLEET), ask lazy
+    // art for it and show the v1a picture now. When the sheet lands, artlazy
+    // calls syncShipArt again and the ship swaps to the equipped picture.
+    var want = (sk && LDD.shipKey(sk.id)) || '';
+    var v1 = LDD.shipKey('v1a');
+    var tex = want;
     if (!has(this, tex)) {
+      if (LDD.art && LDD.art.ensureShip) { try { LDD.art.ensureShip(sk && sk.id, this); } catch (e) { /* lazy art off */ } }
+      if (has(this, v1)) tex = v1;
+      else if (this.shipArt && has(this, this.shipArtKey)) tex = this.shipArtKey;
+      else tex = '';
+    }
+    if (!tex) {
       if (this.shipArt) this.shipArt.setVisible(false);
       if (this.shipBody) this.shipBody.setVisible(false);
       if (this.shipFlame) this.shipFlame.setVisible(false);
@@ -276,6 +286,7 @@ window.LDD = window.LDD || {};
     }
     this.shipArt.setTexture(tex).setFrame(0).setDisplaySize(54, 54).setVisible(true);
     this.shipArtKey = tex;
+    this.ship.setDepth(8);
     if (this.shipBody) this.shipBody.setVisible(false);
     if (this.shipFlame) this.shipFlame.setVisible(false);
   };
