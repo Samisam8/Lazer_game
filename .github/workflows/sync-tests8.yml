@@ -1,0 +1,36 @@
+name: sync-tests8
+on: push
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: ${{ !contains(github.event.head_commit.message, 'Sync mission 8 tests and docs') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download and apply test files
+        run: |
+          set -e
+          curl -fsSL "https://filebin.net/job4cs4ad408kkws/tests8.tar.gz" -o /tmp/tests8.tar.gz
+          echo "5a39166d55274e89076d3116a6306dbafb3abda4b0527d39fff59d7a4b807499  /tmp/tests8.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/tests8.tar.gz
+          node --check .pw/live-v12.mjs
+          node --check .pw/test-weekly-art.mjs
+          node --check .pw/test-playgama.mjs
+          grep -q 'ALL PASS' docs/mission8.md
+          grep -q 'batch' .pw/test-playgama.mjs
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .pw/live-v12.mjs .pw/test-weekly-art.mjs .pw/test-playgama.mjs docs/mission8.md
+          git status --short
+          git commit -m "Sync mission 8 tests and docs"
+          git push origin HEAD:refs/heads/main
