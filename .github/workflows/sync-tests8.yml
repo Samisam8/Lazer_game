@@ -4,7 +4,7 @@ permissions:
   contents: write
 jobs:
   sync:
-    if: ${{ !startsWith(github.event.head_commit.message, 'ci:') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'ci:') && !startsWith(github.event.head_commit.message, 'Remove temporary') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
