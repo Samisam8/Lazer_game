@@ -4,7 +4,7 @@ permissions:
   contents: write
 jobs:
   sync:
-    if: ${{ !contains(github.event.head_commit.message, 'Sync mission 8 tests and docs') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'ci:') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +24,7 @@ jobs:
           node --check .pw/test-weekly-art.mjs
           node --check .pw/test-playgama.mjs
           grep -q 'ALL PASS' docs/mission8.md
-          grep -q 'batch' .pw/test-playgama.mjs
+          grep -q 'waitForFunction' .pw/test-playgama.mjs
       - name: Commit and push
         run: |
           set -e
