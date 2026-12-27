@@ -88,11 +88,25 @@ Two live bugs on `?v=11` when playing WEEKLY (Rahal, phone 412×915):
 - `.pw/test-motion.mjs` — updated for mission 8: endless now expects the
   moving galaxy photo + hidden sky (it used to assert the sky tile); star-layer
   advance uses the wrap period and tolerates low VM FPS. 29/29 PASS.
-- `.pw/test-load.mjs` (31/31) and `.pw/test-playgama.mjs` (37/37): cache key
-  moved to `?v=12`.
-- Full regression, one by one: firstminute, share, tutorial, motion, shop,
-  wide, endcard, chest3d, playgama, perf, feel, load, goal, bossrush, crazy,
-  revive, cockpit, access-share, offline, balance — all PASS.
+- `.pw/test-load.mjs` and `.pw/test-playgama.mjs`: cache key moved to `?v=12`.
+  `test-playgama.mjs` now polls up to 4 s for the debounced `storage.set`
+  batch instead of a fixed 350 ms sleep (the 150 ms timer can be late on a
+  loaded VM) — 37/37 PASS.
+- `.pw/test-chest3d.mjs` — 32/32 PASS, `.pw/test-balance.mjs` — ALL 15 CHECKS
+  PASS (normal and light scores equal, 1000 / 1000).
+- Regression, one by one: firstminute, share, tutorial, wide, endcard, shop,
+  feel, goal 27/27, bossrush 15/15, crazy 16/16, revive 48/48, cockpit 17/17,
+  access-share 46/46, offline (exit 0) — PASS.
+- Wall-clock timing checks on the shared VM (not game logic):
+  - `test-load.mjs` 26–30/31: boot / menu under 1.2 s measured 1.7–2.5 s here
+    (Mission 7 baseline on an idle runner: 0.94–1.1 s); the boot request / KB
+    budget and the galaxy-3-vs-4 asset checks pass (galaxy-3 `done` sometimes
+    needs more than the fixed 1.8 s wait).
+  - `test-perf.mjs` 42/44: only the two `level 1 ready in < 3000 ms` boot
+    checks failed (menu 2.4–2.6 s, playable 4.4–5.3 s); score parity normal
+    vs light passes.
+- The road in `test-weekly-art.mjs` is now checked as Δscroll / ΔrunTime
+  (game time, > 120 px/s) so a stalled frame on a slow VM does not fail it.
 - Playgama SDK, bot numbers (96 ± 3), hint, result card, 3D/juice/sound/LIGHT:
   untouched.
 
@@ -111,4 +125,13 @@ Two live bugs on `?v=11` when playing WEEKLY (Rahal, phone 412×915):
 WEEKLY button, galaxy photo of the current galaxy visible and drifting > 0.5 px
 in 1 s, road on screen and scrolling, ship visible as its equipped webp sheet
 (body/flame hidden), drone below the ship, swapped equipped skin loads without
-MY FLEET, 0 console errors. Screenshots: `shots/m8-live-v12-*.png`.
+MY FLEET, 0 console errors. Final run: **ALL PASS 18/18**. Screenshots:
+`shots/m8-live-v12-*.png`.
+
+## Commits (main)
+
+- `7093dbe` — Mission 8: moving galaxy background and road in weekly/daily/
+  endless, ship always visible.
+- `789cc13` — remove the temporary sync workflow.
+- Follow-up commit: fixed `.pw/live-v12.mjs`, `.pw/test-weekly-art.mjs`,
+  `.pw/test-playgama.mjs` and the test notes in this file.

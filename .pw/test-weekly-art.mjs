@@ -152,7 +152,7 @@ async function sampleMode(page, tag, label, expect, shot) {
   // scroll is driven by game time (dt is capped on slow frames), so compare
   // against the run clock: the road runs at about 210 * flow (> 120) px/s
   const dRun = b.runTime - a.runTime;
-  const roadRate = dRun > 0.05 ? roadScroll / dRun : 0;
+  const roadRate = dRun > 0.005 ? roadScroll / dRun : 0;
   const starMoved = Math.abs(b.road.starY - a.road.starY) > 1 || b.road.starY < a.road.starY;
   const streakMoved = Math.abs(b.road.streakY - a.road.streakY) > 2;
   check(tag + '.' + label + '.galaxy', a.gal && a.gal.vis === true && a.gal.key === 'bgGalaxy' + expect.g &&

@@ -91,25 +91,31 @@ for (const [w, h, tag] of [[412, 915, '412'], [1280, 800, '1280']]) {
   await page.waitForTimeout(350);
   await page.evaluate(() => {
     const sc = window.__lddGame.scene.scenes[0];
-    if (sc.mode !== 'play') sc.startWeekly();
+    // the button already starts WEEKLY; make sure the run is really weekly
+    if (!(sc.mode === 'play' && sc.weekly)) sc.startWeekly();
     sc.introT = 0; if (sc.introLayer) sc.introLayer.setVisible(false); if (sc.introCard) sc.closeIntro();
     sc.invulnMs = 1e9; if (sc.power) sc.power.shield = 999;
   });
   await page.waitForFunction(() => {
     const sc = window.__lddGame.scene.scenes[0];
-    return !!(sc.galaxyBgA && sc.galaxyBgA.visible);
-  }, null, { timeout: 10000 }).catch(() => {});
+    return !!(sc.mode === 'play' && sc.weekly && sc.galaxyBgA && sc.galaxyBgA.visible);
+  }, null, { timeout: 15000 }).catch(() => {});
   const a = await sample(page);
   await page.waitForTimeout(1000);
   const bb = await sample(page);
-  const dx = Math.abs(bb.gal.x - a.gal.x), dy = Math.abs(bb.gal.y - a.gal.y), ds = Math.abs(bb.gal.s - a.gal.s);
+  const ga = a.gal || { x: 0, y: 0, s: 0 }, gb = bb.gal || { x: 0, y: 0, s: 0 };
+  const dx = Math.abs(gb.x - ga.x), dy = Math.abs(gb.y - ga.y), ds = Math.abs(gb.s - ga.s);
   check(tag + ' live: ?v=12 bundle + Phaser, zero ?v=11, no v=11 request',
     a.scriptsV12 >= 2 && a.bundle === 1 && a.scriptsV11 === 0 && !reqs.some(r => /[?&]v=11\b/.test(r)), { v12: a.scriptsV12, v11: a.scriptsV11, bundle: a.bundle });
   check(tag + ' live: WEEKLY run (mode play, weekly true, not campaign)',
     a.mode === 'play' && a.weekly === true && a.daily === false && a.campaign === false, a);
+  const galaxyConds = {
+    gal: !!a.gal, vis: !!(a.gal && a.gal.vis === true), key: !!(a.gal && a.gal.key === 'bgGalaxy' + a.g),
+    depth: !!(a.gal && a.gal.depth === -2), sky: a.skyVis === false, drift: Math.max(dx, dy) > 0.5
+  };
   check(tag + ' live: WEEKLY galaxy photo visible (bgGalaxyN of current galaxy, depth -2), sky hidden, drifts > 0.5 px in 1 s',
-    a.gal && a.gal.vis === true && a.gal.key === 'bgGalaxy' + a.g && a.g.depth === -2 && a.skyVis === false &&
-    Math.max(dx, dy) > 0.5, { a: a.gal, bb: bb.gal, dx, dy, ds, g: a.g, sky: a.skyVis });
+    galaxyConds.gal && galaxyConds.vis && galaxyConds.key && galaxyConds.depth && galaxyConds.sky && galaxyConds.drift,
+    { a: a.gal, bb: bb.gal, dx, dy, ds, g: a.g, sky: a.skyVis, conds: galaxyConds });
   check(tag + ' live: WEEKLY road is on screen (not in the map container) and scrolls',
     a.road.parent === null && a.road.vis === true && a.road.depth === 0 && a.road.cmds > 200 && bb.road.scroll - a.road.scroll > 15, { a: a.road, b: bb.road });
   check(tag + ' live: ship is a visible webp sheet of the equipped skin, no code drawing (body/flame hidden)',

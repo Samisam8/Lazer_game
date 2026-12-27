@@ -160,7 +160,13 @@ const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-gpu', 
     localStorage.setItem('laserdash.coins.v1', '8123');
     localStorage.setItem('laserdash.best.v1', '4567');
   });
-  await page.waitForTimeout(350);
+  // the flush is debounced (150 ms): wait for the batched call (a slow VM can
+  // delay the timer past a fixed 350 ms sleep)
+  await page.waitForFunction(() => {
+    const st = (window.__pg && window.__pg.sets) || [];
+    return st.some(x => x.k.includes('laserdash.coins.v1') && x.k.includes('laserdash.best.v1'));
+  }, null, { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(120);
   const st = await page.evaluate(() => window.__pg.sets.slice());
   const batch = st.find(x => x.k.includes('laserdash.coins.v1') && x.k.includes('laserdash.best.v1'));
   check('storage: write goes to bridge.storage.set in one batched call',
