@@ -1,0 +1,81 @@
+name: sync-piece7
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download and verify bundle
+        run: |
+          set -e
+          curl -fsSL "https://filebin.net/ldd7m7x1798334041/piece7.tar.gz" -o /tmp/piece7.tar.gz
+          echo "9a58a4dd3c8438f4d114bac625ae3415880ffbf22ed6dd5b3900887e1009b031  /tmp/piece7.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/piece7.tar.gz
+          for f in laser-dodge-all.js laser-dodge-artlazy.js laser-dodge-bossrush.js laser-dodge-sprites.js laser-dodge-menu-art.js laser-dodge-perf.js laser-dodge-pickups.js laser-dodge-crates.js laser-dodge-dailych.js laser-dodge-core.js laser-dodge-loading.js laser-dodge-chest3d.js; do node --check "$f"; done
+          node --check .pw/test-load.mjs
+          node --check .pw/test-perf.mjs
+          node --check .pw/test-playgama.mjs
+          node --check .pw/test-motion.mjs
+          node --check .pw/test-bossrush.mjs
+          node --check .pw/test-access-share.mjs
+          node --check .pw/live-v11.mjs
+          node --check tools/build-bundle.mjs
+          node --check tools/build-offline.mjs
+          python3 -m py_compile tools/build-atlas.py
+          test -f docs/mission7.md
+          test -f docs/load-report-before.md
+          test -f docs/load-before.json
+          test -f docs/load-after.json
+          node -e "JSON.parse(require('fs').readFileSync('docs/load-before.json','utf8')); JSON.parse(require('fs').readFileSync('docs/load-after.json','utf8'))"
+          test -f assets/atlas/small.webp
+          test -f assets/atlas/small.json
+          node -e "const c=JSON.parse(require('fs').readFileSync('tools/game-scripts.json','utf8')); const l=Array.isArray(c)?c:(c.scripts||c.files); if(!l||l.length!==77) { console.error('scripts', l&&l.length); process.exit(1); } console.log('scripts ok', l.length);"
+          node -e "const c=JSON.parse(require('fs').readFileSync('assets/atlas/small.json','utf8')); const n=Object.keys(c.frames||{}).length; if(n!==8) { console.error('frames', n); process.exit(1); } console.log('atlas frames ok', n);"
+          test "$(grep -o '?v=11' index.html | wc -l)" = "9"
+          test "$(grep -o '?v=10' index.html | wc -l)" = "0"
+          grep -q 'laser-dodge-all.js?v=11' index.html
+          grep -q 'assets/vendor/phaser.min.js?v=11' index.html
+          grep -q 'LDD.art' laser-dodge-artlazy.js
+          ! grep -q 'BATCH2' laser-dodge-perf.js
+          echo "bundle ok v11=$(grep -o '?v=11' index.html | wc -l)"
+      - name: Build offline and Playgama zip
+        run: |
+          set -e
+          node tools/build-offline.mjs
+          rm -f dist/lazer-dodge-playgama.zip dist/lazer-dodge-playgama-new.zip
+          zip -rq dist/lazer-dodge-playgama.zip index.html style.css playgama-bridge-config.json laser-dodge-*.js assets
+          echo "sizes offline=$(stat -c%s dist/lazer-dodge-offline.zip) playgama=$(stat -c%s dist/lazer-dodge-playgama.zip) bundle=$(stat -c%s laser-dodge-all.js)"
+      - name: Verify artifacts
+        run: |
+          set -e
+          test -f dist/offline/index.html
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'laser-dodge-all.js'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'laser-dodge-artlazy.js'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'assets/atlas/small.webp'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'assets/atlas/small.json'
+          unzip -l dist/lazer-dodge-playgama.zip | grep -q 'playgama-bridge-config.json'
+          unzip -p dist/lazer-dodge-playgama.zip index.html | grep -q 'bridge.playgama.com'
+          unzip -p dist/lazer-dodge-playgama.zip index.html | grep -q 'laser-dodge-all.js?v=11'
+          ! unzip -p dist/lazer-dodge-playgama.zip index.html | grep -q '?v=10'
+          unzip -l dist/lazer-dodge-offline.zip | grep -q 'laser-dodge-all.js'
+          unzip -l dist/lazer-dodge-offline.zip | grep -q 'laser-dodge-offline-assets.js'
+          unzip -p dist/lazer-dodge-offline.zip index.html | grep -q 'laser-dodge-offline-assets.js'
+          ! unzip -p dist/lazer-dodge-offline.zip index.html | grep -q 'bridge.playgama.com'
+          echo "artifacts ok"
+      - name: Commit and push
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html style.css laser-dodge-*.js assets/atlas/small.webp assets/atlas/small.json tools/build-atlas.py tools/build-bundle.mjs tools/build-offline.mjs tools/game-scripts.json docs/mission7.md docs/load-report-before.md docs/load-before.json docs/load-after.json .pw/test-load.mjs .pw/test-perf.mjs .pw/test-playgama.mjs .pw/test-motion.mjs .pw/test-bossrush.mjs .pw/test-access-share.mjs .pw/live-v11.mjs dist/offline dist/lazer-dodge-playgama.zip dist/lazer-dodge-offline.zip
+          git status --short | head -40
+          git commit -m "Mission 7: faster loading (one bundle, small atlas, per-galaxy lazy art)" -m "Serve the 77 game scripts as one laser-dodge-all.js file and preload Phaser + bundle; move 8 small pictures (pickups, crates, chests) into one WebP/JSON atlas (worst PSNR 39.5 dB); load only the player's galaxy + the next one after play and open ships/showroom art on demand; preload only the menu and current-galaxy pictures at boot; remove the 160 ms overlay delay; bump every cache key to ?v=11; add test-load, update test-perf and test-playgama; rebuild offline and Playgama zips."
+          git push origin HEAD:refs/heads/main
