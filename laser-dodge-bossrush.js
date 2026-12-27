@@ -179,6 +179,7 @@ window.LDD = window.LDD || {};
   }
 
   GameScene.prototype.startBossRush = function (bossId) {
+    if (LDD.art && LDD.art.ensureBosses) LDD.art.ensureBosses(this);
     var b = findBoss(bossId);
     if (!b || !bossBeaten(b.n)) return false;
     hideResult(this);
@@ -642,6 +643,7 @@ window.LDD = window.LDD || {};
   };
 
   GameScene.prototype.openBossRushBoard = function () {
+    if (LDD.art && LDD.art.ensureBosses) LDD.art.ensureBosses(this);
     if (!this.brBoardLayer) return;
     this.bossRushOpen = true;
     this.paintBossRushBoard();

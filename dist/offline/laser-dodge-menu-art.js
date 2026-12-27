@@ -33,12 +33,14 @@ window.LDD = window.LDD || {};
 
   /* -------------------------------------------------------------- preload --- */
 
-  // Only the home picture, the sky and galaxy 1 load before PLAY appears.
-  // The map, galaxies 2-10 and the other art load later (see laser-dodge-perf.js).
+  // Before PLAY the menu picture and the player's own galaxy picture load
+  // only, so level 1 of that galaxy shows its picture at once. The sky, the
+  // next galaxy, enemy and boss art load after PLAY, galaxy by galaxy (see
+  // laser-dodge-artlazy.js).
   GameScene.prototype.preload = function () {
     this.load.image('bgMenu', LDD.asset('assets/bg-menu.jpg'));
-    this.load.image('bgSpace', LDD.asset('assets/bg-space.jpg'));
-    this.load.image('bgGalaxy1', LDD.asset('assets/bg/galaxy1.webp'));
+    var pg = (LDD.currentGalaxy && LDD.currentGalaxy()) || 1;
+    this.load.image('bgGalaxy' + pg, LDD.asset('assets/bg/galaxy' + pg + '.webp'));
   };
 
   /* --------------------------------------------------------------- scrim ---- */
@@ -78,7 +80,7 @@ window.LDD = window.LDD || {};
     this.radarG = this.add.graphics().setDepth(53).setVisible(false);
     // Piece 39: the menu hero ship is the equipped ship webp (frame 0 of its
     // sprite sheet), never a code drawing. Missing picture -> nothing shown.
-    this.heroImg = this.add.image(W / 2, (this.uiOff || 0) + HERO_Y, 'bgSpace')
+    this.heroImg = this.add.image(W / 2, (this.uiOff || 0) + HERO_Y, 'bgMenu')
       .setDepth(54).setVisible(false).setDisplaySize(74, 74);
     this.menuBgT = 0;
     this.layoutHomeArt();
@@ -130,6 +132,8 @@ window.LDD = window.LDD || {};
   /* ------------------------------------------------------------------ sky --- */
 
   GameScene.prototype.buildSky = function () {
+    if (!this.textures.exists('bgSpace')) { this.sky = null; return; }
+    if (this.sky) { this.sky.destroy(); this.sky = null; }
     this.sky = this.add.tileSprite(W / 2, this.H / 2, W, this.H, 'bgSpace')
       .setDepth(-1).setAlpha(0.5).setVisible(false);
     this.skyY = 0;

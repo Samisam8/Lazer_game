@@ -146,7 +146,8 @@ window.LDD = window.LDD || {};
   GameScene.prototype.preload = function () {
     basePreload.apply(this, arguments);
     for (var i = 0; i < ART.length; i++) {
-      if (!this.textures.exists(ART[i].tex)) this.load.image(ART[i].tex, LDD.asset(ART[i].src));
+      if (LDD.atlasTex) LDD.atlasTex(this, ART[i].tex, ART[i].src);
+      else if (!this.textures.exists(ART[i].tex)) this.load.image(ART[i].tex, LDD.asset(ART[i].src));
     }
   };
 

@@ -9,9 +9,7 @@
  *  changes presentation: fewer particles, no big additive glow layers, and
  *  a draw cap on shots and enemies (logic lists are untouched).
  *
- *  Lazy art: boot loads only the home picture, the sky, galaxy 1 and the
- *  equipped ship. Enemies, bosses, map, other ships, galaxies and towers
- *  load in two idle batches after the PLAY screen is visible.
+ *  Lazy art (galaxy by galaxy) lives in laser-dodge-artlazy.js (mission 7).
  * ========================================================================== */
 
 window.LDD = window.LDD || {};
@@ -273,138 +271,6 @@ window.LDD = window.LDD || {};
     if (fps < LOW_FPS) enterLight('fps', scene);
   }
 
-  /* ------------------------------------------------------------ lazy art ---- */
-
-  function uniqueFiles(kind) {
-    var table = LDD.SPRITE_FILES && LDD.SPRITE_FILES[kind];
-    var seen = {};
-    var out = [];
-    for (var k in table) {
-      if (!table.hasOwnProperty(k)) continue;
-      if (seen[table[k]]) continue;
-      seen[table[k]] = 1;
-      out.push(table[k]);
-    }
-    return out;
-  }
-
-  function sheetTask(kind, file) {
-    return function (scene) {
-      var key = LDD.spriteTextureKey(kind, file);
-      if (scene.textures.exists(key)) return false;
-      var size = LDD.SPRITE_FRAME[kind];
-      scene.load.spritesheet(
-        key,
-        LDD.asset('assets/sprite/' + LDD.SHEET_FOLDERS[kind] + '/' + file + '.webp'),
-        { frameWidth: size, frameHeight: size }
-      );
-      return true;
-    };
-  }
-
-  function imageTask(key, src) {
-    return function (scene) {
-      if (scene.textures.exists(key)) return false;
-      scene.load.image(key, LDD.asset(src));
-      return true;
-    };
-  }
-
-  function tasksFor(kind) {
-    var files = uniqueFiles(kind);
-    var out = [];
-    for (var i = 0; i < files.length; i++) out.push(sheetTask(kind, files[i]));
-    return out;
-  }
-
-  var BATCH1 = [].concat(
-    tasksFor('enemy'),
-    tasksFor('boss'),
-    [imageTask(LDD.DREAD_KEYS.tex, 'assets/sprite/bosses/' + LDD.DREAD_KEYS.file + '.webp')],
-    [imageTask('bgMap', 'assets/bg-map.jpg')]
-  );
-
-  var BATCH2 = [];
-  (function buildBatch2() {
-    var kinds = ['ship', 'showroom', 'legendary'];
-    for (var i = 0; i < kinds.length; i++) BATCH2 = BATCH2.concat(tasksFor(kinds[i]));
-    for (var g = 2; g <= 10; g++) {
-      BATCH2.push(imageTask('bgGalaxy' + g, 'assets/bg/galaxy' + g + '.webp'));
-    }
-    var towers = LDD.TOWER_FILES || [];
-    for (var t = 0; t < towers.length; t++) {
-      BATCH2.push(imageTask('sp_tower_' + (t + 1), 'assets/tower/' + towers[t] + '.webp'));
-    }
-    // Wingman drone pictures (tiny files): ready before the player needs them.
-    for (var dl = 1; dl <= 3; dl++) {
-      BATCH2.push(imageTask('sp_drone_' + dl, 'assets/sprite/drone/drone_' + dl + '.webp'));
-    }
-  })();
-
-  function loaderBusy(scene) {
-    var l = scene.load;
-    if (!l) return false;
-    if (typeof l.isLoading === 'function') return l.isLoading();
-    return !!l.isLoading;
-  }
-
-  function runBatch(scene, tasks, done) {
-    if (!scene || !scene.load || !scene.sys || !scene.sys.isActive()) {
-      if (done) done();
-      return;
-    }
-    if (loaderBusy(scene)) {
-      setTimeout(function () { runBatch(scene, tasks, done); }, 70);
-      return;
-    }
-    var added = 0;
-    for (var i = 0; i < tasks.length; i++) {
-      try { if (tasks[i](scene)) added++; } catch (e) { /* skip one file */ }
-    }
-    if (!added) {
-      if (done) done();
-      return;
-    }
-    scene.load.once('complete', function () { if (done) done(); });
-    scene.load.start();
-  }
-
-  function scheduleLazy(scene) {
-    if (!scene || scene._perfLazyDone) return;
-    scene._perfLazyDone = true;
-
-    var kick1 = function () {
-      if (scene._perfBatch1Started) return;
-      scene._perfBatch1Started = true;
-      runBatch(scene, BATCH1, function () {
-        var go2 = function () { runBatch(scene, BATCH2, null); };
-        if (typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(function () { setTimeout(go2, 60); }, { timeout: 700 });
-        } else {
-          setTimeout(go2, 320);
-        }
-      });
-    };
-    scene._perfKick1 = kick1;
-    // first paint of the PLAY screen comes first; then start loading
-    setTimeout(kick1, 140);
-  }
-
-  var baseStartLevel = GameScene.prototype.startLevel;
-  if (baseStartLevel) {
-    GameScene.prototype.startLevel = function () {
-      if (this._perfKick1) this._perfKick1();
-      return baseStartLevel.apply(this, arguments);
-    };
-  }
-  var baseStartGame = GameScene.prototype.startGame;
-  if (baseStartGame) {
-    GameScene.prototype.startGame = function () {
-      if (this._perfKick1) this._perfKick1();
-      return baseStartGame.apply(this, arguments);
-    };
-  }
-
   /* --------------------------------------------------------- scene hooks ---- */
 
   var baseCreate = GameScene.prototype.create;
@@ -412,7 +278,6 @@ window.LDD = window.LDD || {};
     baseCreate.apply(this, arguments);
     wrapSceneEmitters(this);
     applyVisuals(this);
-    scheduleLazy(this);
   };
 
   var baseUpdate = GameScene.prototype.update;

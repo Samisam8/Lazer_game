@@ -39,7 +39,7 @@ async function open(browser, w, h, opt = {}) {
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Cross-Origin-Opener-Policy')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
-  await page.route('**/poki-sdk.js*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stub */' }));
+  await page.route('**/playgama-bridge.js*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '/* off in tests */' }));
   await page.addInitScript(seedScript(opt), opt);
   await page.goto(BASE + '&t=' + Date.now(), { waitUntil: 'load' });
   await page.waitForFunction(() => {
@@ -81,6 +81,10 @@ async function open(browser, w, h, opt = {}) {
     window.__home = function (x, y) { sc.clickHome({ x: x, y: y + (sc.uiOff || 0) }); };
     window.__btn = function (x, y) { sc.clickButtons({ x: x, y: y + (sc.uiOff || 0) }, sc.uiOff || 0); };
   });
+  // Random boss phases (piece 34): a random plan may summon adds. Pin a plan
+  // without SUMMON here so the "no other foes" checks below stay exact; Boss
+  // Rush with random plans is covered by test-bossphases.mjs.
+  await page.evaluate(() => { if (window.LDD && window.LDD.bossphases) window.LDD.bossphases.force(['spread', 'spiral', 'charge']); });
   return { ctx, page, errors };
 }
 
@@ -511,6 +515,23 @@ const browser = await chromium.launch();
     };
   });
   await shot(page, 'bossrush-board-412');
+  // Mission 7: boss pictures load on demand (BOSS RUSH board), so wake the
+  // loop until the cards carry their picture, then read the repainted cards.
+  await page.evaluate(() => window.__lddGame.loop.wake());
+  await page.waitForFunction(() => {
+    const sc = window.__lddGame.scene.scenes[0];
+    const c = sc._brCards || [];
+    return c.length > 0 && c.every(x => x.tex && sc.textures.exists(x.tex));
+  }, null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__lddGame.loop.sleep());
+  board.cards = await page.evaluate(() => {
+    const sc = window.__lddGame.scene.scenes[0];
+    return (sc._brCards || []).map(c => ({
+      key: c.key, n: c.n, name: c.name ? c.name.text : '', best: c.best ? c.best.text : '', tex: c.tex,
+      texOk: !!c.tex && sc.textures.exists(c.tex), x: c.rect.x, y: c.rect.y, w: c.rect.w, h: c.rect.h
+    }));
+  });
   const cardsOk = board.cards.length === 3 && board.cards[0].key === 'dread' && board.cards[1].key === 'ignis' && board.cards[2].key === 'bio' &&
     board.cards[0].name === 'DREADNOUGHT' && board.cards[1].name === 'IGNIS CORE' && board.cards[2].name === 'BIO-MATRIARCH' &&
     board.cards[0].best === 'BEST ' + fmt(board.bestDread) && board.bestDread > 0 &&
@@ -678,6 +699,22 @@ const browser = await chromium.launch();
       cards: st.cards.map(c => ({ key: c.key, name: c.name, best: c.best, tex: c.tex, texOk: !!c.tex && sc.textures.exists(c.tex), x: c.x, y: c.y, w: c.w, h: c.h })),
       W: L.W, H: sc.H, uiOff: sc.uiOff, layerY: sc.brBoardLayer ? sc.brBoardLayer.y : -1
     };
+  });
+  // Mission 7: wait for the on-demand boss pictures, then read the repainted cards.
+  await page.evaluate(() => window.__lddGame.loop.wake());
+  await page.waitForFunction(() => {
+    const sc = window.__lddGame.scene.scenes[0];
+    const c = sc._brCards || [];
+    return c.length > 0 && c.every(x => x.tex && sc.textures.exists(x.tex));
+  }, null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  await page.evaluate(() => window.__lddGame.loop.sleep());
+  board.cards = await page.evaluate(() => {
+    const sc = window.__lddGame.scene.scenes[0];
+    return (sc._brCards || []).map(c => ({
+      key: c.key, n: c.n, name: c.name ? c.name.text : '', best: c.best ? c.best.text : '', tex: c.tex,
+      texOk: !!c.tex && sc.textures.exists(c.tex), x: c.rect.x, y: c.rect.y, w: c.rect.w, h: c.rect.h
+    }));
   });
   await shot(page, 'bossrush-board-1280');
   const boardWOk = board.open === true && board.board.visible === true && board.board.title === 'BOSS RUSH' &&

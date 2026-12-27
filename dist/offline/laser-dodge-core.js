@@ -37,6 +37,22 @@ window.LDD = window.LDD || {};
     }
     return src;
   };
+  // Offline build: an atlas JSON is stored as a base64 data URI in the asset
+  // map. Decode it straight to an object so the atlas loader never needs XHR.
+  LDD.offlineJson = function (src) {
+    var map = window.LDD_OFFLINE_ASSETS;
+    var uri = map && map[src];
+    if (typeof uri !== 'string' || uri.indexOf('data:') !== 0) return null;
+    var comma = uri.indexOf(',');
+    if (comma < 0) return null;
+    try {
+      var bin = atob(uri.slice(comma + 1));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var text = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8').decode(bytes) : bin;
+      return JSON.parse(text);
+    } catch (e) { return null; }
+  };
 
   /* ==========================================================================
    * 1. TUNABLES

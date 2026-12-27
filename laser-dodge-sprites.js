@@ -100,10 +100,116 @@ window.LDD = window.LDD || {};
     return out;
   }
 
+  /* ------------------------------------------------------------ small atlas --- */
+  // Mission 7: the small pictures that boot needs (temporary weapons, crate
+  // pictures, daily-chest pictures) live in ONE atlas file
+  // (assets/atlas/small.webp + small.json). Loading it takes 2 requests instead
+  // of 8. Each atlas frame is registered under the old texture key, so the
+  // rest of the game keeps asking for 'pk_triple', 'crate_ok', 'sp_chest_closed'...
+  var ATLAS_KEY = 'atlasSmall';
+  var ATLAS_IMG = 'assets/atlas/small.webp';
+  var ATLAS_JSON = 'assets/atlas/small.json';
+  // texture key -> frame name inside small.json
+  var ATLAS_ALIAS = {
+    pk_beam: 'pk_beam', pk_homing: 'pk_homing', pk_triple: 'pk_triple',
+    crate_ok: 'crate_ok', crate_hurt: 'crate_hurt', crate_broken: 'crate_broken',
+    sp_chest_closed: 'chest_closed', sp_chest_open: 'chest_open'
+  };
+  LDD.ATLAS = { key: ATLAS_KEY, img: ATLAS_IMG, json: ATLAS_JSON, aliases: ATLAS_ALIAS, loaded: false };
+
+  function makeAlias(scene, key) {
+    if (scene.textures.exists(key)) return true;
+    if (!scene.textures.exists(ATLAS_KEY) || !ATLAS_ALIAS[key]) return false;
+    try {
+      var fr = scene.textures.get(ATLAS_KEY).get(ATLAS_ALIAS[key]);
+      if (!fr) return false;
+      scene.textures.addSpriteSheetFromAtlas(key, {
+        atlas: ATLAS_KEY, frame: ATLAS_ALIAS[key],
+        frameWidth: fr.cutWidth, frameHeight: fr.cutHeight
+      });
+      var t = scene.textures.get(key);
+      if (t && !t.has('__BASE')) {
+        var f = t.get('0') || t.frames && t.frames[t.firstFrame];
+        if (f) t.add('__BASE', 0, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
+      }
+    } catch (e) { return false; }
+    return scene.textures.exists(key);
+  }
+
+  /** Preload helper: queue a small picture from the atlas instead of its own file.
+   *  Returns true when the atlas owns this picture. Falls back to load.image
+   *  if the atlas was not queued (e.g. a scene built without the boot preload). */
+  LDD.atlasTex = function (scene, key, src) {
+    if (scene.textures.exists(key)) return true;
+    if (scene._atlasQueued) {
+      if (scene._atlasLoaded) {
+        if (makeAlias(scene, key)) return true;
+      } else {
+        if (!scene._atlasWanted) scene._atlasWanted = {};
+        scene._atlasWanted[key] = src;
+        return true;
+      }
+    }
+    scene.load.image(key, LDD.asset(src));
+    return false;
+  };
+
+  function buildAtlasTexture(scene) {
+    if (scene._atlasLoaded) return;
+    if (!scene._atlasImg || !scene._atlasJson) return;
+    if (!scene.textures.exists(ATLAS_KEY)) {
+      try { scene.textures.addAtlas(ATLAS_KEY, scene._atlasImg, scene._atlasJson); } catch (e) { /* fall through */ }
+    }
+    scene._atlasLoaded = true;
+    LDD.ATLAS.loaded = scene.textures.exists(ATLAS_KEY);
+    for (var k in ATLAS_ALIAS) {
+      if (Object.prototype.hasOwnProperty.call(ATLAS_ALIAS, k)) makeAlias(scene, k);
+    }
+    // safety net: anything wanted but missing from the atlas loads as its own file
+    for (var w in scene._atlasWanted) {
+      if (!Object.prototype.hasOwnProperty.call(scene._atlasWanted, w)) continue;
+      if (!scene.textures.exists(w)) {
+        try { scene.load.image(w, LDD.asset(scene._atlasWanted[w])); } catch (e2) { /* ignore */ }
+      }
+    }
+  }
+
+  function queueAtlas(scene) {
+    if (scene._atlasQueued || scene.textures.exists(ATLAS_KEY)) {
+      if (scene.textures.exists(ATLAS_KEY)) { scene._atlasQueued = true; scene._atlasLoaded = true; }
+      return;
+    }
+    scene._atlasQueued = true;
+    scene._atlasLoaded = false;
+    scene._atlasWanted = {};
+    scene._atlasImg = null;
+    scene._atlasJson = null;
+    var IMG_KEY = ATLAS_KEY + '__img';
+    var JSON_KEY = ATLAS_KEY + '__json';
+    // Offline build: the JSON is already in the asset map, decoded to an object.
+    var inline = LDD.offlineJson ? LDD.offlineJson(ATLAS_JSON) : null;
+    if (inline) scene._atlasJson = inline;
+    scene.load.image(IMG_KEY, LDD.asset(ATLAS_IMG));
+    if (!inline) scene.load.json(JSON_KEY, LDD.asset(ATLAS_JSON));
+    scene.load.on('filecomplete', function (key, type, payload) {
+      if (key === IMG_KEY) {
+        scene._atlasImg = payload && payload instanceof HTMLImageElement
+          ? payload
+          : (scene.textures.exists(IMG_KEY) ? scene.textures.get(IMG_KEY).getSourceImage() : payload);
+        buildAtlasTexture(scene);
+      } else if (key === JSON_KEY) {
+        scene._atlasJson = payload;
+        buildAtlasTexture(scene);
+      }
+    });
+  }
+
   /* -------------------------------------------------------------- preload --- */
 
-  // Boot loads only the equipped ship picture (and the v1a fallback). Enemies,
-  // bosses, other ships and showroom pictures load after PLAY appears.
+  // Boot loads only the equipped ship picture (and the v1a fallback) and the
+  // small atlas. Enemies, bosses, galaxy pictures and other ships load after
+  // PLAY appears, galaxy by galaxy (laser-dodge-artlazy.js) or when the fleet
+  // screen is opened.
   var SHEET_FOLDERS = { ship: 'ships', showroom: 'showroom', legendary: 'legendary', enemy: 'enemies', boss: 'bosses' };
   LDD.SHEET_FOLDERS = SHEET_FOLDERS;
   LDD.DREAD_KEYS = { tex: DREAD_TEX, clean: DREAD_CLEAN, file: DREAD_FILE };
@@ -112,16 +218,13 @@ window.LDD = window.LDD || {};
   var basePreload = GameScene.prototype.preload;
   GameScene.prototype.preload = function () {
     basePreload.call(this);
+    // one atlas for the small boot pictures (weapons, crates, chest, drones)
+    queueAtlas(this);
     var ids = ['v1a'];
     try {
       var sk = LDD.equippedSkin();
       if (sk && sk.id && ids.indexOf(sk.id) < 0) ids.push(sk.id);
     } catch (e) { /* fall back to v1a only */ }
-    // The three legendary ships are tiny: load them at boot, so a shop unlock
-    // shows the ship at once without waiting for the lazy art batches.
-    for (var lid in LEGENDARY) {
-      if (LEGENDARY.hasOwnProperty(lid) && ids.indexOf(lid) < 0) ids.push(lid);
-    }
     for (var n = 0; n < ids.length; n++) {
       var id = ids[n];
       var kind = SHIP[id] ? 'ship' : (SHOWROOM[id] ? 'showroom' : 'legendary');
@@ -136,7 +239,7 @@ window.LDD = window.LDD || {};
         { frameWidth: size, frameHeight: size }
       );
     }
-    // The wingman drone: only when it is already unlocked, so boot stays light.
+    // The wingman drone: only when it is already unlocked (never for a new player).
     if (LDD.droneUnlocked && LDD.droneUnlocked()) {
       for (var dl = 1; dl <= 3; dl++) {
         var dk = LDD.droneTexKey(dl);

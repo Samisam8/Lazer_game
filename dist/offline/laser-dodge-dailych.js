@@ -233,8 +233,13 @@ window.LDD = window.LDD || {};
   var basePreload = GameScene.prototype.preload;
   GameScene.prototype.preload = function () {
     basePreload.apply(this, arguments);
-    if (!this.textures.exists(TEX_CLOSED)) this.load.image(TEX_CLOSED, LDD.asset(FILE_CLOSED));
-    if (!this.textures.exists(TEX_OPEN)) this.load.image(TEX_OPEN, LDD.asset(FILE_OPEN));
+    if (LDD.atlasTex) {
+      LDD.atlasTex(this, TEX_CLOSED, FILE_CLOSED);
+      LDD.atlasTex(this, TEX_OPEN, FILE_OPEN);
+    } else {
+      if (!this.textures.exists(TEX_CLOSED)) this.load.image(TEX_CLOSED, LDD.asset(FILE_CLOSED));
+      if (!this.textures.exists(TEX_OPEN)) this.load.image(TEX_OPEN, LDD.asset(FILE_OPEN));
+    }
   };
 
   /* ---------------------------------------------------------------- layout --- */

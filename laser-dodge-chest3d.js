@@ -18,7 +18,7 @@ window.LDD = window.LDD || {};
 (function (LDD) {
   'use strict';
 
-  var SRC = 'assets/vendor/three-lite.min.js?v=1';
+  var SRC = 'assets/vendor/three-lite.min.js?v=11';
   var OPEN_MS = 1600;          // the open moment: about 1.6 s
   var MIN_FPS = 45;
   var THREE = null;

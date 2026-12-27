@@ -1,0 +1,359 @@
+{
+  "when": "2026-12-27T01:08:39.419Z",
+  "base": "http://127.0.0.1:8123/index.html",
+  "runs": {
+    "412x915": {
+      "runs": [
+        {
+          "menuMs": 1696,
+          "playableMs": 1735,
+          "reqPlay": 12,
+          "bytesPlay": 2551581,
+          "reqAll": 24,
+          "bytesAll": 2764160,
+          "errors": 0
+        },
+        {
+          "menuMs": 1562,
+          "playableMs": 1596,
+          "reqPlay": 12,
+          "bytesPlay": 2551581,
+          "reqAll": 24,
+          "bytesAll": 2764160,
+          "errors": 0
+        },
+        {
+          "menuMs": 1433,
+          "playableMs": 1457,
+          "reqPlay": 12,
+          "bytesPlay": 2551581,
+          "reqAll": 24,
+          "bytesAll": 2764160,
+          "errors": 0
+        }
+      ],
+      "median": {
+        "menuMs": 1562,
+        "playableMs": 1596
+      },
+      "last": {
+        "viewport": "412x915",
+        "menuMs": 1433,
+        "playableMs": 1457,
+        "bootMs": 1140,
+        "atPlay": {
+          "requests": 12,
+          "bytes": 2551581,
+          "by": {
+            "document": {
+              "n": 1,
+              "bytes": 11249
+            },
+            "link": {
+              "n": 4,
+              "bytes": 2386161
+            },
+            "script": {
+              "n": 1,
+              "bytes": 0
+            },
+            "img": {
+              "n": 1,
+              "bytes": 16452
+            },
+            "xmlhttprequest": {
+              "n": 5,
+              "bytes": 137719
+            }
+          }
+        },
+        "settled": {
+          "requests": 24,
+          "bytes": 2764160,
+          "by": {
+            "document": {
+              "n": 1,
+              "bytes": 11249
+            },
+            "link": {
+              "n": 4,
+              "bytes": 2386161
+            },
+            "script": {
+              "n": 1,
+              "bytes": 0
+            },
+            "img": {
+              "n": 1,
+              "bytes": 16452
+            },
+            "xmlhttprequest": {
+              "n": 17,
+              "bytes": 350298
+            }
+          }
+        },
+        "atPlayNames": [
+          "/index.html?x=loadm&r=1798333732356_0.9558765319857355",
+          "/assets/vendor/phaser.min.js?v=11",
+          "/laser-dodge-all.js?v=11",
+          "https://bridge.playgama.com/v2/stable/playgama-bridge.js",
+          "/style.css?v=11",
+          "/laser-dodge-widescreen.css?v=11",
+          "/assets/brand/sakka-labs-portrait.webp",
+          "/assets/bg-menu.jpg",
+          "/assets/bg/galaxy1.webp",
+          "/assets/atlas/small.webp",
+          "/assets/atlas/small.json",
+          "/assets/sprite/ships/s1_cyan_interceptor.webp"
+        ],
+        "settledNames": [
+          "/index.html?x=loadm&r=1798333732356_0.9558765319857355",
+          "/assets/vendor/phaser.min.js?v=11",
+          "/laser-dodge-all.js?v=11",
+          "https://bridge.playgama.com/v2/stable/playgama-bridge.js",
+          "/style.css?v=11",
+          "/laser-dodge-widescreen.css?v=11",
+          "/assets/brand/sakka-labs-portrait.webp",
+          "/assets/bg-menu.jpg",
+          "/assets/bg/galaxy1.webp",
+          "/assets/atlas/small.webp",
+          "/assets/atlas/small.json",
+          "/assets/sprite/ships/s1_cyan_interceptor.webp",
+          "/assets/bg-space.jpg",
+          "/assets/sprite/enemies/guardian.webp",
+          "/assets/sprite/enemies/viper.webp",
+          "/assets/sprite/enemies/mantis.webp",
+          "/assets/sprite/enemies/stinger.webp",
+          "/assets/sprite/enemies/hornet.webp",
+          "/assets/sprite/enemies/phantom.webp",
+          "/assets/sprite/enemies/overlord.webp",
+          "/assets/sprite/bosses/boss_dreadnought.webp",
+          "/assets/sprite/bosses/b1_ignis_core.webp",
+          "/assets/bg/galaxy2.webp",
+          "/assets/sprite/bosses/b2_cryolith.webp"
+        ],
+        "textures": 401,
+        "art": {
+          "galaxiesDone": [
+            1,
+            2
+          ],
+          "wanted": [
+            1,
+            2
+          ],
+          "queued": [],
+          "requested": [
+            "assets/bg-space.jpg",
+            "assets/sprite/enemies/guardian.webp",
+            "assets/sprite/enemies/viper.webp",
+            "assets/sprite/enemies/mantis.webp",
+            "assets/sprite/enemies/stinger.webp",
+            "assets/sprite/enemies/hornet.webp",
+            "assets/sprite/enemies/phantom.webp",
+            "assets/sprite/enemies/overlord.webp",
+            "assets/sprite/bosses/boss_dreadnought.webp",
+            "assets/sprite/bosses/b1_ignis_core.webp",
+            "assets/bg/galaxy2.webp",
+            "assets/sprite/bosses/b2_cryolith.webp"
+          ],
+          "shipsWanted": false,
+          "shipsDone": false,
+          "atlas": true,
+          "dbg": {
+            "running": false,
+            "qlen": 0,
+            "busy": false,
+            "calls": 1,
+            "retries": 0,
+            "why": "go"
+          }
+        },
+        "errors": []
+      }
+    },
+    "1280x800": {
+      "runs": [
+        {
+          "menuMs": 1180,
+          "playableMs": 1204,
+          "reqPlay": 13,
+          "bytesPlay": 2587950,
+          "reqAll": 26,
+          "bytesAll": 2822965,
+          "errors": 0
+        },
+        {
+          "menuMs": 1495,
+          "playableMs": 1530,
+          "reqPlay": 13,
+          "bytesPlay": 2587950,
+          "reqAll": 26,
+          "bytesAll": 2822965,
+          "errors": 0
+        },
+        {
+          "menuMs": 1033,
+          "playableMs": 1056,
+          "reqPlay": 13,
+          "bytesPlay": 2587950,
+          "reqAll": 26,
+          "bytesAll": 2822965,
+          "errors": 0
+        }
+      ],
+      "median": {
+        "menuMs": 1180,
+        "playableMs": 1204
+      },
+      "last": {
+        "viewport": "1280x800",
+        "menuMs": 1033,
+        "playableMs": 1056,
+        "bootMs": 792,
+        "atPlay": {
+          "requests": 13,
+          "bytes": 2587950,
+          "by": {
+            "document": {
+              "n": 1,
+              "bytes": 11249
+            },
+            "link": {
+              "n": 4,
+              "bytes": 2386161
+            },
+            "script": {
+              "n": 1,
+              "bytes": 0
+            },
+            "img": {
+              "n": 1,
+              "bytes": 16184
+            },
+            "css": {
+              "n": 1,
+              "bytes": 36637
+            },
+            "xmlhttprequest": {
+              "n": 5,
+              "bytes": 137719
+            }
+          }
+        },
+        "settled": {
+          "requests": 26,
+          "bytes": 2822965,
+          "by": {
+            "document": {
+              "n": 1,
+              "bytes": 11249
+            },
+            "link": {
+              "n": 4,
+              "bytes": 2386161
+            },
+            "script": {
+              "n": 1,
+              "bytes": 0
+            },
+            "img": {
+              "n": 1,
+              "bytes": 16184
+            },
+            "css": {
+              "n": 2,
+              "bytes": 59073
+            },
+            "xmlhttprequest": {
+              "n": 17,
+              "bytes": 350298
+            }
+          }
+        },
+        "atPlayNames": [
+          "/index.html?x=loadm&r=1798333750197_0.652703228691126",
+          "/assets/vendor/phaser.min.js?v=11",
+          "/laser-dodge-all.js?v=11",
+          "https://bridge.playgama.com/v2/stable/playgama-bridge.js",
+          "/style.css?v=11",
+          "/laser-dodge-widescreen.css?v=11",
+          "/assets/brand/sakka-labs.webp",
+          "/assets/bg-menu.jpg",
+          "/assets/bg-menu.jpg",
+          "/assets/bg/galaxy1.webp",
+          "/assets/atlas/small.webp",
+          "/assets/atlas/small.json",
+          "/assets/sprite/ships/s1_cyan_interceptor.webp"
+        ],
+        "settledNames": [
+          "/index.html?x=loadm&r=1798333750197_0.652703228691126",
+          "/assets/vendor/phaser.min.js?v=11",
+          "/laser-dodge-all.js?v=11",
+          "https://bridge.playgama.com/v2/stable/playgama-bridge.js",
+          "/style.css?v=11",
+          "/laser-dodge-widescreen.css?v=11",
+          "/assets/brand/sakka-labs.webp",
+          "/assets/bg-menu.jpg",
+          "/assets/bg-menu.jpg",
+          "/assets/bg/galaxy1.webp",
+          "/assets/atlas/small.webp",
+          "/assets/atlas/small.json",
+          "/assets/sprite/ships/s1_cyan_interceptor.webp",
+          "/assets/bg-space.jpg",
+          "/assets/sprite/enemies/guardian.webp",
+          "/assets/sprite/enemies/viper.webp",
+          "/assets/sprite/enemies/mantis.webp",
+          "/assets/sprite/enemies/stinger.webp",
+          "/assets/sprite/enemies/hornet.webp",
+          "/assets/sprite/enemies/phantom.webp",
+          "/assets/sprite/enemies/overlord.webp",
+          "/assets/sprite/bosses/boss_dreadnought.webp",
+          "/assets/sprite/bosses/b1_ignis_core.webp",
+          "/assets/bg/galaxy2.webp",
+          "/assets/sprite/bosses/b2_cryolith.webp",
+          "/assets/bg/galaxy1.webp"
+        ],
+        "textures": 401,
+        "art": {
+          "galaxiesDone": [
+            1,
+            2
+          ],
+          "wanted": [
+            1,
+            2
+          ],
+          "queued": [],
+          "requested": [
+            "assets/bg-space.jpg",
+            "assets/sprite/enemies/guardian.webp",
+            "assets/sprite/enemies/viper.webp",
+            "assets/sprite/enemies/mantis.webp",
+            "assets/sprite/enemies/stinger.webp",
+            "assets/sprite/enemies/hornet.webp",
+            "assets/sprite/enemies/phantom.webp",
+            "assets/sprite/enemies/overlord.webp",
+            "assets/sprite/bosses/boss_dreadnought.webp",
+            "assets/sprite/bosses/b1_ignis_core.webp",
+            "assets/bg/galaxy2.webp",
+            "assets/sprite/bosses/b2_cryolith.webp"
+          ],
+          "shipsWanted": false,
+          "shipsDone": false,
+          "atlas": true,
+          "dbg": {
+            "running": false,
+            "qlen": 0,
+            "busy": false,
+            "calls": 1,
+            "retries": 0,
+            "why": "go"
+          }
+        },
+        "errors": []
+      }
+    }
+  }
+}

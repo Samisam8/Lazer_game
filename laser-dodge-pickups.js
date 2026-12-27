@@ -118,7 +118,8 @@ window.LDD = window.LDD || {};
     basePreload.apply(this, arguments);
     for (var i = 0; i < ORDER.length; i++) {
       var d = DEF[ORDER[i]];
-      if (!this.textures.exists(d.tex)) this.load.image(d.tex, LDD.asset(d.src));
+      if (LDD.atlasTex) LDD.atlasTex(this, d.tex, d.src);
+      else if (!this.textures.exists(d.tex)) this.load.image(d.tex, LDD.asset(d.src));
     }
   };
 

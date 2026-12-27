@@ -38,8 +38,9 @@ window.LDD = window.LDD || {};
     clearTimeout(showTimer);
     LDD.bootMs = Math.round(((window.performance && performance.now) ? performance.now() : 0) - bootStart);
     LDD.loadProgress(1);
-    setTimeout(function () { OVERLAY.classList.add('done'); }, 160);
-    setTimeout(function () { OVERLAY.style.display = 'none'; }, 560);
+    // Mission 7: the overlay stops taking input at once; only the fade keeps 350 ms
+    OVERLAY.classList.add('done');
+    setTimeout(function () { OVERLAY.style.display = 'none'; }, 520);
   };
 
   /* The page picture follows the galaxy on the map and in play. */
