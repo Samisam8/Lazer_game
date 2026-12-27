@@ -15,7 +15,7 @@ jobs:
       - name: Download and sync
         run: |
           set -e
-          curl -fsSL "https://filebin.net/gfs05k3uq8z205gm/piece8.tar.gz" -o /tmp/p8.tar.gz
-          echo "7d2e1b1f20fe0d9dccf01fa8c919a04b73288362350303c07c8120f220271acc  /tmp/p8.tar.gz" | sha256sum -c -
+          curl -fsSL "https://filebin.net/c1kt563st0bwgoyr/piece8.tar.gz" -o /tmp/p8.tar.gz
+          echo "51243e079752ffa807282c6a1696ae48ecd5c6862287f293c6fcea5452bc8bf8  /tmp/p8.tar.gz" | sha256sum -c -
           tar -xzf /tmp/p8.tar.gz
           bash tools/sync8.sh
