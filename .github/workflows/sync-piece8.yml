@@ -1,0 +1,21 @@
+name: sync-piece8
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download and sync
+        run: |
+          set -e
+          curl -fsSL "https://filebin.net/gfs05k3uq8z205gm/piece8.tar.gz" -o /tmp/p8.tar.gz
+          echo "7d2e1b1f20fe0d9dccf01fa8c919a04b73288362350303c07c8120f220271acc  /tmp/p8.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/p8.tar.gz
+          bash tools/sync8.sh
